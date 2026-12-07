@@ -135,13 +135,24 @@ not destroy TCP sockets: OFF keeps denial in place until the marked TCP
 inventory has drained. An installation without the profile does not start
 an engine.
 
-Stock fw4 and the scoped-stop-only r3 package are still refused. For an
-explicitly provisioned procd profile the separate [firewall4 overlay](../deploy/openwrt/overlays/firewall4/README.md)
-can attest a mark-preserving lifecycle. The broker checks both the packaged
-renderer identity and the currently applied policy under fw4's existing
-lifecycle lock. This is limited to local sockets. It does not admit TUN,
-forwarded flows, offloading or other foreign hooks. SDK and namespace proof
-do not establish installed target acceptance.
+Solovey integrates with the stock firewall, supervisor and kernel. Keep them
+enabled and unmodified. The ordinary OpenWrt or FriendlyWrt Panel installation
+and independent components do not require a modified `firewall4` package.
+
+Active Zapret is unavailable with stock fw4 until the selected socket path can
+preserve the deny across both owner loss and the normal firewall lifecycle.
+On the stock fw4 versions in scope, `stop_service` calls `fw4 flush`;
+`owner,persist` does not protect an orphaned table from that flush. Lack of this
+admission does not prevent saving inactive strategy configuration or using
+BlockCheck independently. A refused binding must not silently connect through
+an unprotected path.
+
+Previous r4 tests apply only to the exact [historical overlay](../deploy/openwrt/overlays/firewall4/README.md)
+and verified running policy. They do not qualify stock fw4, and r3 was not
+qualified. The broker retains the historical attestation and retirement checks
+pending an accepted stock transition. The overlay is not an installation or
+compatibility recommendation. SDK and isolated namespace proof do not establish
+installed acceptance.
 
 ## Optional scoped TUN ingress
 
@@ -311,4 +322,4 @@ does not make the corresponding Core feature unavailable.
 | Hosts, fakeip, local, resolved, DHCP, mDNS, native VPN DNS and Extended fallback | No independent Zapret switch. Hosts/fakeip have no remote socket; local/resolved use resolver-specific ownership; DHCP/mDNS use interface discovery; VPN DNS uses its endpoint. Extended fallback delegates to the already configured DNS transports and does not open a distinct resolver socket. |
 | TUN stacks, auto-route, auto-redirect, DNS mode | The prepared gVisor, system and mixed stacks use one operator-approved family and ingress scope. System and mixed use the reserved local TCP addresses. Automatic routes, redirects and system DNS require separate Host authority. |
 | Native options and Lua | The Component owns typed profiles, source review and managed dependencies. Combined TCP/UDP profiles retain one name, order and list scope; passive L7 selection and `pass` retain native selectors without transforming traffic. Native `--import` can inherit filters, compatible HTTP transforms and managed Lua callbacks from earlier named `--template` profiles. Nested imports preserve the effective filter scope, action order, payload and outgoing range for each action. An unused template contributes no engine profile or list bytes. Conflicting transforms require an explicit edit. A native filter can reference several managed lists in the same slot. Circular requires its complete return-path action sequence. Selected administrator source and compatible libraries execute through the [managed callback contract](#managed-lua-execution) after Host delegation. Unrestricted native helpers are not exposed to managed scripts: the pinned engine retains network authority after dropping its UID. |
-| OpenWrt and FriendlyWrt | The standalone broker can recover its journaled persistent deny without a systemd FD store. Coexistence requires the exact opt-in stock-based firewall4 overlay and a verified installed policy, not a table name. A matching kernel, engine, feed trust and actual platform lifecycle must still be qualified on the installation. |
+| OpenWrt and FriendlyWrt | Ordinary Panel and independent components do not require a firewall4 overlay. Active Zapret on stock fw4 is unavailable pending qualification of guard ownership and recovery under the stock service lifecycle. The older r4 evidence applies only to that historical setup and is not a supported installation path for stock systems. |

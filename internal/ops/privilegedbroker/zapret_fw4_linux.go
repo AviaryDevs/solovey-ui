@@ -22,9 +22,8 @@ const (
 	zapretFW4Templates = "/usr/share/firewall4/templates"
 )
 
-// The order and bytes are verified by the platform overlay qualification.
-// Use package bytes, not a checkout that may convert line endings. The
-// standard and FriendlyWrt variants differ in the vendor templates.
+// Keep the exact attestation for the previously qualified overlay. It is not
+// a stock firewall4 admission. Use package bytes, not converted line endings.
 var zapretFW4Files = []string{
 	"/etc/init.d/firewall",
 	"/sbin/fw4",
@@ -84,14 +83,9 @@ func (l installedZapretLayout) lockFW4(ctx context.Context, tun *planner.ZapretT
 	}
 	_, binary := os.Lstat("/sbin/fw4")
 	_, config := os.Lstat(zapretFW4Config)
-	if errors.Is(binary, os.ErrNotExist) && errors.Is(config, os.ErrNotExist) {
-		return nil, nil
-	}
-	if tun != nil {
-		return nil, fmt.Errorf("%w: the verified firewall4 contract covers local sockets, not TUN or forwarding", errZapretForeignHooks)
-	}
-	if binary != nil || config != nil {
-		return nil, fmt.Errorf("%w: requires an explicitly provisioned firewall4 coexistence overlay", errZapretForeignHooks)
+	needsAttestation, err := checkZapretFW4Presence(binary, config, tun != nil)
+	if err != nil || !needsAttestation {
+		return nil, err
 	}
 	fd, err := unix.Open(zapretFW4Lock, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
 	if err != nil {
@@ -104,9 +98,22 @@ func (l installedZapretLayout) lockFW4(ctx context.Context, tun *planner.ZapretT
 	}
 	if !verifyZapretFW4(readZapretAsset, os.ReadDir) {
 		_ = f.Close()
-		return nil, fmt.Errorf("%w: installed firewall4 overlay or coexistence configuration does not match the qualified source", errZapretForeignHooks)
+		return nil, fmt.Errorf("%w: active Zapret is unavailable because the firewall4 lifecycle does not match its qualification", errZapretForeignHooks)
 	}
 	return f, nil
+}
+
+func checkZapretFW4Presence(binary, config error, tun bool) (bool, error) {
+	if errors.Is(binary, os.ErrNotExist) && errors.Is(config, os.ErrNotExist) {
+		return false, nil // The normal foreign hook inventory still applies.
+	}
+	if tun {
+		return false, fmt.Errorf("%w: the verified firewall4 contract covers local sockets, not TUN or forwarding", errZapretForeignHooks)
+	}
+	if binary != nil || config != nil {
+		return false, fmt.Errorf("%w: active Zapret has no qualified firewall4 lifecycle on this installation", errZapretForeignHooks)
+	}
+	return true, nil // Presence alone is not attestation.
 }
 
 func lockZapretFW4(ctx context.Context, file *os.File) error {
