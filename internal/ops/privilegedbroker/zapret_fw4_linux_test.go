@@ -4,11 +4,44 @@ package privilegedbroker
 
 import (
 	"errors"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"github.com/google/nftables"
 )
+
+func TestInstalledZapretFW4Presence(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		binary, config error
+		tun            bool
+		wantLock       bool
+		wantReason     string
+	}{
+		{name: "no firewall4 or opt-in", binary: os.ErrNotExist, config: os.ErrNotExist},
+		{name: "stock firewall4", config: os.ErrNotExist, wantReason: "no qualified firewall4 lifecycle"},
+		{name: "stale opt-in", binary: os.ErrNotExist, wantReason: "no qualified firewall4 lifecycle"},
+		{name: "unreadable firewall4", binary: os.ErrPermission, config: os.ErrNotExist, wantReason: "no qualified firewall4 lifecycle"},
+		{name: "historical opt-in still requires attestation", wantLock: true},
+		{name: "firewall4 with TUN", tun: true, wantReason: "not TUN or forwarding"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lock, err := checkZapretFW4Presence(tc.binary, tc.config, tc.tun)
+			if lock != tc.wantLock {
+				t.Errorf("require lock = %t, want %t", lock, tc.wantLock)
+			}
+			if tc.wantReason == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if !errors.Is(err, errZapretForeignHooks) || !strings.Contains(err.Error(), tc.wantReason) {
+				t.Fatalf("got %v, want foreign hook refusal containing %q", err, tc.wantReason)
+			}
+		})
+	}
+}
 
 func TestInstalledZapretFW4Inventory(t *testing.T) {
 	table := &nftables.Table{Family: nftables.TableFamilyINet, Name: "fw4"}
@@ -35,6 +68,7 @@ func TestInstalledZapretFW4Inventory(t *testing.T) {
 		fw4    bool
 		tun    *planner.ZapretTUNScope
 	}{
+		{"stock firewall4 hooks", approved[1:], false, nil},
 		{"no overlay attestation", approved, false, nil},
 		{"no applied marker", approved[1:], true, nil},
 		{"wrong priority", []*nftables.Chain{marker, input, &wrong}, true, nil},

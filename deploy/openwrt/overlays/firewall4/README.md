@@ -1,4 +1,10 @@
-# Optional OpenWrt firewall4 coexistence overlay
+# Historical firewall4 coexistence overlay
+
+This is a receipt for the previous r4 qualification and recovery artifacts.
+It is not an installation option or a fallback for stock OS deployments. Do not
+replace the stock firewall or create the opt-in to make a new installation pass
+Zapret admission. The procedures below describe the original proof and its
+retirement requirements, not the current installation contract.
 
 This patch series extends firewall4's own package (`2025.03.17~b6e51575-r4`)
 on the frozen OpenWrt 25.12.5 base. It adds no service, automatic installation,
@@ -6,7 +12,7 @@ default dependency, or separate firewall owner. It does not change the
 explicit administrative `fw4 flush` command. That command can still remove
 foreign and retained tables and must not be used with protected sockets alive.
 
-Build from the exact OpenWrt 25.12.5 package tree at
+The historical build targets the exact OpenWrt 25.12.5 package tree at
 `f0a60eee2fe051741c643ea6118718aae1ef17fb` or the frozen FriendlyWrt tree at
 `dc0d9dc877638c2107998c180e8741260a352a66`. Both pin firewall4
 `b6e5157527d361f99ad52eaa6da273cb0f2dfd59`. `apply.sh` stages the two patches
@@ -20,13 +26,11 @@ a FriendlyWrt binary or kernel ABI witness.
 
 ## Lifecycle and scope
 
-Once the operator has approved a trusted package feed, target preflight and
-rollback, they may explicitly provision a root-owned, non-symlink file
-`/etc/solovey-ui/fw4-coexistence` with the single line
-`solovey-zapret-fw4/v1` and a trailing newline. An administrator-approved
-`fw4 restart` then validates and replaces the old fw4 table in a single
-transaction. Ordinary reload validates the exact fresh UCI/ubus snapshot
-before applying it and publishes `fw4.state` after the kernel accepts it. A
+The historical proof provisioned a root-owned, non-symlink
+`/etc/solovey-ui/fw4-coexistence` with `solovey-zapret-fw4/v1` and a trailing
+newline. With this exact package, `fw4 restart` validates and replaces the old
+fw4 table in a single transaction. Ordinary reload validates the exact fresh
+UCI/ubus snapshot and publishes `fw4.state` after the kernel applies it. A
 rejected render or transaction leaves previous rules and state in place. The
 regular marker chain is rendered in the same transaction, and Product also
 verifies the packaged renderer and hook shapes. Restart never stops the

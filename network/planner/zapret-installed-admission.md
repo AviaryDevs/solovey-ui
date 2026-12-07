@@ -3,6 +3,22 @@
 For the current configuration and qualified transports, see
 [installed Zapret ownership](../../docs/zapret-installed.md).
 
+## Stock OS boundary
+
+The Host and its platform adapter use supported OS interfaces. The Network
+Planner allocates only delegated resources; the broker enforces and retires only
+the verified Solovey path. The OS firewall and supervisor retain their ordinary
+policy and lifecycle. Neither the adapter nor packaging may patch or replace
+them, or require disabling their services to admit Zapret.
+
+An installed engine, a compatible kernel flag or a successful probe is not a
+lifecycle admission. The broker must prove that the independent deny continues
+to fence already marked sockets across owner loss and ordinary firewall events,
+and must verify retirement before releasing it. Until that contract is qualified
+on stock fw4, active Zapret remains unavailable there without silently selecting
+another network path. Historical overlay evidence does not extend that admission;
+ordinary Panel operation and independent components are separately admitted.
+
 ## Systemd ownership baseline
 
 The initial installed proof used one enabled Direct binding on a Full Official

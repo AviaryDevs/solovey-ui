@@ -12,6 +12,11 @@ readiness. Closed broker availability does not authorize a verb; root identity
 never substitutes for a broker. Unit sandbox configuration does not prove an
 arbitrary process's effective capabilities.
 
+Stock OS supervision and optional network-feature admission are separate.
+An available Panel provider does not attest a Zapret packet path or its
+recovery under the stock firewall lifecycle. Do not infer that admission from
+an OS package name, kernel version, or successful broker startup.
+
 Unknown/mismatched providers and invalid, future or stale evidence yield UNKNOWN.
 Missing broker is UNAVAILABLE. Opaque data/hardening hashes cannot establish
 persistent mounts, apt/dpkg, apk/opkg, nft/fw4, container engine, route or network
