@@ -45,6 +45,26 @@ func TestProcdRuntimeAttestationUsesRealSO_PEERCREDAndProcIdentity(t *testing.T)
 	if err := attestor.Recheck(context.Background(), peer, RolePanel); err != nil {
 		t.Fatal(err)
 	}
+	if os.Geteuid() == 0 {
+		pinned, err := processevidence.PinMappedExecutable(peer.PID, peer.Device, peer.Inode, peer.ExecutableDigest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = pinned.Close() })
+		observed, err := attestor.attestWithExecutable(t.Context(), serverConnection, RolePanel, pinned)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer attestor.ClosePeer(observed)
+		if observed.Revision != peer.Revision || attestor.recheckWithExecutable(t.Context(), observed, RolePanel, pinned) != nil {
+			t.Fatal("pinned procd observation changed peer authority")
+		}
+		drifted := attestor
+		drifted.supervision = testProcdSupervision(client, os.Getpid(), "/services/other/panel")
+		if err := drifted.recheckWithExecutable(t.Context(), observed, RolePanel, pinned); peerAttestationClass(err) != PeerAttestationCgroupPolicyMismatch {
+			t.Fatalf("pinned procd observation lost the cgroup check: %v", err)
+		}
+	}
 	wrongBoot := peer
 	wrongBoot.BootID = "different-boot"
 	if err := attestor.Recheck(context.Background(), wrongBoot, RolePanel); err == nil || peerAttestationClass(err) != PeerAttestationBootMismatch {
@@ -54,7 +74,7 @@ func TestProcdRuntimeAttestationUsesRealSO_PEERCREDAndProcIdentity(t *testing.T)
 		"uid": {peer.UID + 1, peer.GID},
 		"gid": {peer.UID, peer.GID + 1},
 	} {
-		if _, err := attestor.inspect(context.Background(), peer.PID, ids[0], ids[1], RolePanel); err == nil || peerAttestationClass(err) != PeerAttestationUIDGIDMismatch {
+		if _, err := attestor.inspect(context.Background(), peer.PID, ids[0], ids[1], RolePanel, nil); err == nil || peerAttestationClass(err) != PeerAttestationUIDGIDMismatch {
 			t.Fatalf("%s drift err=%v class=%q", name, err, peerAttestationClass(err))
 		}
 	}
@@ -124,7 +144,7 @@ func TestProcdRuntimeAttestationRejectsEveryBoundIdentityDrift(t *testing.T) {
 					return testProcdCgroupEvidence(test.cgroup, "solovey-ui", "panel")
 				},
 			}
-			_, err = attestor.inspect(context.Background(), identity.PID, identity.UID, identity.GID, test.role)
+			_, err = attestor.inspect(context.Background(), identity.PID, identity.UID, identity.GID, test.role, nil)
 			if err == nil || peerAttestationClass(err) != test.class {
 				t.Fatalf("err=%v class=%q want=%q", err, peerAttestationClass(err), test.class)
 			}
@@ -151,14 +171,14 @@ func TestSystemdRuntimeAttestationPreservesExactUnitSecurity(t *testing.T) {
 	attestor.supervision = systemdSupervisionAttestor{readCgroup: func(int) (systemdCgroupEvidence, error) {
 		return systemdCgroupEvidence{unit: "solovey-ui.service", availability: processevidence.CgroupAvailable, revision: strings.Repeat("c", 64)}, nil
 	}}
-	peer, err := attestor.inspect(context.Background(), os.Getpid(), identity.UID, identity.GID, RolePanel)
+	peer, err := attestor.inspect(context.Background(), os.Getpid(), identity.UID, identity.GID, RolePanel, nil)
 	if err != nil || peer.CgroupUnit != "solovey-ui.service" || peer.Supervisor != "systemd" {
 		t.Fatalf("valid systemd peer=%#v err=%v", peer, err)
 	}
 	attestor.supervision = systemdSupervisionAttestor{readCgroup: func(int) (systemdCgroupEvidence, error) {
 		return systemdCgroupEvidence{unit: "other.service", availability: processevidence.CgroupAvailable, revision: strings.Repeat("c", 64)}, nil
 	}}
-	if _, err := attestor.inspect(context.Background(), os.Getpid(), identity.UID, identity.GID, RolePanel); err == nil || peerAttestationClass(err) != PeerAttestationSupervisionMismatch {
+	if _, err := attestor.inspect(context.Background(), os.Getpid(), identity.UID, identity.GID, RolePanel, nil); err == nil || peerAttestationClass(err) != PeerAttestationSupervisionMismatch {
 		t.Fatalf("wrong systemd unit err=%v class=%q", err, peerAttestationClass(err))
 	}
 }

@@ -103,7 +103,7 @@ func TestSystemdZapretSocketBroker(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	peer, err := attestor.inspect(ctx, pid, 65534, 65534, RolePanel)
+	peer, err := attestor.inspect(ctx, pid, 65534, 65534, RolePanel, nil)
 	if err != nil {
 		t.Fatalf("attest expected systemd MainPID: %v", err)
 	}

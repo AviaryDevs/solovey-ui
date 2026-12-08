@@ -39,6 +39,10 @@ func NewManifestAttestor(manifest Manifest) (ManifestAttestor, error) {
 }
 
 func (a ManifestAttestor) Attest(ctx context.Context, connection *net.UnixConn, role Role) (PeerIdentity, error) {
+	return a.attestWithExecutable(ctx, connection, role, nil)
+}
+
+func (a ManifestAttestor) attestWithExecutable(ctx context.Context, connection *net.UnixConn, role Role, executable *processevidence.MappedExecutable) (PeerIdentity, error) {
 	if connection == nil {
 		return PeerIdentity{}, attestationFailure(PeerAttestationCredentialsUnavailable, errors.New("broker peer connection is absent"))
 	}
@@ -61,7 +65,7 @@ func (a ManifestAttestor) Attest(ctx context.Context, connection *net.UnixConn, 
 	if err != nil {
 		return partial, attestationFailure(PeerAttestationLivenessUnavailable, errors.New("broker peer pidfd authority is unavailable"))
 	}
-	identity, err := a.inspect(ctx, int(credential.Pid), uint32(credential.Uid), uint32(credential.Gid), role)
+	identity, err := a.inspect(ctx, int(credential.Pid), uint32(credential.Uid), uint32(credential.Gid), role, executable)
 	if err != nil {
 		_ = unix.Close(pidfd)
 		return identity, err
@@ -76,10 +80,14 @@ func (a ManifestAttestor) Attest(ctx context.Context, connection *net.UnixConn, 
 }
 
 func (a ManifestAttestor) Recheck(ctx context.Context, expected PeerIdentity, role Role) error {
+	return a.recheckWithExecutable(ctx, expected, role, nil)
+}
+
+func (a ManifestAttestor) recheckWithExecutable(ctx context.Context, expected PeerIdentity, role Role, executable *processevidence.MappedExecutable) error {
 	if err := peerAlive(expected); err != nil {
 		return err
 	}
-	actual, err := a.inspect(ctx, expected.PID, expected.UID, expected.GID, role)
+	actual, err := a.inspect(ctx, expected.PID, expected.UID, expected.GID, role, executable)
 	if err != nil {
 		return err
 	}
@@ -167,12 +175,23 @@ func peerAliveWithPoll(identity PeerIdentity, poll func([]unix.PollFd, int) (int
 	return nil
 }
 
-func (a ManifestAttestor) inspect(ctx context.Context, pid int, uid, gid uint32, role Role) (PeerIdentity, error) {
+func (a ManifestAttestor) inspect(ctx context.Context, pid int, uid, gid uint32, role Role, executable *processevidence.MappedExecutable) (PeerIdentity, error) {
 	policy, err := a.Manifest.peerExecutablePolicy(role)
 	if err != nil {
 		return PeerIdentity{}, attestationFailure(PeerAttestationExecutableMismatch, err)
 	}
-	identity, err := inspectCommonPeerWithPolicy(pid, uid, gid, a.Manifest.Revision, policy)
+	observe := processevidence.Observe
+	supervision := a.supervision
+	if executable != nil {
+		procd, ok := supervision.(procdSupervisionAttestor)
+		if !ok || !a.Manifest.RequiresProcd() || role != RolePanel {
+			return PeerIdentity{}, attestationFailure(PeerAttestationSupervisionMismatch, errors.New("pinned executable is not a procd Panel authority"))
+		}
+		observe = executable.Observe
+		procd.observeProcess = observe
+		supervision = procd
+	}
+	identity, err := inspectCommonPeerWithPolicy(pid, uid, gid, a.Manifest.Revision, policy, observe)
 	if err != nil {
 		return identity, err
 	}
@@ -181,10 +200,10 @@ func (a ManifestAttestor) inspect(ctx context.Context, pid int, uid, gid uint32,
 		return identity, attestationFailure(a.Manifest.commonMismatchClass(role, identity), errors.New("broker peer manifest identity is absent or ambiguous"))
 	}
 	client := candidates[0]
-	if a.supervision == nil {
+	if supervision == nil {
 		return identity, attestationFailure(PeerAttestationSupervisionMismatch, errors.New("broker supervisor proof adapter is unavailable"))
 	}
-	identity, err = a.supervision.Bind(ctx, identity, client, a.Manifest.Revision)
+	identity, err = supervision.Bind(ctx, identity, client, a.Manifest.Revision)
 	if err != nil {
 		return identity, err
 	}
@@ -199,13 +218,13 @@ func (a ManifestAttestor) inspect(ctx context.Context, pid int, uid, gid uint32,
 
 func inspectCommonPeer(pid int, uid, gid uint32, manifestRevision string) (PeerIdentity, error) {
 	return inspectCommonPeerWithPolicy(pid, uid, gid, manifestRevision, executableobject.Policy{
-		MaxBytes: maxPeerExecutableBytes, RequireRegular: true, RequireExecutable: true, RequireRootOwner: true, ForbiddenMode: 0o022})
+		MaxBytes: maxPeerExecutableBytes, RequireRegular: true, RequireExecutable: true, RequireRootOwner: true, ForbiddenMode: 0o022}, processevidence.Observe)
 }
 
-func inspectCommonPeerWithPolicy(pid int, uid, gid uint32, manifestRevision string, policy executableobject.Policy) (PeerIdentity, error) {
+func inspectCommonPeerWithPolicy(pid int, uid, gid uint32, manifestRevision string, policy executableobject.Policy, observe func(int) (processevidence.Fact, error)) (PeerIdentity, error) {
 	identity := PeerIdentity{PID: pid, UID: uid, GID: gid, ManifestRevision: manifestRevision}
 	root := filepath.Join("/proc", strconv.Itoa(pid))
-	evidence, err := processevidence.Observe(pid)
+	evidence, err := observe(pid)
 	if err != nil {
 		return identity, attestationFailure(PeerAttestationProcessMismatch, err)
 	}

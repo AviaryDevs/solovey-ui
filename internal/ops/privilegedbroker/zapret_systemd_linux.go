@@ -636,6 +636,18 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	if !authority.Revisioned || authority.Revision != peer.ManifestRevision || authority.Attestor.Recheck(ctx, peer, RolePanel) != nil {
 		return nil, errZapretSocket
 	}
+	var pinnedPeer *processevidence.MappedExecutable
+	if policy.managed() {
+		pinnedPeer, err = processevidence.PinMappedExecutable(peer.PID, peer.Device, peer.Inode, peer.ExecutableDigest)
+		if err != nil {
+			return nil, err
+		}
+		defer func() {
+			if failure != nil {
+				_ = pinnedPeer.Close()
+			}
+		}()
+	}
 	gid, err := lookupBrokerGroup()
 	if err != nil {
 		return nil, err
@@ -667,7 +679,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		if err != nil {
 			return nil, err
 		}
-		socketGrants[i] = ZapretSocketGrant{Scope: scope, Generation: grant.Generation, PeerRevision: peer.Revision, outer: grant.Outer, procd: z.layout.procd(), managedEndpoint: grant.ManagedEndpoint}
+		socketGrants[i] = ZapretSocketGrant{Scope: scope, Generation: grant.Generation, PeerRevision: peer.Revision, outer: grant.Outer, procd: z.layout.procd(), managedEndpoint: grant.ManagedEndpoint, peerExecutable: pinnedPeer}
 	}
 	endpoints, err = bindZapretSocketBatch(ctx, zapretSocketRoot, gid, socketGrants)
 	if err != nil {
@@ -692,6 +704,11 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		if ctx.Err() != nil || table.Verify(ctx) != nil || deny.Verify(ctx) != nil {
 			return errZapretSocket
 		}
+		if pinnedPeer != nil {
+			if err := pinnedPeer.CheckMapping(); err != nil {
+				return err
+			}
+		}
 		if err := profile.verifyDialBindings(batch.Bindings, egress.IfIndex); err != nil {
 			return err
 		}
@@ -711,6 +728,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	go func() {
 		defer unix.Close(peerFD)
 		defer func() {
+			_ = pinnedPeer.Close()
 			authority.Release()
 			close(path.done)
 			if policy.managed() {

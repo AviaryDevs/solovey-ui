@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"golang.org/x/sys/unix"
@@ -31,6 +32,7 @@ type ZapretSocketGrant struct {
 	outer           zapretactivation.OuterSocket
 	procd           bool
 	managedEndpoint string // A binding endpoint, never a resource generation or bearer grant.
+	peerExecutable  *processevidence.MappedExecutable
 }
 
 // zapretSocketFence must hold the current-generation fence until admit returns.
@@ -48,7 +50,7 @@ func (s *Server) serveZapretSockets(ctx context.Context, endpoint *standaloneSoc
 	}
 	defer func() { failure = errors.Join(failure, endpoint.close()) }()
 	if s == nil || fence == nil || publish == nil || !grant.Scope.Valid() || !digestPattern.MatchString(grant.Generation) ||
-		!digestPattern.MatchString(grant.PeerRevision) || !grant.current() {
+		!digestPattern.MatchString(grant.PeerRevision) || !grant.current() || (grant.managedEndpoint != "") != (grant.peerExecutable != nil) {
 		return errZapretSocket
 	}
 	listener := endpoint.listener
@@ -117,7 +119,7 @@ func (s *Server) serveZapretSocket(ctx context.Context, conn *net.UnixConn, gran
 	stop := context.AfterFunc(lease.Context, func() { _ = conn.Close() })
 	defer stop()
 	_ = conn.SetDeadline(started.Add(2 * time.Second))
-	peer, err := attestor.Attest(lease.Context, conn, RolePanel)
+	peer, err := attestor.attestWithExecutable(lease.Context, conn, RolePanel, grant.peerExecutable)
 	if err != nil {
 		event.PeerAttestation = string(peerAttestationClass(err))
 		return
@@ -152,7 +154,7 @@ func (s *Server) serveZapretSocket(ctx context.Context, conn *net.UnixConn, gran
 		}
 		used = true
 		event.Phase = AuditPhaseFinalRecheck
-		if err := attestor.Recheck(lease.Context, peer, RolePanel); err != nil {
+		if err := attestor.recheckWithExecutable(lease.Context, peer, RolePanel, grant.peerExecutable); err != nil {
 			event.PeerAttestation = string(peerAttestationClass(err))
 			return err
 		}

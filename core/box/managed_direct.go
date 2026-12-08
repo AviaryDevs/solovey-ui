@@ -118,6 +118,16 @@ func (g *ManagedDirect) finish(epoch *managedDirectEpoch) {
 
 func (g *ManagedDirect) watch(epoch *managedDirectEpoch, socket io.Closer) (func() error, error) {
 	closeSocket := sync.OnceValue(func() error {
+		if epoch.ctx.Err() != nil {
+			// A failed generation cannot finish a graceful TCP close on
+			// its retired packet path. Abort live TCP sockets before they
+			// turn into kernel orphans; do not skip the broker's drain.
+			if reader, ok := socket.(io.Reader); ok {
+				if tcp, ok := N.CastReader[*net.TCPConn](reader); ok {
+					_ = tcp.SetLinger(0)
+				}
+			}
+		}
 		err := socket.Close()
 		g.finish(epoch)
 		return err

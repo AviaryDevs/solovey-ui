@@ -130,7 +130,7 @@ func TestCgroupAvailabilityTransitionIsClassifiedBeforeDispatch(t *testing.T) {
 			return procdCgroupEvidence{path: path, availability: state, revision: Digest([]byte("cgroup-" + string(state)))}, nil
 		},
 	}
-	peer, err := attestor.inspect(context.Background(), os.Getpid(), uint32(os.Geteuid()), uint32(os.Getegid()), RolePanel)
+	peer, err := attestor.inspect(context.Background(), os.Getpid(), uint32(os.Geteuid()), uint32(os.Getegid()), RolePanel, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
