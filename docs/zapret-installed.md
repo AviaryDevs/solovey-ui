@@ -160,6 +160,23 @@ pending an accepted stock transition. The overlay is not an installation or
 compatibility recommendation. SDK and isolated namespace proof do not establish
 installed acceptance.
 
+### Managed recovery owner review
+
+The Core registry wraps only Direct tags already present in the validated
+binding batch. It delegates construction to the selected Core provider and
+rejects a changed protection endpoint. Routing keeps choosing the Outbound;
+this wrapper cannot supply an unprotected replacement. It fences socket setup
+and closes tracked TCP and UDP sockets when their binding epoch is cancelled.
+
+The broker's existing batch worker starts only for an admitted generation.
+It cancels on engine, Panel, admission-listener or authority loss, then joins
+the listeners and readiness worker before publishing its retirement result.
+The readiness worker owns one ticker for that active batch, shares the broker's
+admission lock, and uses a two-second context for each managed observation.
+Both workers stop with the batch. An owner-held guard remains until the
+broker's socket drain proof succeeds. OFF stops both workers and releases the
+guard after retirement.
+
 ## Optional scoped TUN ingress
 
 TUN requires separate, administrator-owned provisioning. The normal installed
