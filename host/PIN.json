@@ -2,10 +2,10 @@
   "schema": "solovey.host.consumer-pin/v1",
   "canonicalRepository": "AviaryDevs/solovey-host",
   "module": "github.com/AviaryDevs/solovey-host",
-  "version": "v0.12.10",
-  "sourceCommit": "8bbfbf93ca34eaf56038fbd9362d4a1807a1c5d6",
-  "sourceTree": "8015d920a759f93c04a076abd898de9af97a01d7",
-  "moduleChecksum": "h1:1q3jKjKbiK0tMFb8wRIozBh95oiGk05NkGpDj9tkKQ4=",
+  "version": "v0.12.11",
+  "sourceCommit": "a980895833f27a9707ff0426cbf39319b28f8709",
+  "sourceTree": "393f179a2f4f3d11416e59d49a468bb19410fc3b",
+  "moduleChecksum": "h1:suyWYsjCXJUEO9GVr4rEAvyVdz0D9DD8yRMO4ASJj4k=",
   "goModChecksum": "h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=",
   "fixturesSHA256": "ff83fc9c0b5a7d64d35d37ede09b530aafa07d3fe420e3e0bd055278c15b8eb3",
   "valuesSHA256": "1d4d7f29ba8c1f3c57fd2c66ee3423ea45efe3947686f5c53de753362b865a0c",
@@ -161,6 +161,8 @@
     "componenthost/removal.go": "0ff1b0c5c55aaca5d867a4e944d3f44ffeafab00ebf46a0c9fbf3537d941327b",
     "network/intent/ports.go": "0e839e79933e761aaf0813cbb70713685f385a516d4452c52b8ded233a0824c3",
     "network/intent/zapret.go": "b6bf66d8536c7f0aeeefb86ee4861dd29a9785245c21d1cb12274f5a24fe8777",
-    "outbounds/zapret.go": "e2abd39229723c919a9440ea1fb4137871277ccfb25dbef81350d3979d29ce60"
+    "outbounds/zapret.go": "e2abd39229723c919a9440ea1fb4137871277ccfb25dbef81350d3979d29ce60",
+    "network/intent/zapret_lifecycle.go": "56db68ea9bfc87d3733f10eb507855509cc98493e32b39df07be77c22457bd98",
+    "network/intent/zapret_lifecycle_test.go": "0720f050f10c11e522fbe74905dfc13319bb583edae9a62e9235dc705a3db5e3"
   }
 }
