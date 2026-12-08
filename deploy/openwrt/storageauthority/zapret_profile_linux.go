@@ -1,6 +1,6 @@
 //go:build linux && !minimal
 
-package openwrt
+package storageauthority
 
 import "path/filepath"
 
@@ -16,7 +16,7 @@ func ReadProcdZapretProfile(defaultPath string, read func(path string, mountID u
 }
 
 func readProcdZapretProfile(defaultPath string, read func(path string, mountID uint64) ([]byte, error), selection StorageSelection,
-	loadProof func() (DatabaseDurabilityProofV3, error), env durabilityEnvironment,
+	loadProof func() (DatabaseDurabilityProofV3, error), env DurabilityEnvironment,
 ) ([]byte, error) {
 	if selection.IsDefault() {
 		return read(defaultPath, 0)

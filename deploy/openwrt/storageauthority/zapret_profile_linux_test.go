@@ -1,6 +1,6 @@
 //go:build linux && !minimal
 
-package openwrt
+package storageauthority
 
 import (
 	"errors"
@@ -18,7 +18,7 @@ func TestProcdZapretProfileDefaultStorage(t *testing.T) {
 			t.Fatalf("default profile: %s, mount %d", path, mountID)
 		}
 		return []byte("default"), nil
-	}, StorageSelection{}, nil, durabilityEnvironment{})
+	}, StorageSelection{}, nil, DurabilityEnvironment{})
 	if err != nil || string(got) != "default" {
 		t.Fatalf("default profile: %q, %v", got, err)
 	}
@@ -28,7 +28,7 @@ func TestProcdZapretProfileSelectedStorage(t *testing.T) {
 	const stock = "/etc/solovey-ui/zapret.json"
 	const selected = "/opt/solovey-ui/zapret.json"
 	env := selectedEnvironment(selectedMountFixture)
-	proof, err := createDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env)
+	proof, err := CreateDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env)
 	if err != nil {
 		t.Fatal(err)
 	}

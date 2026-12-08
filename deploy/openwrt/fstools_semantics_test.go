@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/storageauthority"
 )
 
 const pinnedFSToolsCommit = "16718b6e3c0fc7db7be6ae5848db0eae88ac8a8b"
@@ -28,8 +30,8 @@ func TestPersistenceAuthorityProjectionMatchesCanonicalLock(t *testing.T) {
 		}
 		return match[1]
 	}
-	authority := selectedPersistenceAuthority()
-	want := PersistenceAuthority{
+	authority := storageauthority.SelectedPersistenceAuthority()
+	want := storageauthority.PersistenceAuthority{
 		OpenWrtRelease: strings.TrimPrefix(field("A1", "\\*\\*Requested Ref\\*\\*: `([^`]+)`"), "v"),
 		OpenWrtSource:  field("A1", "\\*\\*HEAD SHA\\*\\*: `([0-9a-f]{40})`"),
 		FSToolsSource:  field("A2", "\\*\\*HEAD SHA\\*\\*: `([0-9a-f]{40})`"),

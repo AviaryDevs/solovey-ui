@@ -1,6 +1,6 @@
 //go:build linux
 
-package openwrt
+package storageauthority
 
 import (
 	"os"
@@ -78,14 +78,14 @@ func TestPinnedFSToolsHostMountAuthorityChild(t *testing.T) {
 	if err := os.Chdir("/"); err != nil {
 		t.Fatal(err)
 	}
-	proof, err := createDatabaseDurabilityProof(DefaultDatabaseFolder, productionDurabilityEnvironment())
+	proof, err := CreateDatabaseDurabilityProof(DefaultDatabaseFolder, productionDurabilityEnvironment())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if proof.ProofClass != PinnedFSToolsOverlay || proof.Overlay.BackingMount.Filesystem != "ext4" {
 		t.Fatalf("proof=%#v", proof)
 	}
-	if _, err := recheckDatabaseDurabilityProof(proof, 4096, productionDurabilityEnvironment(), func(string) (uint64, error) { return 8192, nil }); err != nil {
+	if _, err := RecheckDatabaseDurabilityProof(proof, 4096, productionDurabilityEnvironment(), func(string) (uint64, error) { return 8192, nil }); err != nil {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(DefaultDatabaseFolder)

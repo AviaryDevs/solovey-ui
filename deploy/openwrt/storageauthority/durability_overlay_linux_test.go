@@ -1,6 +1,6 @@
 //go:build linux
 
-package openwrt
+package storageauthority
 
 import (
 	"errors"

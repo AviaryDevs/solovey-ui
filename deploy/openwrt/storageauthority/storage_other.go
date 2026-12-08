@@ -1,5 +1,5 @@
 //go:build !linux
 
-package openwrt
+package storageauthority
 
 func LoadStorageSelection() (StorageSelection, error) { return StorageSelection{}, nil }

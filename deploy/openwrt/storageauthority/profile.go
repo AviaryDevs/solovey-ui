@@ -1,6 +1,6 @@
-// Package openwrt owns the fixed deployment profile inputs for the OpenWrt
-// package. It does not detect a running OS or select an application runtime.
-package openwrt
+// Package storageauthority owns the OpenWrt package's storage selection and
+// mount proof. It does not open SQLite or register database backup owners.
+package storageauthority
 
 import (
 	"errors"

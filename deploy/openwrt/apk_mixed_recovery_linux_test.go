@@ -15,6 +15,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/storageauthority"
+	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-ui/testsupport/openwrtmount"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -260,8 +263,12 @@ func TestAPKV3ProductionDurabilityDecision(t *testing.T) {
 	if os.Getenv("SUI_APK_DECISION_HELPER") != "1" {
 		t.Skip("chroot fixture helper")
 	}
-	env := durabilityFixtureEnvironment(durabilityMounts, "OPAQUE")
-	proof, err := createDatabaseDurabilityProof(DefaultDatabaseFolder, env)
+	observe := openwrtmount.Observe(openwrtmount.FSTools)
+	env := storageauthority.DurabilityEnvironment{
+		Observe: observe, ObserveLabel: openwrtmount.ObserveLabel(observe, mountevidence.OverlayLabelOpaque),
+		PersistenceAuthority: storageauthority.SelectedPersistenceAuthority(),
+	}
+	proof, err := storageauthority.CreateDatabaseDurabilityProof(DefaultDatabaseFolder, env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,11 +276,11 @@ func TestAPKV3ProductionDurabilityDecision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var decoded DatabaseDurabilityProofV3
+	var decoded storageauthority.DatabaseDurabilityProofV3
 	if err := json.Unmarshal(data, &decoded); err != nil || decoded.Validate() != nil {
 		t.Fatalf("proof round trip: %v", err)
 	}
-	if _, err := recheckDatabaseDurabilityProof(decoded, 1, env, func(string) (uint64, error) { return 4096, nil }); err != nil {
+	if _, err := storageauthority.RecheckDatabaseDurabilityProof(decoded, 1, env, func(string) (uint64, error) { return 4096, nil }); err != nil {
 		t.Fatal(err)
 	}
 }

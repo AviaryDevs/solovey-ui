@@ -173,10 +173,6 @@ const (
 	zapretFW4Stock
 )
 
-func verifiedZapretFW4Hooks(chains []*nftables.Chain) bool {
-	return approvedZapretFW4Hooks(chains, zapretFW4Overlay)
-}
-
 func approvedZapretFW4Hooks(chains []*nftables.Chain, policy zapretFW4Policy) bool {
 	var marker, input, output bool
 	for _, chain := range chains {

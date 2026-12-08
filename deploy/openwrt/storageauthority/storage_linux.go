@@ -1,6 +1,6 @@
 //go:build linux
 
-package openwrt
+package storageauthority
 
 import (
 	"errors"
@@ -134,7 +134,7 @@ func PrepareSelectedStorage() error {
 	for _, part := range strings.Split(rel, string(filepath.Separator)) {
 		current = filepath.Join(current, part)
 		if err := os.Mkdir(current, 0o711); err == nil {
-			if err := syncPreservationDirectory(filepath.Dir(current)); err != nil {
+			if err := SyncDirectory(filepath.Dir(current)); err != nil {
 				return err
 			}
 		} else if !errors.Is(err, os.ErrExist) {
@@ -153,5 +153,5 @@ func PrepareSelectedStorage() error {
 	if err != nil || !before.SameMount(after) {
 		return errors.Join(ErrUnprovenDurableState, err)
 	}
-	return syncPreservationDirectory(s.MountPoint)
+	return SyncDirectory(s.MountPoint)
 }

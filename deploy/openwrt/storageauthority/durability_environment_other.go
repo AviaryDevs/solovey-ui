@@ -1,6 +1,6 @@
 //go:build !linux
 
-package openwrt
+package storageauthority
 
 func RefreshDatabaseDurabilityProof() (DatabaseDurabilityProofV3, error) {
 	return DatabaseDurabilityProofV3{}, ErrUnprovenDurableState

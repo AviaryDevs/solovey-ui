@@ -44,12 +44,8 @@ func bindZapretSocketBatch(ctx context.Context, root string, gid uint32, grants 
 	return endpoints, nil
 }
 
-// bindZapretSocket only creates a fresh endpoint. A previous Direct config
-// may still refer to an existing path, including a path with no live owner.
-func bindZapretSocket(ctx context.Context, root string, gid uint32, generation string, procd bool) (*standaloneSocket, error) {
-	return bindZapretEndpoint(ctx, root, gid, "z-", generation, procd)
-}
-
+// Only create a fresh endpoint; a previous Direct config may still refer to
+// an existing path, including one with no live owner.
 func bindZapretEndpoint(ctx context.Context, root string, gid uint32, prefix, generation string, procd bool) (*standaloneSocket, error) {
 	if gid == 0 || (prefix != "z-" && prefix != "t-" && (prefix != "m-" || !procd)) || !digestPattern.MatchString(generation) || !canonicalStandaloneRoot(root) {
 		return nil, errZapretSocket
