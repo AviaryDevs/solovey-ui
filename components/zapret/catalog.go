@@ -37,6 +37,7 @@ type catalogView struct {
 type bindingStatus struct {
 	outbounds.ZapretReference
 	DesiredRevision string                          `json:"desiredRevision,omitempty"`
+	Degraded        bool                            `json:"degraded,omitempty"`
 	AppliedRevision string                          `json:"appliedRevision,omitempty"`
 	Queue           uint16                          `json:"queue,omitempty"`
 	NativeMatches   *zapretactivation.NativeMatches `json:"nativeMatches,omitempty"`
@@ -102,6 +103,11 @@ func makeCatalogView(snapshot service.ZapretCatalogSnapshot) (catalogView, error
 		status := bindingStatus{ZapretReference: ref, State: "off", DesiredRevision: catalog.Records[ref.StrategyRef].Definition.Revision}
 		if ref.Enabled {
 			status.State = "blocked"
+			status.Degraded = slices.Contains(snapshot.Degraded, ref.OutboundRef)
+			if status.Degraded {
+				view.References = append(view.References, status)
+				continue
+			}
 			for _, observation := range snapshot.Applied {
 				if observation.OutboundRef != ref.OutboundRef {
 					continue

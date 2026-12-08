@@ -29,21 +29,21 @@ func TestZapretRouteMarkInheritance(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			row := model.Outbound{Tag: "a", Type: "direct", Options: json.RawMessage(`{"zapret":{"outboundRef":"a","enabled":true,"strategyRef":"proof"}` + test.fields + "}")}
-			admitted, defaults, err := admitZapretRows(db, []*model.Outbound{&row}, func(input zapretactivation.Validation) ([]zapretactivation.Grant, error) {
+			admitted, defaults, err := admitZapretRows(db, []*model.Outbound{&row}, func(input zapretactivation.Validation) (ZapretStartupAdmission, error) {
 				if len(input.Bindings) != 1 || input.Bindings[0].Dial.RoutingMark != test.want {
 					t.Fatalf("unqualified effective mark: %+v", input.Bindings)
 				}
-				return []zapretactivation.Grant{{Request: input.Bindings[0], Generation: strings.Repeat("b", 64), StrategyRevision: strings.Repeat("c", 64)}}, nil
+				return ZapretStartupAdmission{Grants: []zapretactivation.Grant{{Request: input.Bindings[0], Generation: strings.Repeat("b", 64), StrategyRevision: strings.Repeat("c", 64)}}}, nil
 			})
 			if err != nil || defaults.mark != 0x40000000 {
 				t.Fatalf("route mark %#x: %v", defaults.mark, err)
 			}
 			before := string(row.Options)
-			projected, err := projectZapretRuntime(row, false, defaults, admitted)
+			projected, err := projectZapretPath(row, false, defaults, admitted)
 			if err != nil || strings.Contains(string(projected.Options), "routing_mark") || !strings.Contains(string(projected.Options), "protect_path") || string(row.Options) != before {
 				t.Fatalf("invalid protected projection: %s, %v", projected.Options, err)
 			}
-			if _, err := projectZapretRuntime(row, false, zapretRouteDefaults{}, admitted); test.want == defaults.mark && !errors.Is(err, ErrZapretPacketPathUnqualified) {
+			if _, err := projectZapretPath(row, false, zapretRouteDefaults{}, admitted); test.want == defaults.mark && !errors.Is(err, ErrZapretPacketPathUnqualified) {
 				t.Fatalf("accepted a grant with a stale inherited mark: %v", err)
 			}
 		})
@@ -79,16 +79,16 @@ func TestZapretRouteDefaultInterfaceInheritance(t *testing.T) {
 				t.Fatal(err)
 			}
 			row := model.Outbound{Tag: "a", Type: "direct", Options: json.RawMessage(`{"zapret":{"outboundRef":"a","enabled":true,"strategyRef":"proof"}` + test.fields + "}")}
-			admitted, defaults, err := admitZapretRows(db, []*model.Outbound{&row}, func(input zapretactivation.Validation) ([]zapretactivation.Grant, error) {
+			admitted, defaults, err := admitZapretRows(db, []*model.Outbound{&row}, func(input zapretactivation.Validation) (ZapretStartupAdmission, error) {
 				if len(input.Bindings) != 1 || input.Bindings[0].Dial.Interface != test.want || input.Bindings[0].Dial.AutoDetectInterface != test.wantAuto {
 					t.Fatalf("unexpected effective device: %+v", input.Bindings)
 				}
-				return []zapretactivation.Grant{{Request: input.Bindings[0], Generation: strings.Repeat("b", 64), StrategyRevision: strings.Repeat("c", 64)}}, nil
+				return ZapretStartupAdmission{Grants: []zapretactivation.Grant{{Request: input.Bindings[0], Generation: strings.Repeat("b", 64), StrategyRevision: strings.Repeat("c", 64)}}}, nil
 			})
 			if err != nil || !defaults.autoDetectInterface {
 				t.Fatalf("route interface %q: %v", defaults.bindInterface, err)
 			}
-			native, err := projectZapretRuntime(row, false, defaults, admitted)
+			native, err := projectZapretPath(row, false, defaults, admitted)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -101,7 +101,7 @@ func TestZapretRouteDefaultInterfaceInheritance(t *testing.T) {
 				stale := defaults
 				stale.bindInterface = "wan2"
 				stale.autoDetectInterface = false
-				if _, err := projectZapretRuntime(row, false, stale, admitted); !errors.Is(err, ErrZapretPacketPathUnqualified) {
+				if _, err := projectZapretPath(row, false, stale, admitted); !errors.Is(err, ErrZapretPacketPathUnqualified) {
 					t.Fatalf("accepted a grant with a stale default interface: %v", err)
 				}
 			}

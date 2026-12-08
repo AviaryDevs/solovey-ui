@@ -92,14 +92,12 @@ func (z *installedZapret) checkBatchBudget(ctx context.Context, input zapretacti
 	if err != nil {
 		return err
 	}
-	fw4, err := z.layout.lockFW4(ctx, tunScope)
+	policy, err := z.layout.packetPolicy(ctx, input, tunScope, replies)
 	if err != nil {
 		return err
 	}
-	egress, occupied, err := observeInstalledZapretNetwork(ctx, profile.Interface, profile.IPv6, tunScope, replies, hasDeny, fw4 != nil, verifyActive)
-	if fw4 != nil {
-		_ = fw4.Close()
-	}
+	egress, occupied, err := observeInstalledZapretNetwork(ctx, profile.Interface, profile.IPv6, tunScope, replies, hasDeny, policy.fw4, verifyActive)
+	policy.close()
 	if err != nil {
 		return err
 	}

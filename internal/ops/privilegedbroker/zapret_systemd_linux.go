@@ -27,29 +27,32 @@ import (
 // One installed batch shares one engine, owned table, and retained deny.
 // Its members receive distinct, never-reused marks and admission endpoints.
 type installedZapret struct {
-	server  *Server
-	ctx     context.Context
-	journal *FileJournal
-	resolve ResolveInstalledZapretStrategies
-	layout  installedZapretLayout
-	deny    zapretDenyIdentity
-	active  *installedZapretPath // accessed under the broker mutation fence
+	server      *Server
+	ctx         context.Context
+	journal     *FileJournal
+	resolve     ResolveInstalledZapretStrategies
+	layout      installedZapretLayout
+	deny        zapretDenyIdentity
+	active      *installedZapretPath       // accessed under the broker mutation fence
+	managedDeny *nftables.ZapretOwnedTable // retained across retirement under the same fence
 }
 
 type installedZapretPath struct {
-	inputDigest string
-	grant       zapretactivation.BatchGrant
-	queue       uint16
-	enginePID   int
-	peer        string
-	uid         uint32
-	ctx         context.Context
-	release     context.CancelFunc
-	done        chan struct{}
-	stopErr     error // published by closing done
-	mu          sync.Mutex
-	verify      func(context.Context) error
-	trace       ZapretNativeTrace
+	inputDigest   string
+	grant         zapretactivation.BatchGrant
+	queue         uint16
+	enginePID     int
+	peer          string
+	uid           uint32
+	ctx           context.Context
+	release       context.CancelFunc
+	done          chan struct{}
+	stopErr       error // published by closing done
+	mu            sync.Mutex
+	verify        func(context.Context) error
+	verifyNetwork func(context.Context) error
+	pending       bool // Managed replacement awaits the matching Panel confirmation.
+	trace         ZapretNativeTrace
 }
 
 var errZapretCustomBlobsDenied = errors.New("the installed Zapret profile does not allow custom QUIC blobs")
@@ -79,6 +82,9 @@ func RegisterInstalledZapret(ctx context.Context, server *Server, transport Tran
 	if err := server.Registry.Register(VerbZapretObserve, Definition{Role: RolePanel, LocalPathAuthority: true, Handler: owner.observe}); err != nil {
 		return err
 	}
+	if err := server.Registry.Register(VerbZapretConfirm, Definition{Role: RolePanel, LocalPathAuthority: true, Handler: owner.confirmManaged}); err != nil {
+		return err
+	}
 	return server.Registry.Register(VerbZapretRelease, Definition{Role: RolePanel, LocalPathAuthority: true, Handler: owner.retire})
 }
 
@@ -92,7 +98,7 @@ func (z *installedZapret) observe(ctx context.Context, call Request, peer PeerId
 		path.ctx.Err() != nil {
 		return nil, Failure(CodeFence, "Zapret generation is not active")
 	}
-	if err := path.verify(ctx); err != nil {
+	if err := path.observeReadiness(ctx); err != nil {
 		if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) {
 			return nil, Failure(CodeDeadline, "Zapret generation could not be verified before the observation deadline")
 		}
@@ -104,6 +110,9 @@ func (z *installedZapret) observe(ctx context.Context, call Request, peer PeerId
 	result := make([]zapretactivation.AppliedBinding, 0, len(path.grant.Bindings))
 	for i, g := range path.grant.Bindings {
 		binding := zapretactivation.AppliedBinding{Request: g.Request, StrategyRevision: g.StrategyRevision, Queue: path.queue}
+		if path.grant.Policy == intent.ZapretManagedLocalDirect {
+			binding.Generation = g.Generation
+		}
 		if path.trace != nil {
 			binding.NativeMatches = &zapretactivation.NativeMatches{Profiles: path.trace.MatchedProfiles(i)}
 		}
@@ -151,7 +160,7 @@ func (z *installedZapret) validate(ctx context.Context, call Request, peer PeerI
 		if errors.Is(err, errZapretCustomBlobsDenied) || errors.Is(err, errZapretManagedLuaDenied) || errors.Is(err, errZapretManagedLuaStart) || errors.Is(err, errZapretDialBinding) || errors.Is(err, errZapretOuterScope) ||
 			errors.Is(err, errZapretTUNProfile) || errors.Is(err, errZapretReplyAsset) || errors.Is(err, errZapretReplyHook) || errors.Is(err, errZapretDNSCoverage) ||
 			errors.Is(err, errZapretEngineIdentity) || errors.Is(err, errZapretEngineLifetime) ||
-			(z.layout.procd() && (errors.Is(err, errZapretForeignHooks) || errors.Is(err, errZapretProcdProfile))) || zapretCapacityFailure(err) {
+			(z.layout.procd() && (errors.Is(err, errZapretForeignHooks) || errors.Is(err, errZapretProcdProfile) || errors.Is(err, errZapretManagedScope))) || zapretCapacityFailure(err) {
 			return nil, Failure(CodeValidation, err.Error())
 		}
 		return nil, Failure(CodeValidation, "installed Zapret does not authorize the selected binding or Strategy")
@@ -168,6 +177,9 @@ func (z *installedZapret) acquire(ctx context.Context, call Request, peer PeerId
 	}
 	if existing := z.active; existing != nil && existing.ctx.Err() == nil {
 		if existing.peer == peer.Revision && existing.grant.BatchID == target.BatchID && existing.inputDigest == Digest(call.Payload) {
+			if existing.grant.Policy == intent.ZapretManagedLocalDirect && existing.observeReadiness(ctx) != nil {
+				return nil, Failure(CodeFence, "the current Zapret generation is no longer ready")
+			}
 			return existing.grant, nil
 		}
 		return nil, Failure(CodeRecoveryRequired, "the previous Zapret generation must be retired")
@@ -177,6 +189,11 @@ func (z *installedZapret) acquire(ctx context.Context, call Request, peer PeerId
 		case <-z.active.done:
 			if z.active.stopErr != nil {
 				return nil, Failure(CodeRecoveryRequired, "the previous Zapret engine did not stop")
+			}
+			if z.active.grant.Policy == intent.ZapretManagedLocalDirect {
+				if z.active.uid != peer.UID || z.retireManagedDeny(ctx, peer) != nil {
+					return nil, Failure(CodeRecoveryRequired, "the previous managed Zapret generation is still draining")
+				}
 			}
 			z.active = nil
 		case <-ctx.Done():
@@ -190,7 +207,7 @@ func (z *installedZapret) acquire(ctx context.Context, call Request, peer PeerId
 		if errors.Is(err, errZapretReplyAsset) || errors.Is(err, errZapretReplyHook) || errors.Is(err, errZapretDNSCoverage) ||
 			errors.Is(err, errZapretManagedLuaDenied) || errors.Is(err, errZapretManagedLuaStart) || errors.Is(err, errZapretUDPHopScope) ||
 			errors.Is(err, errZapretMieruPortScope) || errors.Is(err, errZapretEngineIdentity) || errors.Is(err, errZapretEngineLifetime) ||
-			(z.layout.procd() && (errors.Is(err, errZapretForeignHooks) || errors.Is(err, errZapretProcdProfile))) || zapretCapacityFailure(err) {
+			(z.layout.procd() && (errors.Is(err, errZapretForeignHooks) || errors.Is(err, errZapretProcdProfile) || errors.Is(err, errZapretManagedScope))) || zapretCapacityFailure(err) {
 			return nil, Failure(CodeExecution, err.Error())
 		}
 		return nil, Failure(CodeExecution, "Zapret packet path not ready; see privileged broker journal")
@@ -217,27 +234,47 @@ func validZapretTargets(targets []zapretactivation.Request) bool {
 
 func (z *installedZapret) retire(ctx context.Context, call Request, peer PeerIdentity) (any, error) {
 	var expected zapretactivation.Retirement
-	if (z.layout.procd() && !zapretPanelPeer(peer, true)) || DecodePayload(call.Payload, &expected) != nil || !digestPattern.MatchString(expected.BatchID) {
+	if (z.layout.procd() && !zapretPanelPeer(peer, true)) || DecodePayload(call.Payload, &expected) != nil || !digestPattern.MatchString(expected.BatchID) ||
+		(expected.Policy != "" && (!z.layout.procd() || expected.Policy != intent.ZapretManagedLocalDirect)) {
 		return nil, Failure(CodeValidation, "invalid Zapret retirement generation")
 	}
+	managed := expected.Policy == intent.ZapretManagedLocalDirect
 	if z.active != nil {
 		if z.active.grant.BatchID != expected.BatchID || z.active.uid != peer.UID ||
 			z.active.ctx.Err() == nil && z.active.peer != peer.Revision {
 			return nil, Failure(CodeFence, "Zapret retirement generation changed")
 		}
-		z.active.release()
+		managed = z.active.grant.Policy == intent.ZapretManagedLocalDirect
+		z.active.stopAdmission()
 		select {
 		case <-z.active.done:
 			if z.active.stopErr != nil {
 				return nil, Failure(CodeRecoveryRequired, "the previous Zapret engine did not stop")
 			}
-			z.active = nil
+			if !managed {
+				z.active = nil
+			}
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
 	}
 	if z.layout.procd() {
 		namespace, err := currentZapretNamespace()
+		if err == nil && managed {
+			var retained bool
+			retained, err = z.hasRetainedDeny(ctx, peer)
+			if err == nil && !retained {
+				if err := z.retireManagedDeny(ctx, peer); err != nil {
+					fmt.Fprintln(os.Stderr, "installed Zapret managed retirement:", err)
+					return nil, Failure(CodeRecoveryRequired, "the previous managed Zapret sockets are still draining")
+				}
+				z.active = nil
+				return nil, nil
+			}
+			if err == nil {
+				err = errors.New("a retained strict deny cannot be retired as a managed generation")
+			}
+		}
 		if err == nil {
 			err = z.retireProcdDeny(ctx, namespace, peer)
 		}
@@ -445,18 +482,16 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	}
 	replies := selected.needsReturn()
 	tunScope := profile.tunScope(batch.TUN)
-	fw4, err := z.layout.lockFW4(ctx, tunScope)
+	policy, err := z.layout.packetPolicy(ctx, batch.Validation, tunScope, replies)
 	if err != nil {
 		return nil, err
 	}
-	if fw4 != nil {
-		defer fw4.Close()
-	}
+	defer policy.close()
 	hadDeny, err := z.hasRetainedDeny(ctx, peer)
 	if err != nil {
 		return nil, err
 	}
-	egress, occupied, err := observeInstalledZapretNetwork(ctx, profile.Interface, profile.IPv6, tunScope, replies, hadDeny, fw4 != nil, nil)
+	egress, occupied, err := observeInstalledZapretNetwork(ctx, profile.Interface, profile.IPv6, tunScope, replies, hadDeny, policy.fw4, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -468,6 +503,10 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	}
 	grants := make([]zapretactivation.Grant, len(batch.Bindings))
 	facts := make([]planner.Facts, len(batch.Bindings))
+	managedEndpoints, err := managedZapretEndpoints(batch, selected, policy.managed())
+	if err != nil {
+		return nil, err
+	}
 	for i, request := range batch.Bindings {
 		var token [32]byte
 		if _, err := rand.Read(token[:]); err != nil {
@@ -482,6 +521,9 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		facts[i].Zapret.SystemdFamilies = &selected.Families[i]
 		facts[i].Zapret.SystemdReplyGuard = replies
 		grants[i] = zapretactivation.Grant{Request: request, StrategyRevision: selected.Intents[i].StrategyRevision, Generation: generation}
+		if policy.managed() {
+			grants[i].ManagedEndpoint = managedEndpoints[i]
+		}
 	}
 	plans, err := planner.CompileZapretSystemdBatch(selected.Intents, facts)
 	if err != nil {
@@ -494,7 +536,14 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	if err := checkZapretMemoryBudget(ctx, z.layout, command, 0); err != nil {
 		return nil, err
 	}
-	deny, err := z.openDeny(ctx, egress.NamespaceCookie, peer, tunScope, replies)
+	var deny installedZapretDeny
+	var managedDeny *nftables.ZapretOwnedTable
+	if policy.managed() {
+		managedDeny, err = z.openManagedDeny(ctx, egress.NamespaceCookie, peer)
+		deny = managedDeny
+	} else {
+		deny, err = z.openDeny(ctx, egress.NamespaceCookie, peer, tunScope, replies)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -503,7 +552,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 			failure = errors.Join(failure, deny.Close())
 			// This attempt could not have marked any socket. Keep an inherited
 			// deny, which may still fence marks from the previous Core.
-			if !hadDeny {
+			if !hadDeny && !policy.managed() {
 				cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 				defer cancel()
 				if z.layout.procd() {
@@ -553,7 +602,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		}
 	}
 	if replies || tunScope != nil && tunScope.LocalTCP.IsValid() {
-		if err := checkZapretForeignHooks(ctx, tunScope, replies, true, fw4 != nil, table.Verify); err != nil {
+		if err := checkZapretForeignHooks(ctx, tunScope, replies, true, policy.fw4 != zapretNoFW4, table.Verify); err != nil {
 			return nil, err
 		}
 	}
@@ -590,6 +639,11 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	if err != nil {
 		return nil, err
 	}
+	if policy.managed() {
+		if err := reapManagedZapretEndpoints(zapretSocketRoot, gid); err != nil {
+			return nil, err
+		}
+	}
 	if err := makeZapretSocketRoot(gid, z.layout.procd()); err != nil {
 		return nil, err
 	}
@@ -612,7 +666,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		if err != nil {
 			return nil, err
 		}
-		socketGrants[i] = ZapretSocketGrant{Scope: scope, Generation: grant.Generation, PeerRevision: peer.Revision, outer: grant.Outer, procd: z.layout.procd()}
+		socketGrants[i] = ZapretSocketGrant{Scope: scope, Generation: grant.Generation, PeerRevision: peer.Revision, outer: grant.Outer, procd: z.layout.procd(), managedEndpoint: grant.ManagedEndpoint}
 	}
 	endpoints, err = bindZapretSocketBatch(ctx, zapretSocketRoot, gid, socketGrants)
 	if err != nil {
@@ -629,7 +683,8 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	}
 	path := &installedZapretPath{ctx: authority.Context, release: release, done: make(chan struct{}), peer: peer.Revision, uid: peer.UID,
 		queue: plans[0].Queue(), enginePID: fact.PID, trace: command.Trace,
-		grant: zapretactivation.BatchGrant{BatchID: batch.BatchID, Bindings: grants, TUN: batch.TUN}}
+		pending: policy.managed(),
+		grant:   zapretactivation.BatchGrant{BatchID: batch.BatchID, Bindings: grants, TUN: batch.TUN, Policy: policy.failure}}
 	// Observation and FD admission check the same table and queue owners.
 	// Observation never creates a lease or extends the batch lifetime.
 	path.verify = func(ctx context.Context) error {
@@ -642,12 +697,29 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		_, err := nftables.ObserveZapretQueueOwner(plans[0], fact)
 		return err
 	}
+	if policy.managed() {
+		var fwGeneration uint32
+		path.verifyNetwork = func(ctx context.Context) error {
+			return verifyManagedZapretNetwork(ctx, egress, table.Verify, &fwGeneration)
+		}
+		if err := path.observeReadiness(ctx); err != nil {
+			return nil, err
+		}
+		z.managedDeny = managedDeny
+	}
 	go func() {
-		defer close(path.done)
-		defer authority.Release()
 		defer unix.Close(peerFD)
+		defer func() {
+			authority.Release()
+			close(path.done)
+			if policy.managed() {
+				z.finishManagedPath(path, retainedPeer)
+			}
+		}()
 		defer release()
-		defer deny.Close()
+		if !policy.managed() {
+			defer deny.Close()
+		}
 		defer func() {
 			path.stopErr = errors.Join(path.stopErr, engine.stop())
 			if path.stopErr != nil {
@@ -669,13 +741,22 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 					if path.ctx.Err() == nil {
 						fmt.Fprintln(os.Stderr, "installed Zapret batch lost its engine:", engine.waitErr)
 					}
-					release()
+					path.stopAdmission()
 					return
 				case <-ticker.C:
 					if err := peerAlive(retainedPeer); err != nil {
 						fmt.Fprintln(os.Stderr, "installed Zapret batch lost its Panel peer:", err)
-						release()
+						path.stopAdmission()
 						return
+					}
+					if policy.managed() {
+						ctx, cancel := context.WithTimeout(path.ctx, 2*time.Second)
+						err := path.observeReadiness(ctx)
+						cancel()
+						if err != nil {
+							fmt.Fprintln(os.Stderr, "installed Zapret batch lost its managed path:", err)
+							return
+						}
 					}
 				}
 			}
@@ -684,12 +765,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		fence := func(ctx context.Context, _ ZapretSocketGrant, _ int, admit func() error) error {
 			path.mu.Lock()
 			defer path.mu.Unlock()
-			if peerAlive(retainedPeer) != nil || path.verify(ctx) != nil {
-				fmt.Fprintln(os.Stderr, "installed Zapret batch lost its socket admission fence")
-				release()
-				return errZapretSocket
-			}
-			return admit()
+			return path.admitSocket(ctx, func() error { return peerAlive(retainedPeer) }, admit)
 		}
 		var listeners sync.WaitGroup
 		if tunEndpoint != nil {
@@ -715,7 +791,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		stop()
 		_ = table.Close()
 		if tun != nil {
-			path.stopErr = tun.close()
+			path.stopErr = errors.Join(path.stopErr, tun.close())
 		}
 		_ = os.Remove(zapretSocketRoot) // only succeeds after the last socket has been unlinked
 	}()

@@ -119,11 +119,8 @@ func TestOpenWrtPackageHooksOwnGenerationTransition(t *testing.T) {
 		!strings.Contains(initScript, `procd_set_param respawn 3600 5 5`) {
 		t.Fatal("OpenWrt procd instances do not respawn through the fixed lifecycle entrypoints")
 	}
-	if !strings.Contains(initScript, "service_triggers()") ||
-		!strings.Contains(initScript, "procd_add_reload_trigger firewall") ||
-		!strings.Contains(initScript, "reload_service()") ||
-		!strings.Contains(initScript, "procd_send_signal solovey-ui panel HUP") {
-		t.Fatal("OpenWrt firewall lifecycle events do not accelerate managed-table reconciliation")
+	if strings.Contains(initScript, "procd_add_reload_trigger firewall") || strings.Contains(initScript, "procd_send_signal solovey-ui panel HUP") {
+		t.Fatal("a firewall event can restart the Panel and disrupt independent connections")
 	}
 	requireOrdered(t, initScript, `"$SOLOVEY_PREPARE" || return 1`, `"$SOLOVEY_LIFECYCLE" startup-restore || return 1`, `procd_open_instance root-broker`, `procd_open_instance panel`)
 	startupRestore := functionBody(t, lifecycle, "func restoreBeforePackageStart() error")

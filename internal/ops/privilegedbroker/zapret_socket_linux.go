@@ -24,19 +24,20 @@ const zapretSocketWorkers = 4
 // never decoded from a Panel request. Generation identifies one live install
 // of a plan, not a deterministic plan revision or reusable bearer token.
 type ZapretSocketGrant struct {
-	Scope        planner.ZapretSocketScope
-	Generation   string
-	PeerRevision string
-	Expires      time.Time
-	outer        zapretactivation.OuterSocket
-	procd        bool
+	Scope           planner.ZapretSocketScope
+	Generation      string
+	PeerRevision    string
+	Expires         time.Time
+	outer           zapretactivation.OuterSocket
+	procd           bool
+	managedEndpoint string // A binding endpoint, never a resource generation or bearer grant.
 }
 
 // zapretSocketFence must hold the current-generation fence until admit returns.
-// Before admit it proves the live allocations and enrolls this descriptor in
-// the independent, persistent kernel guard. Enrollment must last until the
-// socket dies, even if marking or the ACK fails or the broker exits. Revocation
-// disables traffic for enrolled sockets, not just new admissions.
+// Before admit it proves the live allocations. Strict paths that enroll
+// descriptors into a persistent kernel guard still require that enrollment to
+// survive an ACK failure or broker exit. Managed paths retire issued sockets
+// under their separate failure contract before issuing replacement marks.
 type zapretSocketFence func(ctx context.Context, grant ZapretSocketGrant, fd int, admit func() error) error
 
 func (s *Server) serveZapretSockets(ctx context.Context, endpoint *standaloneSocket, grant ZapretSocketGrant, fence zapretSocketFence,

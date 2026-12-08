@@ -34,6 +34,7 @@ type Core struct {
 	ipObserver        tracker.IPObserver
 	statsTracker      *tracker.StatsTracker
 	connTracker       *tracker.ConnTracker
+	managedDirect     *corebox.ManagedDirect
 	managerGeneration uint64
 	effectiveInbounds map[string]InboundRuntimeRecord
 	tuicPacketStreams map[string]adapter.Outbound // set under the lifecycle or mutation lock

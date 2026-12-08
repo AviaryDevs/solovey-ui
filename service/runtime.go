@@ -66,7 +66,8 @@ type Runtime struct {
 
 	coreStartCooldown time.Duration
 	lastStartFailTime time.Time
-	zapretBatch       string // Core restart-manager lock
+	zapretBatch       string                 // Core restart-manager lock
+	zapretRecovery    *managedZapretRecovery // Same lock; absent for other paths.
 	zapretStarted     func() bool
 }
 

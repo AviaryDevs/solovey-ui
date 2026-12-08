@@ -417,26 +417,6 @@ func TestOpenWrtInitStartPreparesBeforeOpeningProcdInstances(t *testing.T) {
 	}
 }
 
-func TestOpenWrtInitFirewallTriggerAcceleratesPanelReconciliation(t *testing.T) {
-	initSource, err := os.ReadFile("solovey-ui.init")
-	if err != nil {
-		t.Fatal(err)
-	}
-	script := string(initSource) + strings.Join([]string{
-		"procd_add_reload_trigger() { printf 'trigger:%s\\n' \"$1\"; }",
-		"procd_send_signal() { printf 'signal:%s:%s:%s\\n' \"$1\" \"$2\" \"$3\"; }",
-		"service_triggers",
-		"reload_service",
-	}, "\n")
-	output, err := exec.Command("sh", "-eu", "-c", script).CombinedOutput()
-	if err != nil {
-		t.Fatalf("OpenWrt firewall trigger fixture failed: %v\n%s", err, output)
-	}
-	if got := strings.TrimSpace(string(output)); got != "trigger:firewall\nsignal:solovey-ui:panel:HUP" {
-		t.Fatalf("OpenWrt firewall lifecycle projection = %q", got)
-	}
-}
-
 type packageHookModel struct {
 	root, bin, parent, db, runtime, events, metadata, functions string
 	uid, gid                                                    string

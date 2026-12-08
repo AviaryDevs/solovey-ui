@@ -42,7 +42,7 @@ func TestInstalledZapretProcdRegistersOnlyUnderProcdAuthority(t *testing.T) {
 			if (err == nil) != tt.want {
 				t.Fatalf("registration error: %v", err)
 			}
-			want := []Verb{VerbZapretAcquire, VerbZapretObserve, VerbZapretRelease, VerbZapretValidate}
+			want := []Verb{VerbZapretAcquire, VerbZapretConfirm, VerbZapretObserve, VerbZapretRelease, VerbZapretValidate}
 			slices.Sort(want)
 			got := reg.Verbs(RolePanel)
 			slices.Sort(got)

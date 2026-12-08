@@ -25,6 +25,7 @@ type ZapretCatalogSnapshot struct {
 	Desired    []zapretactivation.Request
 	Applied    []zapretactivation.AppliedBinding
 	Ready      bool
+	Degraded   []string
 }
 
 var errZapretCatalogLifecycle = errors.New("strategy configuration lifecycle is unavailable")
@@ -66,12 +67,26 @@ func (s *ConfigService) zapretCatalogLocked() (view ZapretCatalogSnapshot, err e
 		return view, err
 	}
 	core := s.coreInstance()
-	if batch := s.runtime().zapretBatch; batch != "" && core != nil && core.IsRunning() && view.Ready {
+	if runtime := s.runtime(); (runtime.zapretBatch != "" || runtime.zapretRecovery != nil) && core != nil && core.IsRunning() {
+		if recovery := runtime.zapretRecovery; recovery != nil {
+			if view.Ready && !recovery.degraded {
+				view.Applied, err = recovery.observe(context.Background(), invokePanelZapret)
+			}
+			if !view.Ready || recovery.degraded || err != nil {
+				recovery.block()
+				view.Degraded = recovery.tags
+				view.Applied = nil
+			}
+			return view, nil
+		}
+		if !view.Ready {
+			return view, nil
+		}
 		client := broker.NewClient(broker.RolePanel)
 		// One read must account for both owned nftables tables, the bound
 		// interfaces and the queue owner, including on a throttled broker.
 		_, err := client.Invoke(context.Background(), broker.Call{Verb: broker.VerbZapretObserve, OperationID: "zapret-observe",
-			Payload: zapretactivation.BatchIdentity{BatchID: batch}, Timeout: 3 * time.Second}, &view.Applied)
+			Payload: zapretactivation.BatchIdentity{BatchID: runtime.zapretBatch}, Timeout: 3 * time.Second}, &view.Applied)
 		if err != nil {
 			view.Applied = nil
 		}

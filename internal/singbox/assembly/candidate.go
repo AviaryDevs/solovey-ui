@@ -53,7 +53,7 @@ func BuildCoreStartupFromDB(db *gorm.DB, admit entityoutbounds.ZapretBatchAdmitt
 			return nil, err
 		}
 		render = func(tx *gorm.DB) ([]json.RawMessage, error) {
-			return entityoutbounds.GetAllRuntimeConfig(tx, func(input zapretactivation.Validation) ([]zapretactivation.Grant, error) {
+			return entityoutbounds.GetAllRuntimeConfig(tx, func(input zapretactivation.Validation) (entityoutbounds.ZapretStartupAdmission, error) {
 				input.TUN = tun
 				return admit(input)
 			})

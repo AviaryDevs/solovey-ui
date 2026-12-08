@@ -129,23 +129,29 @@ The systemd profile does not apply to OpenWrt or FriendlyWrt. The standalone
 broker uses the existing procd manifest to attest the main Panel process.
 Its separate, explicitly provisioned `native-linux-procd-nft-nfqueue/v1`
 profile pins the package engine under `/usr/lib/solovey-zapret-engine`.
-The broker journals the persistent deny's boot, namespace, kernel handle
-and rule digest before it grants any socket. The standalone profile does
-not destroy TCP sockets: OFF keeps denial in place until the marked TCP
-inventory has drained. An installation without the profile does not start
-an engine.
+An installation without the profile never starts the engine. A profile with
+no enabled binding leaves the queue, grant listeners and engine stopped.
 
 Solovey integrates with the stock firewall, supervisor and kernel. Keep them
 enabled and unmodified. The ordinary OpenWrt or FriendlyWrt Panel installation
 and independent components do not require a modified `firewall4` package.
 
-Active Zapret is unavailable with stock fw4 until the selected socket path can
-preserve the deny across both owner loss and the normal firewall lifecycle.
-On the stock fw4 versions in scope, `stop_service` calls `fw4 flush`;
-`owner,persist` does not protect an orphaned table from that flush. Lack of this
-admission does not prevent saving inactive strategy configuration or using
-BlockCheck independently. A refused binding must not silently connect through
-an unprotected path.
+The stock fw4 path uses managed recovery for explicitly bound local Directs.
+Admission checks live nftables ownership, the egress route, firewall hooks
+and packet mark use. Use the original queue and socket diagnostic modules
+for the running kernel ABI. The broker selects the contract internally.
+Zapret TUN, DNS detours, other Outbound consumers (including automatic
+failover), outer transports and strategies requiring a reply hook are outside
+this managed scope. Ordinary routing, DNS and Outbound
+selection keep their existing behavior.
+
+When the broker detects a lost engine, queue or packet path, it closes the
+affected grants. The Panel shows affected bindings as degraded and retires
+their connections. Previously issued sockets and in-flight data can pass
+without Zapret processing before detection and retirement. Recovery requires
+proof that the old sockets have drained and the new generation is ready.
+There is no guaranteed detection deadline. BlockCheck and other components
+have their own admission and lifecycle.
 
 Previous r4 tests apply only to the exact [historical overlay](../deploy/openwrt/overlays/firewall4/README.md)
 and verified running policy. They do not qualify stock fw4, and r3 was not
@@ -322,4 +328,4 @@ does not make the corresponding Core feature unavailable.
 | Hosts, fakeip, local, resolved, DHCP, mDNS, native VPN DNS and Extended fallback | No independent Zapret switch. Hosts/fakeip have no remote socket; local/resolved use resolver-specific ownership; DHCP/mDNS use interface discovery; VPN DNS uses its endpoint. Extended fallback delegates to the already configured DNS transports and does not open a distinct resolver socket. |
 | TUN stacks, auto-route, auto-redirect, DNS mode | The prepared gVisor, system and mixed stacks use one operator-approved family and ingress scope. System and mixed use the reserved local TCP addresses. Automatic routes, redirects and system DNS require separate Host authority. |
 | Native options and Lua | The Component owns typed profiles, source review and managed dependencies. Combined TCP/UDP profiles retain one name, order and list scope; passive L7 selection and `pass` retain native selectors without transforming traffic. Native `--import` can inherit filters, compatible HTTP transforms and managed Lua callbacks from earlier named `--template` profiles. Nested imports preserve the effective filter scope, action order, payload and outgoing range for each action. An unused template contributes no engine profile or list bytes. Conflicting transforms require an explicit edit. A native filter can reference several managed lists in the same slot. Circular requires its complete return-path action sequence. Selected administrator source and compatible libraries execute through the [managed callback contract](#managed-lua-execution) after Host delegation. Unrestricted native helpers are not exposed to managed scripts: the pinned engine retains network authority after dropping its UID. |
-| OpenWrt and FriendlyWrt | Ordinary Panel and independent components do not require a firewall4 overlay. Active Zapret on stock fw4 is unavailable pending qualification of guard ownership and recovery under the stock service lifecycle. The older r4 evidence applies only to that historical setup and is not a supported installation path for stock systems. |
+| OpenWrt and FriendlyWrt | The stock fw4 adapter admits explicitly bound local Direct after verifying live ownership, firewall policy, interfaces, queue and socket diagnostics. The binding stays closed while readiness is unconfirmed. Native qualification is specific to the tested firmware and kernel ABI. |

@@ -14,6 +14,7 @@ type Options struct {
 	IdentityBindings []inboundidentity.Binding
 	PreparedTUN      *PreparedTUN
 	RoutingMarks     PreparedRoutingMarks
+	ManagedDirect    *ManagedDirect
 	option.Options
 	Context    context.Context
 	IPObserver tracker.IPObserver

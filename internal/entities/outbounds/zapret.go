@@ -248,7 +248,16 @@ func projectZapretOptions(row model.Outbound, heldRestoreValidation bool) (model
 
 // The installed broker admits the complete set in one operation. Projection
 // reads the resulting grants; offline and hot reload do not receive them.
-type ZapretBatchAdmitter func(zapretactivation.Validation) ([]zapretactivation.Grant, error)
+type ZapretBatchAdmitter func(zapretactivation.Validation) (ZapretStartupAdmission, error)
+
+// A closed batch supplies stable addresses for the Core fence at cold start.
+// It carries no live broker authorization or generation.
+type ZapretStartupAdmission struct {
+	Grants      []zapretactivation.Grant
+	ClosedBatch *zapretactivation.BatchRequest
+}
+
+type zapretRuntimePath func(zapretactivation.Request) (string, error)
 
 type ZapretAdmitter func(zapretactivation.Request) (zapretactivation.Grant, error)
 
@@ -354,7 +363,7 @@ func readZapretRouteDefaults(db *gorm.DB) (zapretRouteDefaults, error) {
 	return zapretRouteDefaults{mark: mark, bindInterface: name, autoDetectInterface: autoDetect}, nil
 }
 
-func admitZapretRows(db *gorm.DB, rows []*model.Outbound, admit ZapretBatchAdmitter) (ZapretAdmitter, zapretRouteDefaults, error) {
+func admitZapretRows(db *gorm.DB, rows []*model.Outbound, admit ZapretBatchAdmitter) (zapretRuntimePath, zapretRouteDefaults, error) {
 	requests, defaults, err := zapretRequests(db, rows)
 	if err != nil || len(requests) == 0 {
 		return nil, defaults, err
@@ -363,7 +372,7 @@ func admitZapretRows(db *gorm.DB, rows []*model.Outbound, admit ZapretBatchAdmit
 	if err != nil {
 		return nil, defaults, err
 	}
-	grants, err := admit(input)
+	admission, err := admit(input)
 	if err != nil {
 		refs := make([]string, len(requests))
 		for i, request := range requests {
@@ -371,6 +380,26 @@ func admitZapretRows(db *gorm.DB, rows []*model.Outbound, admit ZapretBatchAdmit
 		}
 		return nil, defaults, fmt.Errorf("%s: %w", strings.Join(refs, ", "), err)
 	}
+	if closed := admission.ClosedBatch; closed != nil {
+		if !closed.RequireManaged || !input.AllowsManagedLocalDirect() || !closed.AllowsManagedLocalDirect() || len(admission.Grants) != 0 || len(closed.Bindings) != len(requests) {
+			return nil, defaults, ErrZapretPacketPathUnqualified
+		}
+		byRef := make(map[string]int, len(requests))
+		for i, request := range requests {
+			if !request.Equal(closed.Bindings[i]) || closed.ManagedEndpoint(i) == "" {
+				return nil, defaults, ErrZapretPacketPathUnqualified
+			}
+			byRef[request.OutboundRef] = i
+		}
+		return func(request zapretactivation.Request) (string, error) {
+			i, ok := byRef[request.OutboundRef]
+			if !ok || !request.Equal(closed.Bindings[i]) {
+				return "", ErrZapretPacketPathUnqualified
+			}
+			return zapretactivation.ManagedSocketPath(closed.ManagedEndpoint(i)), nil
+		}, defaults, nil
+	}
+	grants := admission.Grants
 	if len(grants) != len(requests) {
 		return nil, defaults, ErrZapretPacketPathUnqualified
 	}
@@ -392,16 +421,34 @@ func admitZapretRows(db *gorm.DB, rows []*model.Outbound, admit ZapretBatchAdmit
 		}
 		byRef[grant.OutboundRef] = grant
 	}
-	return func(request zapretactivation.Request) (zapretactivation.Grant, error) {
-		grant := byRef[request.OutboundRef]
-		if _, ok := grant.ProtectPath(request); !ok {
-			return zapretactivation.Grant{}, ErrZapretPacketPathUnqualified
+	return func(request zapretactivation.Request) (string, error) {
+		path, ok := byRef[request.OutboundRef].ProtectPath(request)
+		if !ok {
+			return "", ErrZapretPacketPathUnqualified
 		}
-		return grant, nil
+		return path, nil
 	}, defaults, nil
 }
 
 func projectZapretRuntime(row model.Outbound, heldRestoreValidation bool, defaults zapretRouteDefaults, admit ZapretAdmitter) (model.Outbound, error) {
+	var path zapretRuntimePath
+	if admit != nil {
+		path = func(request zapretactivation.Request) (string, error) {
+			grant, err := admit(request)
+			if err != nil {
+				return "", err
+			}
+			path, ok := grant.ProtectPath(request)
+			if !ok {
+				return "", ErrZapretPacketPathUnqualified
+			}
+			return path, nil
+		}
+	}
+	return projectZapretPath(row, heldRestoreValidation, defaults, path)
+}
+
+func projectZapretPath(row model.Outbound, heldRestoreValidation bool, defaults zapretRouteDefaults, admit zapretRuntimePath) (model.Outbound, error) {
 	fields, binding, err := zapretOptions(row)
 	if err != nil || binding == nil {
 		return row, err
@@ -418,13 +465,9 @@ func projectZapretRuntime(row model.Outbound, heldRestoreValidation bool, defaul
 		if err != nil {
 			return model.Outbound{}, err
 		}
-		grant, err := admit(request)
+		path, err := admit(request)
 		if err != nil {
 			return fail(err)
-		}
-		path, ok := grant.ProtectPath(request)
-		if !ok {
-			return fail(ErrZapretPacketPathUnqualified)
 		}
 		fields["protect_path"], _ = json.Marshal(path)
 		if request.Dial.RoutingMark != 0 {

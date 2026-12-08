@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-host/network/intent"
 	"github.com/AviaryDevs/solovey-ui/componenthost/enabledstate"
 	corebox "github.com/AviaryDevs/solovey-ui/core/box"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
@@ -30,55 +31,83 @@ func invokePanelZapret(ctx context.Context, call broker.Call, response any) erro
 	return err
 }
 
-func installedZapretAdmitter(ctx context.Context, ready func() bool, invoke zapretBrokerCall, admitted *string, device **corebox.PreparedTUN, marks *corebox.PreparedRoutingMarks) outbounds.ZapretBatchAdmitter {
-	return func(input zapretactivation.Validation) ([]zapretactivation.Grant, error) {
-		if *admitted != "" || !ready() {
-			return nil, outbounds.ErrZapretPacketPathUnqualified
+func installedZapretAdmitter(ctx context.Context, ready, managedColdStart func() bool, invoke zapretBrokerCall, admitted *string, device **corebox.PreparedTUN, marks *corebox.PreparedRoutingMarks, recovery **managedZapretRecovery) outbounds.ZapretBatchAdmitter {
+	return func(input zapretactivation.Validation) (outbounds.ZapretStartupAdmission, error) {
+		var result outbounds.ZapretStartupAdmission
+		if *admitted != "" {
+			return result, outbounds.ErrZapretPacketPathUnqualified
+		}
+		closedAllowed := input.AllowsManagedLocalDirect() && managedColdStart != nil && managedColdStart()
+		componentReady := ready()
+		if !componentReady && !closedAllowed {
+			return result, outbounds.ErrZapretPacketPathUnqualified
 		}
 		packed, err := zapretactivation.PackSelectedLists(input)
 		if err != nil {
-			return nil, errors.Join(outbounds.ErrZapretPacketPathUnqualified, err)
+			return result, errors.Join(outbounds.ErrZapretPacketPathUnqualified, err)
 		}
 		var token [32]byte
 		if _, err := rand.Read(token[:]); err != nil {
-			return nil, err
+			return result, err
 		}
-		// Retain the batch identity if the broker publishes but the reply is lost.
-		*admitted = hex.EncodeToString(token[:])
-		target := zapretactivation.BatchRequest{BatchID: *admitted, Validation: packed}
+		target := zapretactivation.BatchRequest{BatchID: hex.EncodeToString(token[:]), Validation: packed, RequireManaged: closedAllowed}
 		var grant zapretactivation.BatchGrant
-		if err := invoke(ctx, broker.Call{Verb: broker.VerbZapretAcquire, OperationID: "zapret-core-start", Payload: target, Timeout: 10 * time.Second}, &grant); err != nil {
-			return nil, handleZapretBrokerFailure(err, admitted)
-		}
-		if grant.BatchID != *admitted || (input.TUN == nil) != (grant.TUN == nil) {
-			return nil, outbounds.ErrZapretPacketPathUnqualified
-		}
-		if grant.TUN != nil {
-			if *input.TUN != *grant.TUN {
-				return nil, outbounds.ErrZapretPacketPathUnqualified
+		if componentReady {
+			// A published generation may exist even when no reply was received.
+			*admitted = target.BatchID
+			err = invoke(ctx, broker.Call{Verb: broker.VerbZapretAcquire, OperationID: "zapret-core-start", Payload: target, Timeout: 10 * time.Second}, &grant)
+			if err != nil {
+				err = handleZapretBrokerFailure(err, admitted)
 			}
-			batch := grant.BatchID
+		} else {
+			err = outbounds.ErrZapretPacketPathUnqualified
+		}
+		if err == nil {
+			if grant.BatchID != target.BatchID || (input.TUN == nil) != (grant.TUN == nil) || len(grant.Bindings) != len(input.Bindings) {
+				err = outbounds.ErrZapretPacketPathUnqualified
+			} else {
+				*recovery, err = newManagedZapretRecovery(target, grant)
+			}
+		}
+		if err != nil {
+			if !closedAllowed || ctx.Err() != nil {
+				return result, errors.Join(outbounds.ErrZapretPacketPathUnqualified, err)
+			}
+			*recovery, err = newManagedZapretFence(target)
+			if err != nil {
+				return result, errors.Join(outbounds.ErrZapretPacketPathUnqualified, err)
+			}
+			result.ClosedBatch = &target
+		} else {
+			result.Grants = grant.Bindings
+		}
+		if grant.TUN != nil && result.ClosedBatch == nil {
+			if *input.TUN != *grant.TUN {
+				return result, outbounds.ErrZapretPacketPathUnqualified
+			}
 			*device = corebox.NewPreparedTUN(grant.TUN.Tag, zapretactivation.TUNInterface, func(start context.Context) (*os.File, error) {
-				return broker.ReceiveZapretTUN(start, batch)
+				return broker.ReceiveZapretTUN(start, target.BatchID)
 			})
 		}
-		if len(grant.Bindings) != len(input.Bindings) {
-			return nil, outbounds.ErrZapretPacketPathUnqualified
-		}
-		for i, binding := range grant.Bindings {
-			if input.Bindings[i].Dial.RoutingMark == 0 {
+		for i, binding := range input.Bindings {
+			if binding.Dial.RoutingMark == 0 {
 				continue
 			}
-			path, ok := binding.ProtectPath(input.Bindings[i])
-			if !ok {
-				return nil, outbounds.ErrZapretPacketPathUnqualified
+			var path string
+			if result.ClosedBatch != nil {
+				path = zapretactivation.ManagedSocketPath(target.ManagedEndpoint(i))
+			} else {
+				path, _ = grant.Bindings[i].ProtectPath(binding)
+			}
+			if path == "" {
+				return result, outbounds.ErrZapretPacketPathUnqualified
 			}
 			if *marks == nil {
 				*marks = make(corebox.PreparedRoutingMarks)
 			}
 			(*marks)[binding.OutboundRef] = path
 		}
-		return grant.Bindings, nil
+		return result, nil
 	}
 }
 
@@ -89,14 +118,26 @@ func (r *Runtime) retireZapretBatch() error {
 }
 
 func (r *Runtime) retireZapretBatchWith(invoke zapretBrokerCall) error {
+	var policy intent.ZapretFailurePolicy
+	if recovery := r.zapretRecovery; recovery != nil {
+		recovery.fence.Block()
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := recovery.fence.Drain(ctx); err != nil {
+			return fmt.Errorf("managed Zapret Direct is still draining: %w", err)
+		}
+		policy = intent.ZapretManagedLocalDirect
+	}
 	if r.zapretBatch == "" {
+		r.zapretRecovery = nil
 		return nil
 	}
-	err := invoke(context.Background(), broker.Call{Verb: broker.VerbZapretRelease, OperationID: "zapret-core-stop", Payload: zapretactivation.Retirement{BatchID: r.zapretBatch}, Timeout: 5 * time.Second}, nil)
+	err := invoke(context.Background(), broker.Call{Verb: broker.VerbZapretRelease, OperationID: "zapret-core-stop", Payload: zapretactivation.Retirement{BatchID: r.zapretBatch, Policy: policy}, Timeout: 5 * time.Second}, nil)
 	if err != nil {
 		return fmt.Errorf("could not confirm retirement of the Zapret generation: %w", err)
 	}
 	r.zapretBatch = ""
+	r.zapretRecovery = nil
 	return nil
 }
 
@@ -107,7 +148,7 @@ func (s *ConfigService) validateCoreSaveCandidate(tx *gorm.DB, obj string, plan 
 		return nil
 	}
 	switch obj {
-	case "inbounds", "outbounds", "endpoints", "config", zapretCatalogObject:
+	case "inbounds", "outbounds", "endpoints", "services", "config", zapretCatalogObject:
 		bound, err := outbounds.CheckZapretStartup(tx, true)
 		if err != nil {
 			return err

@@ -165,7 +165,19 @@ func zapretFW4Chain(chain *nftables.Chain) bool {
 	return chain.Table.Family == nftables.TableFamilyINet && chain.Table.Name == "fw4"
 }
 
+type zapretFW4Policy uint8
+
+const (
+	zapretNoFW4 zapretFW4Policy = iota
+	zapretFW4Overlay
+	zapretFW4Stock
+)
+
 func verifiedZapretFW4Hooks(chains []*nftables.Chain) bool {
+	return approvedZapretFW4Hooks(chains, zapretFW4Overlay)
+}
+
+func approvedZapretFW4Hooks(chains []*nftables.Chain, policy zapretFW4Policy) bool {
 	var marker, input, output bool
 	for _, chain := range chains {
 		if !zapretFW4Chain(chain) {
@@ -182,5 +194,5 @@ func verifiedZapretFW4Hooks(chains []*nftables.Chain) bool {
 		input = input || chain.Name == "input"
 		output = output || chain.Name == "output"
 	}
-	return marker && input && output
+	return input && output && (marker && policy == zapretFW4Overlay || !marker && policy == zapretFW4Stock)
 }

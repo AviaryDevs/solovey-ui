@@ -60,7 +60,7 @@ func TestZapretExplicitOffAfterAcquireFailure(t *testing.T) {
 			// Go test lacks the installed binary's complete module identity.
 			// Start at the already-attested boundary; production still checks it.
 			start := func() error {
-				return s.startCoreWithZapretBrokerLocked(t.Context(), true, func() bool { return true }, call)
+				return s.startCoreWithZapretBrokerLocked(t.Context(), true, func() bool { return true }, call, nil)
 			}
 			if err := start(); !errors.Is(err, outbounds.ErrZapretPacketPathUnqualified) || batch == "" || core.IsRunning() {
 				t.Fatalf("selected ON path must fail without starting Core: batch=%q err=%v", batch, err)

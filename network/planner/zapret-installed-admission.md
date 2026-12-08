@@ -11,13 +11,16 @@ the verified Solovey path. The OS firewall and supervisor retain their ordinary
 policy and lifecycle. Neither the adapter nor packaging may patch or replace
 them, or require disabling their services to admit Zapret.
 
-An installed engine, a compatible kernel flag or a successful probe is not a
-lifecycle admission. The broker must prove that the independent deny continues
-to fence already marked sockets across owner loss and ordinary firewall events,
-and must verify retirement before releasing it. Until that contract is qualified
-on stock fw4, active Zapret remains unavailable there without silently selecting
-another network path. Historical overlay evidence does not extend that admission;
-ordinary Panel operation and independent components are separately admitted.
+Activation requires an attested engine, a verified queue and nftables owner,
+an admitted egress and a live grant fence. For stock fw4 and explicitly
+selected local Directs, the broker keeps both tables owner-bound. It revokes
+the grants on detected failure and checks descriptor and kernel drain before
+admitting a replacement generation. Loss of the owner can remove the guard
+before retirement. The Panel reports the degraded bindings and retires their
+connections on the same Outbounds. VPN confidentiality, the selected route
+and the firewall's independent policy remain requirements for every path.
+The existing strict owner-retention contract still applies to its admitted
+profiles. Scope and qualification are tracked for each installed platform.
 
 ## Systemd ownership baseline
 

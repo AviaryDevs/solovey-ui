@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
@@ -26,7 +27,11 @@ func zapretSocketPath(root, generation string) string {
 func bindZapretSocketBatch(ctx context.Context, root string, gid uint32, grants []ZapretSocketGrant) ([]*standaloneSocket, error) {
 	endpoints := make([]*standaloneSocket, 0, len(grants))
 	for i, grant := range grants {
-		endpoint, err := bindZapretSocket(ctx, root, gid, grant.Generation, grant.procd)
+		prefix, identity := "z-", grant.Generation
+		if grant.managedEndpoint != "" {
+			prefix, identity = "m-", grant.managedEndpoint
+		}
+		endpoint, err := bindZapretEndpoint(ctx, root, gid, prefix, identity, grant.procd)
 		if err != nil {
 			err = fmt.Errorf("cannot publish Zapret socket %d: %w", i+1, err)
 			for _, bound := range endpoints {
@@ -46,7 +51,7 @@ func bindZapretSocket(ctx context.Context, root string, gid uint32, generation s
 }
 
 func bindZapretEndpoint(ctx context.Context, root string, gid uint32, prefix, generation string, procd bool) (*standaloneSocket, error) {
-	if gid == 0 || (prefix != "z-" && prefix != "t-") || !digestPattern.MatchString(generation) || !canonicalStandaloneRoot(root) {
+	if gid == 0 || (prefix != "z-" && prefix != "t-" && (prefix != "m-" || !procd)) || !digestPattern.MatchString(generation) || !canonicalStandaloneRoot(root) {
 		return nil, errZapretSocket
 	}
 	if err := verifyZapretSocketAncestry(root, procd); err != nil {
@@ -114,4 +119,31 @@ func zapretRuntimeLink(path, want string) bool {
 	}
 	target, err := os.Readlink(path)
 	return err == nil && target == want
+}
+
+// The broker owns this private directory. Reap a managed endpoint after a
+// broker crash only once its generation is drained and the listener is gone.
+func reapManagedZapretEndpoints(root string, gid uint32) error {
+	if err := verifyZapretSocketAncestry(root, true); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(root); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err := verifyStandaloneDirectory(root, gid); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		token, managed := strings.CutPrefix(entry.Name(), "m-")
+		if managed && digestPattern.MatchString(token) {
+			if err := prepareStandalonePath(filepath.Join(root, entry.Name()), gid); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
