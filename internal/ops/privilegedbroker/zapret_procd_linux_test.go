@@ -5,12 +5,15 @@ package privilegedbroker
 import (
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/google/nftables"
+	"golang.org/x/sys/unix"
 )
 
 func TestInstalledZapretProcdRegistersOnlyUnderProcdAuthority(t *testing.T) {
@@ -25,20 +28,26 @@ func TestInstalledZapretProcdRegistersOnlyUnderProcdAuthority(t *testing.T) {
 		t.Fatal("registration must not resolve strategy inputs")
 		return InstalledZapretStrategies{}, nil
 	}
+	readProfile := func(string, func(string, uint64) ([]byte, error)) ([]byte, error) {
+		t.Fatal("registration must not read the profile")
+		return nil, nil
+	}
 	for _, tt := range []struct {
 		name     string
 		manifest Manifest
 		denyPort uint32
+		profile  ReadProcdZapretProfile
 		want     bool
 	}{
-		{name: "procd file journal", manifest: manifest, want: true},
-		{name: "systemd manifest", manifest: Manifest{Schema: ManifestSchemaSystemd}},
-		{name: "inherited systemd owner", manifest: manifest, denyPort: 1},
+		{name: "procd file journal", manifest: manifest, profile: readProfile, want: true},
+		{name: "systemd manifest", manifest: Manifest{Schema: ManifestSchemaSystemd}, profile: readProfile},
+		{name: "inherited systemd owner", manifest: manifest, denyPort: 1, profile: readProfile},
+		{name: "missing profile source", manifest: manifest},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := NewRegistry()
 			server := &Server{Registry: reg, Journal: &FileJournal{}, Attestor: ManifestAttestor{Manifest: tt.manifest}}
-			err := RegisterInstalledZapret(t.Context(), server, StandaloneOwned, &ListenerSet{deny: zapretDenyIdentity{port: tt.denyPort}}, resolve)
+			err := RegisterInstalledZapret(t.Context(), server, StandaloneOwned, &ListenerSet{deny: zapretDenyIdentity{port: tt.denyPort}}, resolve, tt.profile)
 			if (err == nil) != tt.want {
 				t.Fatalf("registration error: %v", err)
 			}
@@ -53,6 +62,44 @@ func TestInstalledZapretProcdRegistersOnlyUnderProcdAuthority(t *testing.T) {
 				t.Fatalf("SSH proof client received Zapret operations: %v", got)
 			}
 		})
+	}
+}
+
+func TestReadZapretAssetOnSelectedMount(t *testing.T) {
+	if os.Geteuid() != 0 {
+		t.Skip("requires a root-owned, non-writable ancestor chain")
+	}
+	root, err := os.MkdirTemp("/run", "solovey-zapret-profile-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(root) })
+	profile := filepath.Join(root, "zapret.json")
+	if err := os.WriteFile(profile, []byte("{}"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	var st unix.Statx_t
+	if err := unix.Statx(unix.AT_FDCWD, profile, unix.AT_SYMLINK_NOFOLLOW, unix.STATX_MNT_ID, &st); err != nil || st.Mask&unix.STATX_MNT_ID == 0 {
+		t.Fatalf("test mount identity: %v", err)
+	}
+	if got, err := readZapretAssetOnMount(profile, 32<<10, st.Mnt_id); err != nil || string(got) != "{}" {
+		t.Fatalf("trusted asset: %q, %v", got, err)
+	}
+	if _, err := readZapretAssetOnMount(profile, 32<<10, st.Mnt_id+1); err == nil {
+		t.Fatal("read file on a different mount")
+	}
+	link := filepath.Join(root, "symlink.json")
+	if err := os.Symlink(profile, link); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readZapretAssetOnMount(link, 32<<10, st.Mnt_id); err == nil {
+		t.Fatal("read symlink on the verified mount")
+	}
+	if err := os.Chmod(root, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readZapretAssetOnMount(profile, 32<<10, st.Mnt_id); err == nil {
+		t.Fatal("read through a group-writable directory")
 	}
 }
 

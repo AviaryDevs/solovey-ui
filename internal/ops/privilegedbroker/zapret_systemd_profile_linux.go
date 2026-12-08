@@ -26,6 +26,7 @@ import (
 	packetfilter "github.com/AviaryDevs/solovey-ui/network/nftables"
 	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"github.com/google/nftables"
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -40,17 +41,22 @@ const (
 )
 
 type installedZapretLayout struct {
-	engineRoot    string
-	inventory     string
-	profileSchema string
+	engineRoot       string
+	inventory        string
+	profileSchema    string
+	readProcdProfile ReadProcdZapretProfile
 }
+
+// ReadProcdZapretProfile selects the profile from installed deployment facts,
+// not from the Panel request. The broker still performs the trusted file read.
+type ReadProcdZapretProfile func(defaultPath string, read func(path string, mountID uint64) ([]byte, error)) ([]byte, error)
 
 func zapretInstallationLayout(transport TransportMode) (installedZapretLayout, bool) {
 	switch transport {
 	case SystemdActivated:
-		return installedZapretLayout{zapretEngineRoot, zapretInventory, planner.ZapretSystemdBackend}, true
+		return installedZapretLayout{engineRoot: zapretEngineRoot, inventory: zapretInventory, profileSchema: planner.ZapretSystemdBackend}, true
 	case StandaloneOwned:
-		return installedZapretLayout{zapretPackageEngineRoot, zapretPackageInventory, zapretProcdProfileSchema}, true
+		return installedZapretLayout{engineRoot: zapretPackageEngineRoot, inventory: zapretPackageInventory, profileSchema: zapretProcdProfileSchema}, true
 	default:
 		return installedZapretLayout{}, false
 	}
@@ -211,7 +217,7 @@ func (p installedZapretProfile) verifyTUN(ctx context.Context, req *zapretactiva
 	return planner.CheckZapretEgressAdmission(ctx, ingress)
 }
 
-var errZapretProcdProfile = errors.New("an operator-pinned procd Zapret profile is missing or invalid")
+var errZapretProcdProfile = errors.New("an operator-pinned procd Zapret profile is missing or invalid; verify the profile location and any selected storage mount")
 
 func readInstalledZapretProfile(layout installedZapretLayout) (installedZapretProfile, error) {
 	if layout.profileSchema == planner.ZapretSystemdBackend {
@@ -236,7 +242,16 @@ func readInstalledZapretProfile(layout installedZapretLayout) (installedZapretPr
 		return installedZapretProfile{}, errors.New("the Zapret component is not installed")
 	}
 	var profile installedZapretProfile
-	data, err = readZapretAsset(zapretProfilePath, 32<<10)
+	if layout.procd() {
+		if layout.readProcdProfile == nil {
+			return installedZapretProfile{}, errZapretProcdProfile
+		}
+		data, err = layout.readProcdProfile(zapretProfilePath, func(path string, mountID uint64) ([]byte, error) {
+			return readZapretAssetOnMount(path, 32<<10, mountID)
+		})
+	} else {
+		data, err = readZapretAsset(zapretProfilePath, 32<<10)
+	}
 	if err != nil || decodeStrict(data, &profile) != nil || profile.Schema != layout.profileSchema ||
 		!digestPattern.MatchString(profile.EngineDigest) {
 		if layout.procd() {
@@ -339,6 +354,10 @@ func verifyZapretReplyAsset(layout installedZapretLayout) error {
 }
 
 func readZapretAsset(path string, maxSize int64) ([]byte, error) {
+	return readZapretAssetOnMount(path, maxSize, 0)
+}
+
+func readZapretAssetOnMount(path string, maxSize int64, mountID uint64) ([]byte, error) {
 	// Directories and files are trusted deployment assets; neither Panel nor
 	// the engine's post-drop UID can replace the executable, profile or Lua.
 	for parent := filepath.Dir(path); ; parent = filepath.Dir(parent) {
@@ -362,6 +381,13 @@ func readZapretAsset(path string, maxSize int64) ([]byte, error) {
 	opened, err := file.Stat()
 	if err != nil || !os.SameFile(info, opened) {
 		return nil, errors.New("installed Zapret asset changed during open")
+	}
+	if mountID != 0 {
+		var identity unix.Statx_t
+		if err := unix.Statx(int(file.Fd()), "", unix.AT_EMPTY_PATH, unix.STATX_MNT_ID, &identity); err != nil ||
+			identity.Mask&unix.STATX_MNT_ID == 0 || identity.Mnt_id != mountID {
+			return nil, errors.New("installed Zapret asset is not on the verified storage mount")
+		}
 	}
 	data, err := io.ReadAll(io.LimitReader(file, maxSize+1))
 	if err != nil || int64(len(data)) != info.Size() {

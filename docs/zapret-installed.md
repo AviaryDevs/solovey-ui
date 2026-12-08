@@ -132,6 +132,17 @@ profile pins the package engine under `/usr/lib/solovey-zapret-engine`.
 An installation without the profile never starts the engine. A profile with
 no enabled binding leaves the queue, grant listeners and engine stopped.
 
+The profile is `/etc/solovey-ui/zapret.json` for systemd and for procd with
+default storage. For procd with an explicit persistent storage selection,
+install it at `<durableRoot>/zapret.json`, beside `db`, not inside it. For the
+documented FriendlyWrt layout this is `/opt/solovey-ui/zapret.json`. On upgrade,
+provision the existing operator-approved profile at the selected location as
+a root-owned regular file (`0444` recommended) before enabling bindings.
+The broker verifies that neither the file nor any ancestor is writable by
+non-root users and that the profile is on the verified selected mount. It
+does not fall back to a copy under `/etc` if the selected profile or mount
+cannot be verified. Do not change the permissions of system directories.
+
 Solovey integrates with the stock firewall, supervisor and kernel. Keep them
 enabled and unmodified. The ordinary OpenWrt or FriendlyWrt Panel installation
 and independent components do not require a modified `firewall4` package.
@@ -336,7 +347,7 @@ does not make the corresponding Core feature unavailable.
 
 | Shared inputs | Disposition and reason |
 | --- | --- |
-| `routing_mark`, `default_mark` and RPDB | A selected outbound can use an explicit routing mark in the spare bits `0xc0000000`. List the exact unsigned values in `routingMarks` in the operator-owned `/etc/solovey-ui/zapret.json`. Use RPDB masks that exclude the Zapret generation and approval bits. The existing broker applies the combined mark before dial or UDP listen. The installed hooks require the approved interface and next hop. A selected outbound inherits `route.default_mark` when `routing_mark` is zero or omitted. The Host must delegate the effective value. The broker writes it during the same socket handoff. Other Core dialers continue to inherit the saved route default, including with Zapret OFF. Their normal sockets require Linux authority for `SO_MARK`. |
+| `routing_mark`, `default_mark` and RPDB | A selected outbound can use an explicit routing mark in the spare bits `0xc0000000`. List the exact unsigned values in `routingMarks` in the operator-owned installed Zapret profile. Use RPDB masks that exclude the Zapret generation and approval bits. The existing broker applies the combined mark before dial or UDP listen. The installed hooks require the approved interface and next hop. A selected outbound inherits `route.default_mark` when `routing_mark` is zero or omitted. The Host must delegate the effective value. The broker writes it during the same socket handoff. Other Core dialers continue to inherit the saved route default, including with Zapret OFF. Their normal sockets require Linux authority for `SO_MARK`. |
 | `netns`, `network_namespaces` | An empty selected Dial namespace is supported and preserved. A named namespace has a different socket namespace from the installed admission broker. Namespace holders and `unshare` require separate platform authority. `protect_path` remains runtime-only authority. |
 | `default_interface`, auto-detect, network strategy, fallback | A selected outbound can inherit `route.default_interface` when it matches the operator-approved interface. The Core applies the fixed bind and the broker verifies the socket's device index. An explicit device or source retains the Core's normal precedence. With `auto_detect_interface`, the Core keeps its native interface selection. The broker verifies an existing device bind and allows the Core to complete its first UDP bind after handoff. The packet guards require the approved output interface and next hop. If auto-detection chooses a different path, the selected flow is denied. Native `network_strategy` selection requires a platform exposing network interfaces to the dialer. The provider's source, device and TFO conflicts still apply. |
 | Timeouts, keepalive, reuse, address ordering, UDP fragmentation, bind-without-port, TFO and MPTCP | No blanket Zapret denial. Both providers retain these native Dial fields and platform checks. Timeout/keepalive/reuse/bind-without-port affect the same socket setup; alternate family/device and kernel-created MPTCP subflows are not new installed guarantees. |

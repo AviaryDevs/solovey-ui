@@ -57,7 +57,7 @@ type installedZapretPath struct {
 
 var errZapretCustomBlobsDenied = errors.New("the installed Zapret profile does not allow custom QUIC blobs")
 
-func RegisterInstalledZapret(ctx context.Context, server *Server, transport TransportMode, listeners *ListenerSet, resolve ResolveInstalledZapretStrategies) error {
+func RegisterInstalledZapret(ctx context.Context, server *Server, transport TransportMode, listeners *ListenerSet, resolve ResolveInstalledZapretStrategies, procdProfile ReadProcdZapretProfile) error {
 	layout, supported := zapretInstallationLayout(transport)
 	if !supported {
 		return nil
@@ -68,9 +68,10 @@ func RegisterInstalledZapret(ctx context.Context, server *Server, transport Tran
 	}
 	if layout.procd() {
 		attestor, ok := server.Attestor.(ManifestAttestor)
-		if !ok || !attestor.Manifest.RequiresProcd() || listeners.deny.port != 0 {
-			return errors.New("standalone Zapret requires the installed procd authority and its own deny journal")
+		if !ok || !attestor.Manifest.RequiresProcd() || listeners.deny.port != 0 || procdProfile == nil {
+			return errors.New("standalone Zapret requires the installed procd authority, profile source and its own deny journal")
 		}
+		layout.readProcdProfile = procdProfile
 	}
 	owner := &installedZapret{ctx: ctx, server: server, journal: journal, resolve: resolve, layout: layout, deny: listeners.deny}
 	if err := server.Registry.Register(VerbZapretValidate, Definition{Role: RolePanel, LocalPathAuthority: true, Handler: owner.validate}); err != nil {

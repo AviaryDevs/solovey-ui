@@ -31,6 +31,13 @@ staging/fallback files remain beside the DB where atomic recovery requires it.
 Without a selection, the existing stock OpenWrt DB path and pinned fstools
 persistence proof remain in force. Generic Linux retains its existing defaults.
 
+An optional, operator-provisioned [installed Zapret profile](../../docs/zapret-installed.md)
+belongs at `/opt/solovey-ui/zapret.json`, outside the Panel-writable `db`
+directory. It is not application state and is not migrated by logical restore.
+On an upgrade from an installation using `/etc/solovey-ui/zapret.json`, provision
+the approved profile at the new location before activating bindings. Leave the
+OEM directory permissions unchanged.
+
 ## Explicit logical backup and restore
 
 Selected external storage enables the owner-file extension of the normal
