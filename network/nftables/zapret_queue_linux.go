@@ -116,7 +116,7 @@ func observeZapretEngineSockets(plan planner.ZapretPlan, expected processevidenc
 
 func checkZapretEngineLiveness(fd int, poll func([]unix.PollFd, int) (int, error)) error {
 	if fd < 0 {
-		return errors.New("Zapret engine pidfd is unavailable")
+		return errors.New("pidfd for the Zapret engine is unavailable")
 	}
 	fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}}
 	n, err := poll(fds, 0)
@@ -134,7 +134,7 @@ func checkZapretEngineLiveness(fd int, poll func([]unix.PollFd, int) (int, error
 	case n == 0 && events == 0:
 		return nil
 	case n == 1 && events != 0 && events & ^int16(unix.POLLIN|unix.POLLHUP) == 0:
-		return errors.New("Zapret engine exited during socket observation")
+		return errors.New("engine exited during Zapret socket observation")
 	default:
 		return fmt.Errorf("invalid Zapret engine pidfd observation (count=%d, events=%#x)", n, events)
 	}
@@ -202,10 +202,10 @@ func recheckZapretQueueBinding(queue uint16, port uint32, inode uint64, observe 
 		return fmt.Errorf("reobserve Zapret queue binding: %w", err)
 	}
 	if afterPort != port {
-		return errors.New("Zapret queue netlink port changed during socket observation")
+		return errors.New("queue netlink port changed during Zapret socket observation")
 	}
 	if afterInode != inode {
-		return errors.New("Zapret queue socket inode changed during socket observation")
+		return errors.New("queue socket inode changed during Zapret socket observation")
 	}
 	return nil
 }
