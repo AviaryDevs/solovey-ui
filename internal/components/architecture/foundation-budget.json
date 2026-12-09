@@ -2892,7 +2892,7 @@
       "rule": "worker-lifetime",
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
-      "digest": "194d127df53994a1b7d4635f06562b2c1c4ca26f1736f102ed4d57d15c9a188a"
+      "digest": "1cf87cbaa591ddc34697b9b242d1754682f3e424c2536e6af33b408bcbf3f14e"
     },
     {
       "rule": "worker-lifetime",

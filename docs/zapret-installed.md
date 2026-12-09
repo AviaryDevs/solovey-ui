@@ -304,6 +304,10 @@ The architecture budget entries for the batch are reviewed individually:
   only after the watcher and listeners have exited; preparation failure
   closes it before returning. An interrupted poll is retried with the same
   descriptor; an unobservable or dead peer still cancels admission.
+  Managed Direct also owns one verified Panel executable descriptor per
+  generation. A failed preparation closes it before returning. Retirement
+  joins the socket listeners and readiness watcher, then closes the
+  descriptor before signaling that the batch is done.
   The optional TUN adds at most one joined listener to that same batch. It
   terminates after attempting the single attested handoff, or when the batch
   retires. An unexpected listener failure cancels the batch. After closing the
