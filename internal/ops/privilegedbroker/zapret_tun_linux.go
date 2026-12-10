@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"golang.org/x/sys/unix"
 )
@@ -133,9 +134,9 @@ func readTUNClaim(conn *net.UnixConn) (WriterCredentials, error) {
 	}); err != nil || recvErr != nil {
 		return WriterCredentials{}, errZapretTUN
 	}
-	writer, err := receivedRequestCredentials(n, flags, control[:oob], false)
+	writer, err := brokertransport.DatagramCredentials(n, flags, control[:oob])
 	if err != nil || n != 1 || payload[0] != 1 {
 		return WriterCredentials{}, errZapretTUN
 	}
-	return writer, nil
+	return WriterCredentials(writer), nil
 }
