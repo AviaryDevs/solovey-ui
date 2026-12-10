@@ -33,7 +33,7 @@ func TestDiagnosticQUICRelaysUseScopedStreams(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			kind := tc.kind
 			// These relay inbounds bind UDP only. TCP has its own exclusions on Windows.
-			reservation, port, err := probeQUICFixturePort("udp4", "127.0.0.1:0")
+			reservation, port, err := probeFixturePort("udp4", "127.0.0.1:0")
 			if err != nil {
 				t.Fatal(err)
 			}

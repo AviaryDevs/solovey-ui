@@ -40,7 +40,7 @@ func testMKCPNativeTLSTrafficAndRetirement(t *testing.T, prepare func(*testing.T
 	public := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 	private := string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}))
 	// The mKCP listener binds UDP only. It does not need the same TCP port.
-	reservation, port, err := probeQUICFixturePort("udp4", "127.0.0.1:0")
+	reservation, port, err := probeFixturePort("udp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -19,11 +19,7 @@ import (
 
 func TestDiagnosticShadowsocksUsesNativeStreamAndDatagramPaths(t *testing.T) {
 	const password = "blockcheck-loopback-fixture"
-	portReservation := panelDiagnosticTrap(t, net.IPv4(127, 0, 0, 1), 0)
-	port := portReservation.Addr().(*net.TCPAddr).Port
-	if err := portReservation.Close(); err != nil {
-		t.Fatal(err)
-	}
+	port := loopbackTCPUDPPort(t)
 	server := NewCore()
 	peerConfig := fmt.Appendf(nil, `{"log":{"disabled":true},"inbounds":[{"type":"shadowsocks","tag":"peer","listen":"127.0.0.1","listen_port":%d,"method":"aes-128-gcm","password":%q}],"outbounds":[{"type":"direct","tag":"peer-direct"}]}`, port, password)
 	if err := server.Start(peerConfig); err != nil {

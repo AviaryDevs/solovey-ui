@@ -32,7 +32,7 @@ func TestBondMemberIdentityTrafficAndOwnedReload(t *testing.T) {
 func testNativeGroupTrafficAndOwnedReload(t *testing.T, kind string) {
 	f := &quicFixture{kind: kind, core: NewCore()}
 	root := kind + "-root"
-	ports := []int{quicPort(t), quicPort(t)}
+	ports := []int{loopbackTCPUDPPort(t), loopbackTCPUDPPort(t)}
 	members := make([]any, 0, 2)
 	bindings := make([]inboundidentity.Binding, 0, 2)
 	for i, port := range ports {

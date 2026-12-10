@@ -45,70 +45,6 @@ type quicFixture struct {
 
 const quicFixturePassword = "synthetic-loopback-only"
 
-func quicPort(t *testing.T) int {
-	t.Helper()
-	port, err := findQUICFixturePort(probeQUICFixturePort)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return port
-}
-
-func probeQUICFixturePort(network, address string) (io.Closer, int, error) {
-	if network == "tcp" {
-		socket, err := net.Listen(network, address)
-		if err != nil {
-			return nil, 0, err
-		}
-		return socket, socket.Addr().(*net.TCPAddr).Port, nil
-	}
-	socket, err := net.ListenPacket(network, address)
-	if err != nil {
-		return nil, 0, err
-	}
-	return socket, socket.LocalAddr().(*net.UDPAddr).Port, nil
-}
-
-func findQUICFixturePort(bind func(string, string) (io.Closer, int, error)) (int, error) {
-	tcp, udp, port, err := reserveQUICFixturePort(bind)
-	if err != nil {
-		return 0, err
-	}
-	_ = tcp.Close()
-	_ = udp.Close()
-	return port, nil
-}
-
-func reserveQUICFixturePort(bind func(string, string) (io.Closer, int, error)) (tcp, udp io.Closer, port int, err error) {
-	var last error
-	// TCP and UDP have independent ephemeral allocators and exclusion ranges.
-	// Sample both while requiring each candidate to bind both protocols. Keep
-	// the original finite probe budget and hold the first socket until the
-	// second bind completes.
-	for attempt := range 32 {
-		first, second := "tcp", "udp"
-		if attempt%2 != 0 {
-			first, second = second, first
-		}
-		socket, port, err := bind(first, "127.0.0.1:0")
-		if err != nil {
-			last = fmt.Errorf("%s allocator: %w", first, err)
-			continue
-		}
-		address := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
-		other, _, err := bind(second, address)
-		if err == nil {
-			if first == "tcp" {
-				return socket, other, port, nil
-			}
-			return other, socket, port, nil
-		}
-		_ = socket.Close()
-		last = fmt.Errorf("%s %s after %s allocation: %w", second, address, first, err)
-	}
-	return nil, nil, 0, fmt.Errorf("no loopback port available for both TCP and UDP after 32 probes: %w", last)
-}
-
 func quicBindings(users ...uint) []inboundidentity.Binding {
 	result := []inboundidentity.Binding{}
 	for _, user := range users {
@@ -147,7 +83,7 @@ func (f *quicFixture) raw() []byte {
 
 func newQUICFixture(t *testing.T, kind string, observers ...tracker.IPObserver) *quicFixture {
 	t.Helper()
-	return newQUICFixtureOnPort(t, kind, quicPort(t), observers...)
+	return newQUICFixtureOnPort(t, kind, loopbackTCPUDPPort(t), observers...)
 }
 
 func newQUICFixtureOnPort(t *testing.T, kind string, port int, observers ...tracker.IPObserver) *quicFixture {
@@ -468,11 +404,11 @@ func (f *quicFixture) parents(t *testing.T, client uint) ConnectionSnapshot {
 }
 
 func (f *quicFixture) replace(users ...uint) error {
-	return f.replaceWithPortProbe(probeQUICFixturePort, users...)
+	return f.replaceWithPortProbe(probeFixturePort, users...)
 }
 
 func (f *quicFixture) replaceWithPortProbe(bind func(string, string) (io.Closer, int, error), users ...uint) error {
-	port, err := findQUICFixturePort(bind)
+	port, err := findLoopbackTCPUDPPort(bind)
 	if err != nil {
 		return err
 	}

@@ -68,7 +68,7 @@ func TestNativeOutboundGroupsRegisteredTrafficAndRestart(t *testing.T) {
 			remote := &quicFixture{kind: kind, core: NewCore()}
 			var members []any
 			var bindings []inboundidentity.Binding
-			ports := []int{quicPort(t), quicPort(t)}
+			ports := []int{loopbackTCPUDPPort(t), loopbackTCPUDPPort(t)}
 			for i, port := range ports {
 				tag := "remote-leg-" + strconv.Itoa(i)
 				members = append(members, map[string]any{"type": "socks", "tag": tag, "listen": "127.0.0.1", "listen_port": port, "users": []any{map[string]any{"username": "verified-7", "password": quicFixturePassword}}})

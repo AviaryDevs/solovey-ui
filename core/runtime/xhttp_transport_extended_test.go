@@ -47,7 +47,7 @@ func testXHTTPNativeTrafficAndRestart(t *testing.T, modes []string, prepare func
 			if mode == "http3" {
 				network = "udp4"
 			}
-			probe, port, err := probeQUICFixturePort(network, "127.0.0.1:0")
+			probe, port, err := probeFixturePort(network, "127.0.0.1:0")
 			if err != nil {
 				t.Fatal(err)
 			}
