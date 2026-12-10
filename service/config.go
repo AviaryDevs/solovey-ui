@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/sessionidentity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
+	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
@@ -137,10 +139,10 @@ func (s *ConfigService) startCoreLocked(force bool) error {
 }
 
 func (s *ConfigService) startCoreLockedContext(ctx context.Context, force bool) error {
-	return s.startCoreWithZapretBrokerLocked(ctx, force, s.runtime().zapretComponentStarted, invokePanelZapret)
+	return s.startCoreWithZapretBrokerLocked(ctx, force, s.runtime().zapretComponentStarted, invokePanelZapret, broker.ManagedZapretColdStart)
 }
 
-func (s *ConfigService) startCoreWithZapretBrokerLocked(ctx context.Context, force bool, zapretReady func() bool, invoke zapretBrokerCall) error {
+func (s *ConfigService) startCoreWithZapretBrokerLocked(ctx context.Context, force bool, zapretReady func() bool, invoke zapretBrokerCall, managedColdStart func() bool) error {
 	coreInstance := s.coreInstance()
 	if coreInstance == nil {
 		return common.NewError("core not initialized")
@@ -148,10 +150,10 @@ func (s *ConfigService) startCoreWithZapretBrokerLocked(ctx context.Context, for
 	if held, err := s.maintenanceHeldLockedContext(ctx); err != nil || held {
 		return err
 	}
-	if coreInstance.IsRunning() {
-		return nil
-	}
 	runtime := s.runtime()
+	if coreInstance.IsRunning() {
+		return runtime.reconcileManagedZapret(ctx, zapretReady, invoke)
+	}
 	if !force && runtime.startCooldownActive() {
 		logger.Info("start core cooldown ", runtime.coreStartCooldownDuration()/time.Second, " seconds")
 		return nil
@@ -163,9 +165,11 @@ func (s *ConfigService) startCoreWithZapretBrokerLocked(ctx context.Context, for
 	}
 	logger.Info("starting core")
 	var admitted string
+	var recovery *managedZapretRecovery
 	defer func() {
 		if admitted != "" {
 			runtime.zapretBatch = admitted
+			runtime.zapretRecovery = recovery
 			if err := runtime.retireZapretBatchWith(invoke); err != nil {
 				logger.Warning(err)
 			}
@@ -173,23 +177,42 @@ func (s *ConfigService) startCoreWithZapretBrokerLocked(ctx context.Context, for
 	}()
 	var device *corebox.PreparedTUN
 	var marks corebox.PreparedRoutingMarks
-	rawConfig, bindings, err := s.buildCoreCandidate(ctx, installedZapretAdmitter(ctx, zapretReady, invoke, &admitted, &device, &marks))
+	rawConfig, bindings, err := s.buildCoreCandidate(ctx, installedZapretAdmitter(ctx, zapretReady, managedColdStart, invoke, &admitted, &device, &marks, &recovery))
 	if err != nil {
 		if ctx.Err() == nil {
 			runtime.markCoreStartFailed()
 		}
 		return err
 	}
-	err = coreInstance.StartPrepared(rawConfig, bindings, device, marks)
+	var fence *corebox.ManagedDirect
+	if recovery != nil {
+		fence = recovery.fence
+	}
+	err = coreInstance.StartPrepared(rawConfig, bindings, device, marks, fence)
 	if err != nil {
 		runtime.markCoreStartFailed()
 		logger.Error("start sing-box err:", err.Error())
 		return err
 	}
+	runtime.zapretRecovery = recovery
 	runtime.zapretBatch, admitted = admitted, ""
 	runtime.markCoreStartSucceeded()
 	logger.Info("sing-box started")
 	realtime.Publish(realtime.TopicCoreState, map[string]any{"state": "running"})
+	if recovery != nil {
+		if len(recovery.bindings) == 0 {
+			recovery.block()
+			return outbounds.ErrZapretPacketPathUnqualified
+		}
+		if !zapretReady() {
+			recovery.block()
+			return outbounds.ErrZapretPacketPathUnqualified
+		}
+		if err := recovery.confirm(ctx, invoke); err != nil {
+			recovery.block()
+			return fmt.Errorf("could not confirm readiness of the initial Zapret generation: %w", err)
+		}
+	}
 	return nil
 }
 

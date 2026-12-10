@@ -35,7 +35,7 @@ func TestSystemdSupervisorEvidenceTransitionFailsFinalRecheck(t *testing.T) {
 	attestor.supervision = systemdSupervisionAttestor{readCgroup: func(int) (systemdCgroupEvidence, error) {
 		return systemdCgroupEvidence{unit: "init.scope", availability: processevidence.CgroupAvailable, revision: revision}, nil
 	}}
-	peer, err := attestor.inspect(context.Background(), os.Getpid(), identity.UID, identity.GID, RolePanel)
+	peer, err := attestor.inspect(context.Background(), os.Getpid(), identity.UID, identity.GID, RolePanel, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestProcdInstanceReplacementAndStartIdentityDriftFailFinalRecheck(t *testin
 				revision: strings.Repeat("c", 64)}, nil
 		},
 	}
-	peer, err := attestor.inspect(context.Background(), os.Getpid(), uint32(os.Geteuid()), uint32(os.Getegid()), RolePanel)
+	peer, err := attestor.inspect(context.Background(), os.Getpid(), uint32(os.Geteuid()), uint32(os.Getegid()), RolePanel, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

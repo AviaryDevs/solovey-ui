@@ -16,8 +16,9 @@ import (
 const procdCgroupRoot = "/sys/fs/cgroup/services"
 
 type procdSupervisionAttestor struct {
-	inspector     *ProcdInspector
-	observeCgroup func(int, string, string) (procdCgroupEvidence, error)
+	inspector      *ProcdInspector
+	observeCgroup  func(int, string, string) (procdCgroupEvidence, error)
+	observeProcess func(int) (processevidence.Fact, error)
 }
 
 type procdCgroupEvidence struct {
@@ -45,7 +46,11 @@ func (a procdSupervisionAttestor) Bind(ctx context.Context, identity PeerIdentit
 	identity.ProcdInstance = evidence.Name
 	identity.SupervisorRelation = client.ProcdRelation
 	identity.SupervisorPID = evidence.PID
-	process, err := processevidence.Observe(evidence.PID)
+	observe := a.observeProcess
+	if observe == nil || evidence.PID != identity.PID {
+		observe = processevidence.Observe
+	}
+	process, err := observe(evidence.PID)
 	if err != nil {
 		return identity, attestationFailure(PeerAttestationSupervisionMismatch, errors.New("procd instance process identity is unavailable"))
 	}
@@ -125,10 +130,7 @@ func processProcdCgroup(pid int, service, instance string) (procdCgroupEvidence,
 	if !safeRootCgroupDirectory(serviceRoot) || !safeRootCgroupDirectory(expectedRoot) {
 		return procdCgroupEvidence{}, errors.New("procd cgroup instance authority is unavailable")
 	}
-	process, err := processevidence.Observe(pid)
-	if err != nil {
-		return procdCgroupEvidence{}, err
-	}
+	process := processevidence.ObserveCgroup(pid)
 	if process.CgroupAvailability == processevidence.CgroupUnavailable {
 		return procdCgroupEvidence{availability: processevidence.CgroupUnavailable, revision: process.CgroupRevision}, nil
 	}

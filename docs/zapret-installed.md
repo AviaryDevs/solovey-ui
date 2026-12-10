@@ -129,23 +129,40 @@ The systemd profile does not apply to OpenWrt or FriendlyWrt. The standalone
 broker uses the existing procd manifest to attest the main Panel process.
 Its separate, explicitly provisioned `native-linux-procd-nft-nfqueue/v1`
 profile pins the package engine under `/usr/lib/solovey-zapret-engine`.
-The broker journals the persistent deny's boot, namespace, kernel handle
-and rule digest before it grants any socket. The standalone profile does
-not destroy TCP sockets: OFF keeps denial in place until the marked TCP
-inventory has drained. An installation without the profile does not start
-an engine.
+An installation without the profile never starts the engine. A profile with
+no enabled binding leaves the queue, grant listeners and engine stopped.
+
+The profile is `/etc/solovey-ui/zapret.json` for systemd and for procd with
+default storage. For procd with an explicit persistent storage selection,
+install it at `<durableRoot>/zapret.json`, beside `db`, not inside it. For the
+documented FriendlyWrt layout this is `/opt/solovey-ui/zapret.json`. On upgrade,
+provision the existing operator-approved profile at the selected location as
+a root-owned regular file (`0444` recommended) before enabling bindings.
+The broker verifies that neither the file nor any ancestor is writable by
+non-root users and that the profile is on the verified selected mount. It
+does not fall back to a copy under `/etc` if the selected profile or mount
+cannot be verified. Do not change the permissions of system directories.
 
 Solovey integrates with the stock firewall, supervisor and kernel. Keep them
 enabled and unmodified. The ordinary OpenWrt or FriendlyWrt Panel installation
 and independent components do not require a modified `firewall4` package.
 
-Active Zapret is unavailable with stock fw4 until the selected socket path can
-preserve the deny across both owner loss and the normal firewall lifecycle.
-On the stock fw4 versions in scope, `stop_service` calls `fw4 flush`;
-`owner,persist` does not protect an orphaned table from that flush. Lack of this
-admission does not prevent saving inactive strategy configuration or using
-BlockCheck independently. A refused binding must not silently connect through
-an unprotected path.
+The stock fw4 path uses managed recovery for explicitly bound local Directs.
+Admission checks live nftables ownership, the egress route, firewall hooks
+and packet mark use. Use the original queue and socket diagnostic modules
+for the running kernel ABI. The broker selects the contract internally.
+Zapret TUN, DNS detours, other Outbound consumers (including automatic
+failover), outer transports and strategies requiring a reply hook are outside
+this managed scope. Ordinary routing, DNS and Outbound
+selection keep their existing behavior.
+
+When the broker detects a lost engine, queue or packet path, it closes the
+affected grants. The Panel shows affected bindings as degraded and retires
+their connections. Previously issued sockets and in-flight data can pass
+without Zapret processing before detection and retirement. Recovery requires
+proof that the old sockets have drained and the new generation is ready.
+There is no guaranteed detection deadline. BlockCheck and other components
+have their own admission and lifecycle.
 
 Previous r4 tests apply only to the exact [historical overlay](../deploy/openwrt/overlays/firewall4/README.md)
 and verified running policy. They do not qualify stock fw4, and r3 was not
@@ -153,6 +170,23 @@ qualified. The broker retains the historical attestation and retirement checks
 pending an accepted stock transition. The overlay is not an installation or
 compatibility recommendation. SDK and isolated namespace proof do not establish
 installed acceptance.
+
+### Managed recovery owner review
+
+The Core registry wraps only Direct tags already present in the validated
+binding batch. It delegates construction to the selected Core provider and
+rejects a changed protection endpoint. Routing keeps choosing the Outbound;
+this wrapper cannot supply an unprotected replacement. It fences socket setup
+and closes tracked TCP and UDP sockets when their binding epoch is cancelled.
+
+The broker's existing batch worker starts only for an admitted generation.
+It cancels on engine, Panel, admission-listener or authority loss, then joins
+the listeners and readiness worker before publishing its retirement result.
+The readiness worker owns one ticker for that active batch, shares the broker's
+admission lock, and uses a two-second context for each managed observation.
+Both workers stop with the batch. An owner-held guard remains until the
+broker's socket drain proof succeeds. OFF stops both workers and releases the
+guard after retirement.
 
 ## Optional scoped TUN ingress
 
@@ -270,6 +304,10 @@ The architecture budget entries for the batch are reviewed individually:
   only after the watcher and listeners have exited; preparation failure
   closes it before returning. An interrupted poll is retried with the same
   descriptor; an unobservable or dead peer still cancels admission.
+  Managed Direct also owns one verified Panel executable descriptor per
+  generation. A failed preparation closes it before returning. Retirement
+  joins the socket listeners and readiness watcher, then closes the
+  descriptor before signaling that the batch is done.
   The optional TUN adds at most one joined listener to that same batch. It
   terminates after attempting the single attested handoff, or when the batch
   retires. An unexpected listener failure cancels the batch. After closing the
@@ -313,7 +351,7 @@ does not make the corresponding Core feature unavailable.
 
 | Shared inputs | Disposition and reason |
 | --- | --- |
-| `routing_mark`, `default_mark` and RPDB | A selected outbound can use an explicit routing mark in the spare bits `0xc0000000`. List the exact unsigned values in `routingMarks` in the operator-owned `/etc/solovey-ui/zapret.json`. Use RPDB masks that exclude the Zapret generation and approval bits. The existing broker applies the combined mark before dial or UDP listen. The installed hooks require the approved interface and next hop. A selected outbound inherits `route.default_mark` when `routing_mark` is zero or omitted. The Host must delegate the effective value. The broker writes it during the same socket handoff. Other Core dialers continue to inherit the saved route default, including with Zapret OFF. Their normal sockets require Linux authority for `SO_MARK`. |
+| `routing_mark`, `default_mark` and RPDB | A selected outbound can use an explicit routing mark in the spare bits `0xc0000000`. List the exact unsigned values in `routingMarks` in the operator-owned installed Zapret profile. Use RPDB masks that exclude the Zapret generation and approval bits. The existing broker applies the combined mark before dial or UDP listen. The installed hooks require the approved interface and next hop. A selected outbound inherits `route.default_mark` when `routing_mark` is zero or omitted. The Host must delegate the effective value. The broker writes it during the same socket handoff. Other Core dialers continue to inherit the saved route default, including with Zapret OFF. Their normal sockets require Linux authority for `SO_MARK`. |
 | `netns`, `network_namespaces` | An empty selected Dial namespace is supported and preserved. A named namespace has a different socket namespace from the installed admission broker. Namespace holders and `unshare` require separate platform authority. `protect_path` remains runtime-only authority. |
 | `default_interface`, auto-detect, network strategy, fallback | A selected outbound can inherit `route.default_interface` when it matches the operator-approved interface. The Core applies the fixed bind and the broker verifies the socket's device index. An explicit device or source retains the Core's normal precedence. With `auto_detect_interface`, the Core keeps its native interface selection. The broker verifies an existing device bind and allows the Core to complete its first UDP bind after handoff. The packet guards require the approved output interface and next hop. If auto-detection chooses a different path, the selected flow is denied. Native `network_strategy` selection requires a platform exposing network interfaces to the dialer. The provider's source, device and TFO conflicts still apply. |
 | Timeouts, keepalive, reuse, address ordering, UDP fragmentation, bind-without-port, TFO and MPTCP | No blanket Zapret denial. Both providers retain these native Dial fields and platform checks. Timeout/keepalive/reuse/bind-without-port affect the same socket setup; alternate family/device and kernel-created MPTCP subflows are not new installed guarantees. |
@@ -322,4 +360,4 @@ does not make the corresponding Core feature unavailable.
 | Hosts, fakeip, local, resolved, DHCP, mDNS, native VPN DNS and Extended fallback | No independent Zapret switch. Hosts/fakeip have no remote socket; local/resolved use resolver-specific ownership; DHCP/mDNS use interface discovery; VPN DNS uses its endpoint. Extended fallback delegates to the already configured DNS transports and does not open a distinct resolver socket. |
 | TUN stacks, auto-route, auto-redirect, DNS mode | The prepared gVisor, system and mixed stacks use one operator-approved family and ingress scope. System and mixed use the reserved local TCP addresses. Automatic routes, redirects and system DNS require separate Host authority. |
 | Native options and Lua | The Component owns typed profiles, source review and managed dependencies. Combined TCP/UDP profiles retain one name, order and list scope; passive L7 selection and `pass` retain native selectors without transforming traffic. Native `--import` can inherit filters, compatible HTTP transforms and managed Lua callbacks from earlier named `--template` profiles. Nested imports preserve the effective filter scope, action order, payload and outgoing range for each action. An unused template contributes no engine profile or list bytes. Conflicting transforms require an explicit edit. A native filter can reference several managed lists in the same slot. Circular requires its complete return-path action sequence. Selected administrator source and compatible libraries execute through the [managed callback contract](#managed-lua-execution) after Host delegation. Unrestricted native helpers are not exposed to managed scripts: the pinned engine retains network authority after dropping its UID. |
-| OpenWrt and FriendlyWrt | Ordinary Panel and independent components do not require a firewall4 overlay. Active Zapret on stock fw4 is unavailable pending qualification of guard ownership and recovery under the stock service lifecycle. The older r4 evidence applies only to that historical setup and is not a supported installation path for stock systems. |
+| OpenWrt and FriendlyWrt | The stock fw4 adapter admits explicitly bound local Direct after verifying live ownership, firewall policy, interfaces, queue and socket diagnostics. The binding stays closed while readiness is unconfirmed. Native qualification is specific to the tested firmware and kernel ABI. |

@@ -12,7 +12,9 @@ func scanConfigBlobForOutboundTag(blob []byte, tag string) ([]TagReference, erro
 		return nil, nil
 	}
 	var config struct {
-		Dns struct {
+		HTTPClients          []map[string]any `json:"http_clients"`
+		CertificateProviders []map[string]any `json:"certificate_providers"`
+		Dns                  struct {
 			Servers []map[string]any `json:"servers"`
 		} `json:"dns"`
 		Ntp struct {
@@ -34,6 +36,13 @@ func scanConfigBlobForOutboundTag(blob []byte, tag string) ([]TagReference, erro
 	}
 
 	var refs []TagReference
+	for i, client := range config.HTTPClients {
+		refs = appendHTTPClientReference(refs, client, fmt.Sprintf("http_clients[%d]", i), tag)
+	}
+	for i, provider := range config.CertificateProviders {
+		client, _ := provider["http_client"].(map[string]any)
+		refs = appendHTTPClientReference(refs, client, fmt.Sprintf("certificate_providers[%d].http_client", i), tag)
+	}
 	for i, server := range config.Dns.Servers {
 		if detour, _ := server["detour"].(string); detour == tag {
 			refs = append(refs, TagReference{
@@ -49,6 +58,8 @@ func scanConfigBlobForOutboundTag(blob []byte, tag string) ([]TagReference, erro
 		refs = appendRouteRuleRefs(refs, rule, i, tag)
 	}
 	for i, ruleSet := range config.Route.RuleSet {
+		client, _ := ruleSet["http_client"].(map[string]any)
+		refs = appendHTTPClientReference(refs, client, fmt.Sprintf("rule_set[%d].http_client", i), tag)
 		if detour, _ := ruleSet["download_detour"].(string); detour == tag {
 			refs = append(refs, TagReference{
 				Kind:    "rule_set",
@@ -63,6 +74,13 @@ func scanConfigBlobForOutboundTag(blob []byte, tag string) ([]TagReference, erro
 		refs = append(refs, TagReference{Kind: "clash_api", Locator: "clash_api (external_ui_download_detour)"})
 	}
 	return refs, nil
+}
+
+func appendHTTPClientReference(refs []TagReference, client map[string]any, path, tag string) []TagReference {
+	if detour, _ := client["detour"].(string); detour == tag {
+		refs = append(refs, TagReference{Kind: "http client detour", Locator: path + ".detour"})
+	}
+	return refs
 }
 
 func appendRouteRuleRefs(refs []TagReference, rule map[string]any, index int, tag string) []TagReference {

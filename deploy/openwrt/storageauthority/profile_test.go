@@ -1,4 +1,4 @@
-package openwrt
+package storageauthority
 
 import (
 	"errors"

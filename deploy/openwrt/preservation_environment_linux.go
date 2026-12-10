@@ -3,9 +3,10 @@
 package openwrt
 
 import (
-	"errors"
 	"os"
 	"time"
+
+	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/storageauthority"
 )
 
 // ProductionPreservationEnvironment derives only the fixed destination facts
@@ -16,14 +17,5 @@ func ProductionPreservationEnvironment() PreservationEnvironment {
 			return DurableStateEvidence{}, ErrUnprovenDurableState
 		}
 		return InspectDatabaseDurableState(required)
-	}, SyncDirectory: syncPreservationDirectory, RemoveFile: os.Remove, Now: time.Now}
-}
-
-func syncPreservationDirectory(name string) error {
-	directory, err := os.Open(name) // #nosec G304 -- fixed package-owned directory.
-	if err != nil {
-		return err
-	}
-	err = directory.Sync()
-	return errors.Join(err, directory.Close())
+	}, SyncDirectory: storageauthority.SyncDirectory, RemoveFile: os.Remove, Now: time.Now}
 }

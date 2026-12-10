@@ -8,17 +8,8 @@ SOLOVEY_ROOT=/usr/lib/solovey-ui
 SOLOVEY_PREPARE=$SOLOVEY_ROOT/solovey-openwrt-prepare
 SOLOVEY_LIFECYCLE=$SOLOVEY_ROOT/solovey-openwrt-lifecycle
 
-service_triggers() {
-	procd_add_reload_trigger firewall
-}
-
-reload_service() {
-	# A firewall configuration event accelerates the same startup observation
-	# used after reboot. The component also keeps a bounded periodic fallback
-	# for a missed event or an explicit full firewall stop.
-	procd_send_signal solovey-ui panel HUP
-}
-
+# The Core health job and component owners observe their own resources.
+# A firewall event must not restart the Panel or its independent connections.
 start_service() {
 	[ -x "$SOLOVEY_PREPARE" ] || return 1
 	"$SOLOVEY_PREPARE" || return 1

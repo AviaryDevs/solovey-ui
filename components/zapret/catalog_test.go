@@ -37,7 +37,14 @@ func TestZapretViewDoesNotShowRetiredProfileMatches(t *testing.T) {
 	check("applied", []string{"active-profile"})
 	snapshot.Desired[0].OutboundRevision = strings.Repeat("3", 64)
 	check("pending", nil)
-	snapshot.Applied = nil
+	snapshot.Desired[0] = request
+	snapshot.Degraded = []string{request.OutboundRef}
+	check("blocked", nil)
+	view, err := makeCatalogView(snapshot)
+	if err != nil || !view.References[0].Degraded || view.References[0].Queue != 0 {
+		t.Fatalf("wrong degraded state: %+v, %v", view, err)
+	}
+	snapshot.Degraded, snapshot.Applied = nil, nil
 	check("blocked", nil)
 	snapshot.References[0].Enabled = false
 	check("off", nil)

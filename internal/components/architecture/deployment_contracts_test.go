@@ -87,3 +87,17 @@ func TestSemanticOwnersDoNotImportDeploymentAssetPackages(t *testing.T) {
 		t.Fatalf("semantic owner imports deployment assets:\n%s", strings.Join(violations, "\n"))
 	}
 }
+
+func TestLinuxBrokerDoesNotImportPersistenceWriters(t *testing.T) {
+	t.Setenv("GOOS", "linux")
+	t.Setenv("CGO_ENABLED", "0")
+	packages := goListDependencies(t, moduleRoot(t), "./cmd/solovey-privileged-broker")
+	for _, forbidden := range []string{
+		modulePath + "/deploy/openwrt", modulePath + "/database/backup",
+		backendModulePath + "/storage/sqlite", "gorm.io/gorm", "github.com/mattn/go-sqlite3",
+	} {
+		if _, exists := packages[forbidden]; exists {
+			t.Errorf("privileged broker imports the database lifecycle through %s", forbidden)
+		}
+	}
+}

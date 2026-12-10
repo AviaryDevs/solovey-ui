@@ -65,10 +65,14 @@ github.com/AviaryDevs/solovey-component-telegram v0.1.1 h1:DWjHtOg4yhghSKIl3CDW/
 github.com/AviaryDevs/solovey-component-telegram v0.1.1/go.mod h1:Bd4h3lSiNff0vAueHKuwk6PLpQAUW82nwuUCywVfQDQ=
 github.com/AviaryDevs/solovey-component-zapret v0.1.40 h1:YFBynU9UQWC/GDEZuA9dpn5e8OjAPd0dxlunHWQafkM=
 github.com/AviaryDevs/solovey-component-zapret v0.1.40/go.mod h1:3ag6mGiU5fv2h50iwfnZrgH+s8j/5sJo+nb77yvn3MY=
+github.com/AviaryDevs/solovey-component-zapret v0.1.41 h1:YHHGUg4skoGDC5GS9KymO6TpgTV7tr26L+zKxHGUYrA=
+github.com/AviaryDevs/solovey-component-zapret v0.1.41/go.mod h1:3ag6mGiU5fv2h50iwfnZrgH+s8j/5sJo+nb77yvn3MY=
 github.com/AviaryDevs/solovey-contracts v1.0.2 h1:GI7m6Sir7gnGSZ9NnVPqXn3pq13b9CEM/h59GNR55C4=
 github.com/AviaryDevs/solovey-contracts v1.0.2/go.mod h1:/sD0TMlT8ySY/shQ+Cj4j8jxD/ZYzfXB0Z+pxaWngoU=
 github.com/AviaryDevs/solovey-host v0.12.10 h1:1q3jKjKbiK0tMFb8wRIozBh95oiGk05NkGpDj9tkKQ4=
 github.com/AviaryDevs/solovey-host v0.12.10/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
+github.com/AviaryDevs/solovey-host v0.12.11 h1:suyWYsjCXJUEO9GVr4rEAvyVdz0D9DD8yRMO4ASJj4k=
+github.com/AviaryDevs/solovey-host v0.12.11/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
 github.com/Azure/azure-sdk-for-go v68.0.0+incompatible h1:fcYLmCpyNYRnvJbPerq7U0hS+6+I79yEDJBqVNcqUzU=
 github.com/Azure/azure-sdk-for-go v68.0.0+incompatible/go.mod h1:9XXNKU+eRnpl9moKnB4QOLf1HestfXbmab5FXxiDBjc=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.21.1 h1:jHb/wfvRikGdxMXYV3QG/SzUOPYN9KEUUuC0Yd0/vC0=

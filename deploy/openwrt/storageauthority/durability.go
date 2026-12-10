@@ -1,4 +1,4 @@
-package openwrt
+package storageauthority
 
 import (
 	"crypto/sha256"
@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/persistencepolicy"
 	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
 )
 
@@ -57,9 +58,9 @@ type FSToolsOverlayEvidence struct {
 type mountObserver func(string) (mountevidence.Fact, error)
 type overlayLabelObserver func(string) (mountevidence.OverlayLabelFact, error)
 
-// No physical-probe capability is injected into package/service admission.
-// Unknown topology fails without attempting kernel writeback.
-type durabilityEnvironment struct {
+// DurabilityEnvironment supplies read-only mount facts. Unknown topology
+// fails without attempting kernel writeback.
+type DurabilityEnvironment struct {
 	Observe              mountObserver
 	ObserveLabel         overlayLabelObserver
 	PersistenceAuthority PersistenceAuthority
@@ -116,7 +117,8 @@ func (proof DatabaseDurabilityProofV3) revision() string {
 	return hex.EncodeToString(sum[:])
 }
 
-func createDatabaseDurabilityProof(databaseFolder string, environment durabilityEnvironment) (DatabaseDurabilityProofV3, error) {
+// CreateDatabaseDurabilityProof seals the mount facts for the selected database.
+func CreateDatabaseDurabilityProof(databaseFolder string, environment DurabilityEnvironment) (DatabaseDurabilityProofV3, error) {
 	if environment.Storage.Validate() != nil || databaseFolder != environment.Storage.DatabaseFolder() || environment.Observe == nil {
 		return DatabaseDurabilityProofV3{}, ErrUnprovenDurableState
 	}
@@ -150,12 +152,12 @@ func createDatabaseDurabilityProof(databaseFolder string, environment durability
 	return proof, nil
 }
 
-func observeFSToolsOverlay(primary mountevidence.Fact, environment durabilityEnvironment) (*FSToolsOverlayEvidence, error) {
+func observeFSToolsOverlay(primary mountevidence.Fact, environment DurabilityEnvironment) (*FSToolsOverlayEvidence, error) {
 	failure := func(state PersistenceState, cause error) (*FSToolsOverlayEvidence, error) {
 		return nil, errors.Join(ErrUnprovenDurableState, fmt.Errorf("proof class %s: %s", PinnedFSToolsOverlay, state), cause)
 	}
 	if !validOverlayMount(primary) || environment.Observe == nil || environment.ObserveLabel == nil ||
-		environment.PersistenceAuthority != selectedPersistenceAuthority() {
+		environment.PersistenceAuthority != SelectedPersistenceAuthority() {
 		return failure(PersistenceUnknown, nil)
 	}
 	if state := pinnedFSToolsPersistence(primary); state != PersistenceProven {
@@ -191,12 +193,13 @@ func observeFSToolsOverlay(primary mountevidence.Fact, environment durabilityEnv
 	return evidence, nil
 }
 
-func recheckDatabaseDurabilityProof(proof DatabaseDurabilityProofV3, required uint64, environment durabilityEnvironment,
+// RecheckDatabaseDurabilityProof verifies the live backing and required space.
+func RecheckDatabaseDurabilityProof(proof DatabaseDurabilityProofV3, required uint64, environment DurabilityEnvironment,
 	available func(string) (uint64, error)) (DurableStateEvidence, error) {
 	if proof.Validate() != nil || required == 0 || available == nil {
 		return DurableStateEvidence{}, ErrUnprovenDurableState
 	}
-	current, err := createDatabaseDurabilityProof(proof.DatabaseFolder, environment)
+	current, err := CreateDatabaseDurabilityProof(proof.DatabaseFolder, environment)
 	if err != nil || current.DatabaseMount.Revision != proof.DatabaseMount.Revision || current.ProofClass != proof.ProofClass {
 		return DurableStateEvidence{}, errors.Join(ErrUnprovenDurableState, err)
 	}
@@ -208,7 +211,7 @@ func recheckDatabaseDurabilityProof(proof DatabaseDurabilityProofV3, required ui
 		return DurableStateEvidence{}, err
 	}
 	if !environment.Storage.IsDefault() {
-		fenced, err := createDatabaseDurabilityProof(proof.DatabaseFolder, environment)
+		fenced, err := CreateDatabaseDurabilityProof(proof.DatabaseFolder, environment)
 		if err != nil || fenced.Revision != current.Revision {
 			return DurableStateEvidence{}, errors.Join(ErrUnprovenDurableState, err)
 		}
@@ -228,7 +231,7 @@ func selectedDirectMount(s StorageSelection, f mountevidence.Fact) bool {
 		!strings.HasPrefix(f.Device, "0:") && strings.HasPrefix(f.Source, "/dev/")
 }
 
-func validateSelectedMount(s StorageSelection, target string, env durabilityEnvironment) (mountevidence.Fact, error) {
+func validateSelectedMount(s StorageSelection, target string, env DurabilityEnvironment) (mountevidence.Fact, error) {
 	if env.Observe == nil || env.ObserveBlockSource == nil {
 		return mountevidence.Fact{}, ErrUnprovenDurableState
 	}
@@ -257,12 +260,12 @@ func validOverlayMount(fact mountevidence.Fact) bool {
 }
 
 func durableWritableMount(fact mountevidence.Fact) bool {
-	return fact.Validate() == nil && fact.Writable() && ApprovedPersistentFilesystem(fact.Filesystem)
+	return fact.Validate() == nil && fact.Writable() && persistencepolicy.ApprovedPersistentFilesystem(fact.Filesystem)
 }
 
 func classifyFSToolsOverlay(primary mountevidence.Fact, evidence *FSToolsOverlayEvidence) PersistenceState {
 	if !validOverlayMount(primary) || primary.MountPoint != "/" || primary.Root != "/" ||
-		primary.Target != primary.ResolvedTarget || evidence == nil || evidence.Authority != selectedPersistenceAuthority() {
+		primary.Target != primary.ResolvedTarget || evidence == nil || evidence.Authority != SelectedPersistenceAuthority() {
 		return PersistenceUnknown
 	}
 	if state := pinnedFSToolsPersistence(primary); state != PersistenceProven {

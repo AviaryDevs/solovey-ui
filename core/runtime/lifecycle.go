@@ -22,11 +22,11 @@ func (c *Core) Start(sbConfig []byte) error {
 // Stable client bindings are supplied by the configuration semantic owner.
 // Core never queries a database or infers identity from names or addresses.
 func (c *Core) StartWithBindings(sbConfig []byte, bindings []inboundidentity.Binding) error {
-	return c.StartPrepared(sbConfig, bindings, nil, nil)
+	return c.StartPrepared(sbConfig, bindings, nil, nil, nil)
 }
 
 // StartPrepared adds runtime-only inputs furnished by the existing owners.
-func (c *Core) StartPrepared(sbConfig []byte, bindings []inboundidentity.Binding, tun *corebox.PreparedTUN, marks corebox.PreparedRoutingMarks) error {
+func (c *Core) StartPrepared(sbConfig []byte, bindings []inboundidentity.Binding, tun *corebox.PreparedTUN, marks corebox.PreparedRoutingMarks, gate *corebox.ManagedDirect) error {
 	c.lifecycle.Lock()
 	defer c.lifecycle.Unlock()
 
@@ -84,6 +84,7 @@ func (c *Core) StartPrepared(sbConfig []byte, bindings []inboundidentity.Binding
 		IdentityBindings: bindings,
 		PreparedTUN:      tun,
 		RoutingMarks:     marks,
+		ManagedDirect:    gate,
 	})
 	if err != nil {
 		return api.safeError(err)
@@ -119,6 +120,7 @@ func (c *Core) StartPrepared(sbConfig []byte, bindings []inboundidentity.Binding
 	c.factory = instance.LogFactory()
 	c.statsTracker = instance.StatsTracker()
 	c.connTracker = instance.ConnTracker()
+	c.managedDirect = gate
 	for i, configured := range opt.Outbounds {
 		tag := configured.Tag
 		if tag == "" {
@@ -167,6 +169,8 @@ func (c *Core) Stop() error {
 	c.factory = nil
 	c.statsTracker = nil
 	c.connTracker = nil
+	c.managedDirect.Block()
+	c.managedDirect = nil
 	c.tuicPacketStreams = nil
 	c.effectiveInbounds = make(map[string]InboundRuntimeRecord)
 	c.access.Unlock()

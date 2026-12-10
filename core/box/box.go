@@ -188,6 +188,9 @@ func NewBox(options Options) (_ *Box, err error) {
 	dnsOptions := sbCommon.PtrValueOrDefault(options.DNS)
 	endpointManager := newEndpointManager(logFactory, endpointRegistry)
 	inboundManager := newInboundManager(logFactory, constructionRegistry{inboundRegistry}, endpointManager)
+	if options.ManagedDirect != nil {
+		outboundRegistry = managedDirectRegistry{OutboundRegistry: outboundRegistry, gate: options.ManagedDirect}
+	}
 	outboundManager := newOutboundManager(logFactory, outboundRegistry, endpointManager, routeOptions.Final)
 	dnsTransportManager := newDNSTransportManager(logFactory, dnsTransportRegistry, outboundManager, dnsOptions.Final)
 	serviceManager := newServiceManager(logFactory, serviceRegistry)

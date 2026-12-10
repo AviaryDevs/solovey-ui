@@ -1,4 +1,4 @@
-package openwrt
+package storageauthority
 
 import (
 	"errors"
@@ -15,7 +15,7 @@ func directStorageFixture() StorageSelection {
 	return StorageSelection{Schema: StorageSelectionSchema, DurableRoot: "/opt/solovey-ui", ProofClass: DirectPersistentMount, MountPoint: "/opt"}
 }
 
-func selectedEnvironment(mounts string) durabilityEnvironment {
+func selectedEnvironment(mounts string) DurabilityEnvironment {
 	env := durabilityFixtureEnvironment(mounts, mountevidence.OverlayLabelOpaque)
 	observe := env.Observe
 	env.Observe = func(target string) (mountevidence.Fact, error) {
@@ -31,18 +31,18 @@ func selectedEnvironment(mounts string) durabilityEnvironment {
 
 func TestSelectedDirectStorageAndStockBoundary(t *testing.T) {
 	env := selectedEnvironment(selectedMountFixture)
-	proof, err := createDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env)
+	proof, err := CreateDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env)
 	if err != nil || proof.Validate() != nil || proof.ProofClass != DirectPersistentMount || proof.Overlay != nil {
 		t.Fatalf("selected direct proof: %#v %v", proof, err)
 	}
-	if _, err := recheckDatabaseDurabilityProof(proof, 1, env, func(string) (uint64, error) { return 100, nil }); err != nil {
+	if _, err := RecheckDatabaseDurabilityProof(proof, 1, env, func(string) (uint64, error) { return 100, nil }); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := createDatabaseDurabilityProof(DefaultDatabaseFolder, env); !errors.Is(err, ErrUnprovenDurableState) {
+	if _, err := CreateDatabaseDurabilityProof(DefaultDatabaseFolder, env); !errors.Is(err, ErrUnprovenDurableState) {
 		t.Fatalf("wrong injected root accepted: %v", err)
 	}
 	env.Storage = StorageSelection{}
-	if _, err := createDatabaseDurabilityProof(DefaultDatabaseFolder, env); !errors.Is(err, ErrUnprovenDurableState) {
+	if _, err := CreateDatabaseDurabilityProof(DefaultDatabaseFolder, env); !errors.Is(err, ErrUnprovenDurableState) {
 		t.Fatalf("hidden root accepted: %v", err)
 	}
 	if DefaultProfile().DatabaseFolder != "/etc/solovey-ui/db" || (StorageSelection{}).InstanceIDPath() != DefaultOpenWrtInstanceIDPath {
@@ -63,7 +63,7 @@ func TestSelectedDirectStorageNegatives(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			env := selectedEnvironment(mounts)
-			if _, err := createDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env); !errors.Is(err, ErrUnprovenDurableState) {
+			if _, err := CreateDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env); !errors.Is(err, ErrUnprovenDurableState) {
 				t.Fatalf("accepted: %v", err)
 			}
 		})
@@ -74,7 +74,7 @@ func TestSelectedDirectStorageNegatives(t *testing.T) {
 		if missing {
 			env.ObserveBlockSource = nil
 		}
-		if _, err := createDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env); !errors.Is(err, ErrUnprovenDurableState) {
+		if _, err := CreateDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env); !errors.Is(err, ErrUnprovenDurableState) {
 			t.Fatal("unproven backing accepted")
 		}
 	}
@@ -89,7 +89,7 @@ func TestSelectedDirectStorageNegatives(t *testing.T) {
 		}
 		return f, err
 	}
-	if _, err := createDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env); !errors.Is(err, ErrUnprovenDurableState) {
+	if _, err := CreateDatabaseDurabilityProof(env.Storage.DatabaseFolder(), env); !errors.Is(err, ErrUnprovenDurableState) {
 		t.Fatal("admission drift accepted")
 	}
 }

@@ -1,6 +1,6 @@
 //go:build linux
 
-package openwrt
+package storageauthority
 
 import (
 	"encoding/json"
@@ -23,7 +23,7 @@ func RefreshDatabaseDurabilityProof() (DatabaseDurabilityProofV3, error) {
 	if err != nil {
 		return DatabaseDurabilityProofV3{}, err
 	}
-	proof, err := createDatabaseDurabilityProof(selection.DatabaseFolder(), productionDurabilityEnvironmentFor(selection))
+	proof, err := CreateDatabaseDurabilityProof(selection.DatabaseFolder(), productionDurabilityEnvironmentFor(selection))
 	if err != nil {
 		return DatabaseDurabilityProofV3{}, err
 	}
@@ -87,11 +87,11 @@ func InspectDatabaseDurableState(required uint64) (DurableStateEvidence, error) 
 	if err != nil {
 		return DurableStateEvidence{}, err
 	}
-	evidence, err := recheckDatabaseDurabilityProof(proof, required, productionDurabilityEnvironmentFor(selection), mountevidence.AvailableBytes)
+	evidence, err := RecheckDatabaseDurabilityProof(proof, required, productionDurabilityEnvironmentFor(selection), mountevidence.AvailableBytes)
 	if err != nil {
 		return DurableStateEvidence{}, err
 	}
-	if err := syncPreservationDirectory(selection.DatabaseFolder()); err != nil {
+	if err := SyncDirectory(selection.DatabaseFolder()); err != nil {
 		return DurableStateEvidence{}, err
 	}
 	databasePath := configstorage.GetDBPath()
@@ -113,18 +113,18 @@ func InspectDatabaseDurableState(required uint64) (DurableStateEvidence, error) 
 	return evidence, nil
 }
 
-func productionDurabilityEnvironment() durabilityEnvironment {
+func productionDurabilityEnvironment() DurabilityEnvironment {
 	return productionDurabilityEnvironmentFor(StorageSelection{})
 }
 
-func productionDurabilityEnvironmentFor(selection StorageSelection) durabilityEnvironment {
+func productionDurabilityEnvironmentFor(selection StorageSelection) DurabilityEnvironment {
 	observe := mountevidence.Observe
 	if !selection.IsDefault() {
 		observe = mountevidence.ObserveUniqueMount
 	}
-	return durabilityEnvironment{
+	return DurabilityEnvironment{
 		Observe: observe, ObserveLabel: mountevidence.ObserveOverlayLabel,
-		PersistenceAuthority: selectedPersistenceAuthority(),
+		PersistenceAuthority: SelectedPersistenceAuthority(),
 		Storage:              selection, ObserveBlockSource: observeBlockSource,
 	}
 }
@@ -174,5 +174,15 @@ func writeDurabilityProof(data []byte) error {
 		_ = os.Remove(temporary)
 		return err
 	}
-	return syncPreservationDirectory(directory)
+	return SyncDirectory(directory)
+}
+
+// SyncDirectory completes publication on the selected package-owned storage.
+func SyncDirectory(name string) error {
+	directory, err := os.Open(name) // #nosec G304 -- fixed package-owned directory.
+	if err != nil {
+		return err
+	}
+	err = directory.Sync()
+	return errors.Join(err, directory.Close())
 }

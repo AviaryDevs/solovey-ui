@@ -270,9 +270,9 @@ require (
 	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1
 	github.com/AviaryDevs/solovey-component-server-protection v0.1.1
 	github.com/AviaryDevs/solovey-component-telegram v0.1.1
-	github.com/AviaryDevs/solovey-component-zapret v0.1.40
+	github.com/AviaryDevs/solovey-component-zapret v0.1.41
 	github.com/AviaryDevs/solovey-contracts v1.0.2
-	github.com/AviaryDevs/solovey-host v0.12.10
+	github.com/AviaryDevs/solovey-host v0.12.11
 )
 
 replace github.com/sagernet/wireguard-go => github.com/shtorm-7/wireguard-go v0.0.8-extended-1.6.2

@@ -2881,6 +2881,24 @@
       "path": "core/runtime/panel_diagnostic.go",
       "symbol": "PanelDiagnostic.dialStream",
       "digest": "c030f4381c90bd9b351645d9a1aa5ee2ec48d101ebf27b9391695fbe48d16409"
+    },
+    {
+      "rule": "direct-policy",
+      "path": "core/box/box.go",
+      "symbol": "NewBox",
+      "digest": "df01e4725e0ab24bb24ade824e26eef49afc85728c5fd380087bfab4ef3ac97e"
+    },
+    {
+      "rule": "worker-lifetime",
+      "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
+      "symbol": "*installedZapret.prepare",
+      "digest": "1cf87cbaa591ddc34697b9b242d1754682f3e424c2536e6af33b408bcbf3f14e"
+    },
+    {
+      "rule": "worker-lifetime",
+      "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
+      "symbol": "*installedZapret.prepare",
+      "digest": "f2351626083b4a372aa097521bc06a4bedbf376335af00d26a653c64324a5ed9"
     }
   ]
 }

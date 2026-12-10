@@ -6,6 +6,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
+	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation/catalogstore"
 	"gorm.io/gorm"
@@ -64,6 +65,12 @@ func ZapretValidation(db *gorm.DB, requests []zapretactivation.Request) (zapreta
 		return result, err
 	}
 	result.DNS = requirements
+	if result.AllowsManagedLocalDirect() {
+		result.RequireStrict, err = zapretRequiresStrictConsumers(db, []byte(base.Value), tags)
+		if err != nil {
+			return result, err
+		}
+	}
 	managed := false
 	for _, request := range requests {
 		managed = managed || zapretactivation.ManagedStrategyRef(request.StrategyRef)
@@ -75,4 +82,51 @@ func ZapretValidation(db *gorm.DB, requests []zapretactivation.Request) (zapreta
 		return result, fmt.Errorf("%w: %w", ErrZapretPacketPathUnqualified, err)
 	}
 	return result, nil
+}
+
+// Only the ordinary router may select a managed Direct. Other Outbounds,
+// group failover, DNS and background services must retain their own policy.
+func zapretRequiresStrictConsumers(db *gorm.DB, base []byte, selected map[string]bool) (bool, error) {
+	var rows tagrefs.ProjectionRows
+	if err := db.Select("id", "type", "tag", "options").Find(&rows.Outbounds).Error; err != nil {
+		return false, err
+	}
+	if db.Migrator().HasTable(&model.Endpoint{}) {
+		if err := db.Select("id", "type", "tag", "options").Find(&rows.Endpoints).Error; err != nil {
+			return false, err
+		}
+	}
+	if db.Migrator().HasTable(&model.Service{}) {
+		if err := db.Select("id", "type", "tag", "options").Find(&rows.Services).Error; err != nil {
+			return false, err
+		}
+	}
+	direct := DirectFallbackTag(db)
+	for _, row := range rows.Outbounds {
+		if row.Type != FailoverType {
+			continue
+		}
+		opts, err := parseFailoverOptions(row.Options)
+		if err != nil {
+			return false, err
+		}
+		if selected[opts.finalTag(direct)] {
+			return true, nil
+		}
+	}
+	for tag := range selected {
+		refs, err := tagrefs.ProjectedReferences(base, rows, "outbounds", tag)
+		if err != nil {
+			return false, err
+		}
+		for _, ref := range refs {
+			switch ref.Kind {
+			case "route rule", "route final":
+				// Preserve normal, explicit Routing decisions. No fallback is added.
+			default:
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }
