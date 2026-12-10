@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	"github.com/AviaryDevs/solovey-platform/mountevidence"
+	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 )
 
 func TestInstalledRuntimeRootProjectionsBindTheSelectedDeployment(t *testing.T) {

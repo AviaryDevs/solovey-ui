@@ -16,11 +16,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
-	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	"github.com/AviaryDevs/solovey-platform/listenerevidence"
 	processevidence "github.com/AviaryDevs/solovey-platform/processevidence"
 	"github.com/AviaryDevs/solovey-platform/systemdexec"
+	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
+	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	"golang.org/x/sys/unix"
 )
 

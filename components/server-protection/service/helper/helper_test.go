@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	protectionruntime "github.com/AviaryDevs/solovey-ui/components/server-protection/runtimecontract"
-	"github.com/AviaryDevs/solovey-platform/mountevidence"
 )
 
 func TestArbitraryOperationRejected(t *testing.T) {

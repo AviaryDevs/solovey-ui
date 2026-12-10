@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	"github.com/AviaryDevs/solovey-platform/executableobject"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	"github.com/AviaryDevs/solovey-ui/internal/release"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/targetcheck"

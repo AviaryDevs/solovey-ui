@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
+	processevidence "github.com/AviaryDevs/solovey-platform/processevidence"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	processevidence "github.com/AviaryDevs/solovey-platform/processevidence"
 	"golang.org/x/sys/unix"
 )
 

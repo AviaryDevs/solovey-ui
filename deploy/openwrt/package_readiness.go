@@ -4,10 +4,10 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	"github.com/AviaryDevs/solovey-platform/executableobject"
-	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	"github.com/AviaryDevs/solovey-platform/processevidence"
+	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
+	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 )
 
 // PackageGenerationEvidence is the bounded projection needed to decide that
