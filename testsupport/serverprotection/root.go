@@ -12,7 +12,7 @@ import (
 	protectionruntime "github.com/AviaryDevs/solovey-ui/components/server-protection/runtimecontract"
 	protectionartifacts "github.com/AviaryDevs/solovey-ui/components/server-protection/service/artifacts"
 	protectionhelper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 )
 
 func OpenWrtRuntimeAuthority(t testing.TB) protectionruntime.RuntimeRootAuthority {

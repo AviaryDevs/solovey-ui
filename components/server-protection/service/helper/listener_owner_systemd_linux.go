@@ -18,9 +18,9 @@ import (
 
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/listenerevidence"
-	processevidence "github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/systemdexec"
+	"github.com/AviaryDevs/solovey-platform/listenerevidence"
+	processevidence "github.com/AviaryDevs/solovey-platform/processevidence"
+	"github.com/AviaryDevs/solovey-platform/systemdexec"
 	"golang.org/x/sys/unix"
 )
 

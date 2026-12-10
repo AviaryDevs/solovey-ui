@@ -14,7 +14,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	openwrt "github.com/AviaryDevs/solovey-ui/deploy/openwrt"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 )
 

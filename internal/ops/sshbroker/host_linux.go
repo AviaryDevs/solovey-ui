@@ -25,10 +25,10 @@ import (
 
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/listenerevidence"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
+	"github.com/AviaryDevs/solovey-platform/listenerevidence"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 	domain "github.com/AviaryDevs/solovey-ui/internal/sshmanagement"
 )
 

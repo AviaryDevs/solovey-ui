@@ -73,7 +73,7 @@ run_protection_owner_test() {
 
 cd -- "$source_dir"
 
-run_test 'Layer A real listener evidence' '.' './internal/ops/listenerevidence'
+run_test 'Layer A real listener evidence' '.' 'github.com/AviaryDevs/solovey-platform/listenerevidence'
 run_test 'Layer B production broker diagnostic composition' \
     '^(TestListenerFailureStagesCrossProductionBrokerWithOneSanitizedPublicFailure|TestProductionBrokerDispatchPublishesTypedRecentDiagnosticAndKeepsPublicFailureSanitized|TestDefaultRecentDiagnosticReadRequiresRoot|TestRecentDiagnosticRingIsAlwaysReadableBoundedAndOwnerClassified|TestRecentDiagnosticRingIgnoresUntypedDenialsAndRejectsUnsafeFields|TestRecentDiagnosticRingRejectsUntrustedPathAndDocument|TestHandlerDiagnosticPreservesBoundedInternalBranchAndSanitizesPublicError)$' \
     './internal/ops/privilegedbroker'

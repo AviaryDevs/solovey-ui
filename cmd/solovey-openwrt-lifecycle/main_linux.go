@@ -18,9 +18,9 @@ import (
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	protectionhelper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
 	openwrt "github.com/AviaryDevs/solovey-ui/deploy/openwrt"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 )
 
 const (

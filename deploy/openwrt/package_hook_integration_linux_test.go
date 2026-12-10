@@ -15,9 +15,9 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 )
 
 // Execute the actual OpenWrt APK post-install wrapper plus the package body

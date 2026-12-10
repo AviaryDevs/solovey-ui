@@ -12,7 +12,7 @@ import (
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	protectionruntime "github.com/AviaryDevs/solovey-ui/components/server-protection/runtimecontract"
 	openwrt "github.com/AviaryDevs/solovey-ui/deploy/openwrt"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 )
 
 func WriteOwnerRuntime(parent string) error {

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/listenerevidence"
+	"github.com/AviaryDevs/solovey-platform/listenerevidence"
 )
 
 func TestListenerFailureStagesCrossProductionBrokerWithOneSanitizedPublicFailure(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	contract "github.com/AviaryDevs/solovey-ui/internal/ops/updatebroker"
 	"github.com/AviaryDevs/solovey-ui/internal/release"

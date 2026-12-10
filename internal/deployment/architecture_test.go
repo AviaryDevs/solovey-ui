@@ -37,8 +37,7 @@ func TestDeploymentArchitectureKeepsDomainServiceAndBrokerBoundaries(t *testing.
 			if !strings.HasPrefix(imported, deploymentModule+"/") {
 				continue
 			}
-			if imported != deploymentModule+"/internal/deployment" && imported != deploymentModule+"/internal/ops/privilegedbroker" &&
-				imported != deploymentModule+"/internal/ops/executableobject" && imported != deploymentModule+"/internal/ops/systemdexec" {
+			if imported != deploymentModule+"/internal/deployment" && imported != deploymentModule+"/internal/ops/privilegedbroker" {
 				t.Fatalf("deployment broker crosses its semantic boundary: %s imports %s", path, imported)
 			}
 		}

@@ -1,16 +1,16 @@
 package deployment
 
-import "time"
+import (
+	"time"
+
+	"github.com/AviaryDevs/solovey-platform/capability"
+)
 
 const PlatformFactsSchemaV1 = "solovey-ui/platform-facts/v1"
 
 // PlatformFact describes availability at the selected provider boundary. It is
 // never an authorization grant, a readiness result, or a substitute for doctor.
-type PlatformFact struct {
-	Availability Availability `json:"availability"`
-	Backend      string       `json:"backend"`
-	Reason       string       `json:"reason"`
-}
+type PlatformFact = capability.Fact
 
 // PlatformSandboxFacts contains observed unit configuration, not proof of an
 // arbitrary process's effective privileges or permission to change them.

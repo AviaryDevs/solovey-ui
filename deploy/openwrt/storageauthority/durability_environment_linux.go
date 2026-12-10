@@ -12,7 +12,7 @@ import (
 	"syscall"
 
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 )
 
 func RefreshDatabaseDurabilityProof() (DatabaseDurabilityProofV3, error) {

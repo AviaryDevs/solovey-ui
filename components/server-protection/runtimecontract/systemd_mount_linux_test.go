@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 )
 
 // Only the preboot allocation option differs. These are the bounded mountinfo

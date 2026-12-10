@@ -9,7 +9,7 @@ import (
 	"strconv"
 
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/listenerevidence"
+	"github.com/AviaryDevs/solovey-platform/listenerevidence"
 )
 
 func platformNginxOwnsListeners(ctx context.Context, pids []int, expected []NginxListener) error {

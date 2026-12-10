@@ -10,7 +10,7 @@ import (
 	"time"
 
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/listenerevidence"
+	"github.com/AviaryDevs/solovey-platform/listenerevidence"
 	"golang.org/x/sys/unix"
 )
 

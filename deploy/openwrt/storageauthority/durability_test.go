@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/persistencepolicy"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/testsupport/openwrtmount"
 )
 

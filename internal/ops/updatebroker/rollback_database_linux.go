@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/restorestate"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	"golang.org/x/sys/unix"
 )

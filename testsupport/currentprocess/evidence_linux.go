@@ -8,8 +8,8 @@ import (
 	"context"
 	"os"
 
-	listeners "github.com/AviaryDevs/solovey-ui/internal/ops/listenerevidence"
-	process "github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	listeners "github.com/AviaryDevs/solovey-platform/listenerevidence"
+	process "github.com/AviaryDevs/solovey-platform/processevidence"
 )
 
 type (

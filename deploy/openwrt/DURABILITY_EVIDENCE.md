@@ -14,7 +14,7 @@ materialization; the generated contract participates in the source fingerprint.
 
 Runtime admission consumes that injected authority. It does not inspect an
 upstream checkout, detect a distribution, or select a global platform manager.
-`deploy/openwrt` owns admission; policy-free `internal/ops/mountevidence` owns
+`deploy/openwrt` owns admission; policy-free `solovey-platform/mountevidence` owns
 current Linux mount observations. Database and file owners retain their own
 write/publication barriers. The package manager owns package transactions.
 

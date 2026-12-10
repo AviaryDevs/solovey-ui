@@ -27,7 +27,7 @@ import (
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 	platform "github.com/AviaryDevs/solovey-ui/internal/deployment"
 	"github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
 	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"golang.org/x/sys/unix"
