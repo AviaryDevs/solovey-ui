@@ -25,11 +25,12 @@ import (
 	"github.com/AviaryDevs/solovey-host/hostref"
 	"github.com/AviaryDevs/solovey-host/network/intent"
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-platform/processevidence"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	platform "github.com/AviaryDevs/solovey-ui/internal/deployment"
 	"github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"golang.org/x/sys/unix"
 )
 
@@ -134,7 +135,7 @@ func testZapretRoutedStrategyWire(t *testing.T, fault string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	egress, err := planner.ObserveZapretLinuxEgress(ctx, int32(dev.Index), true, false)
+	egress, err := routeevidence.ObserveZapretLinuxEgress(ctx, int32(dev.Index), true, false)
 	if err != nil {
 		t.Fatal(err)
 	}

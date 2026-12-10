@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/network/planner"
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/google/nftables"
 )
 
@@ -65,7 +65,7 @@ func TestInstalledZapretFW4Inventory(t *testing.T) {
 		name    string
 		chains  []*nftables.Chain
 		stock   bool
-		tun     *planner.ZapretTUNScope
+		tun     *routeevidence.ZapretTUNScope
 		replies bool
 	}{
 		{"strict never receives the stock exception", approved, false, nil, false},
@@ -75,7 +75,7 @@ func TestInstalledZapretFW4Inventory(t *testing.T) {
 		{"wrong priority", []*nftables.Chain{input, &wrong}, true, nil, false},
 		{"extra fw4 base hook", append(append([]*nftables.Chain(nil), approved...), unknown), true, nil, false},
 		{"independent output hook", append(append([]*nftables.Chain(nil), approved...), &sameName), true, nil, false},
-		{"TUN refused", approved, true, &planner.ZapretTUNScope{}, false},
+		{"TUN refused", approved, true, &routeevidence.ZapretTUNScope{}, false},
 		{"reply hooks refused", approved, true, nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

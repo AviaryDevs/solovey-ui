@@ -13,8 +13,8 @@ import (
 	protectionfirewall "github.com/AviaryDevs/solovey-component-server-protection/service/firewall"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
 	protectionresources "github.com/AviaryDevs/solovey-component-server-protection/service/resources"
+	networkplan "github.com/AviaryDevs/solovey-runtime/network/planner"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	networkplan "github.com/AviaryDevs/solovey-ui/network/planner"
 	"github.com/gin-gonic/gin"
 )
 

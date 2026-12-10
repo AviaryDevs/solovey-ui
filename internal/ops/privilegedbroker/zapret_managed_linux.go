@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 )
 
 var errZapretManagedScope = errors.New("stock firewall4 currently supports managed Zapret recovery only for selected local Direct without other Outbound consumers, Zapret TUN, DNS detours or reply hooks")
@@ -29,7 +29,7 @@ func ManagedZapretColdStart() bool {
 	return err == nil
 }
 
-func (l installedZapretLayout) packetPolicy(input zapretactivation.Validation, tun *planner.ZapretTUNScope, replies bool) (intent.ZapretFailurePolicy, error) {
+func (l installedZapretLayout) packetPolicy(input zapretactivation.Validation, tun *routeevidence.ZapretTUNScope, replies bool) (intent.ZapretFailurePolicy, error) {
 	if !l.procd() {
 		return "", nil // systemd retains strict denial and its usual hook checks.
 	}
@@ -135,7 +135,7 @@ func (z *installedZapret) finishManagedPath(path *installedZapretPath, peer Peer
 
 // Only the managed local path uses this active observation. The existing
 // lifetime and grant fence call it without creating or replacing any rules.
-func verifyManagedZapretNetwork(ctx context.Context, egress planner.ZapretEgress, verifyTable func(context.Context) error, generation *uint32) error {
+func verifyManagedZapretNetwork(ctx context.Context, egress routeevidence.ZapretEgress, verifyTable func(context.Context) error, generation *uint32) error {
 	if err := checkZapretPacketHooks(ctx, nil, false, true, true, verifyTable); err != nil {
 		return err
 	}
@@ -144,10 +144,10 @@ func verifyManagedZapretNetwork(ctx context.Context, egress planner.ZapretEgress
 		return fmt.Errorf("%w: cannot verify live firewall mark handling: %v", errZapretForeignHooks, err)
 	}
 	*generation = verified
-	if err := planner.CheckManagedZapretEgressAdmission(ctx, int(egress.IfIndex)); err != nil {
+	if err := routeevidence.CheckManagedZapretEgressAdmission(ctx, int(egress.IfIndex)); err != nil {
 		return err
 	}
-	current, err := planner.ObserveZapretLinuxEgress(ctx, egress.IfIndex, true, egress.IPv6Gateway.IsValid())
+	current, err := routeevidence.ObserveZapretLinuxEgress(ctx, egress.IfIndex, true, egress.IPv6Gateway.IsValid())
 	if err != nil {
 		return err
 	}

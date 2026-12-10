@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/network/planner"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 )
 
 func TestZapretBindingDescriptorCapacityAccountsForActiveWorkersAndTUN(t *testing.T) {

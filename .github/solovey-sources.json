@@ -23,9 +23,11 @@
     "official-core.module": "github.com/sagernet/sing-box",
     "official-core.upstream": "https://github.com/SagerNet/sing-box",
     "official-core.web": "https://github.com/AviaryDevs/sing-box",
+    "platform.module": "github.com/AviaryDevs/solovey-platform",
     "product.image": "ghcr.io/aviarydevs/solovey-ui",
     "product.module": "github.com/AviaryDevs/solovey-ui",
     "product.web": "https://github.com/AviaryDevs/solovey-ui",
+    "runtime.module": "github.com/AviaryDevs/solovey-runtime",
     "sing-anytls.fetchModule": "github.com/AviaryDevs/sing-anytls",
     "sing-anytls.module": "github.com/anytls/sing-anytls",
     "sing-anytls.upstream": "https://github.com/anytls/sing-anytls",
@@ -39,5 +41,5 @@
     "sing.upstream": "https://github.com/shtorm-7/sing",
     "sing.web": "https://github.com/AviaryDevs/sing"
   },
-  "registryProjectionSHA256": "e754cc712583a19384aee4af55f2187c6e89c937ff025f594749772dd6a227f7"
+  "registryProjectionSHA256": "579e1e2725a93a167c67a646452cbbb08dc3bae2bc8744ce16d1cb47b1d7ac46"
 }

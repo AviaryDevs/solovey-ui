@@ -6,7 +6,10 @@ on:
       - '.github/workflows/zapret-proof.yml'
       - 'components/zapret/**'
       - 'components/sources.lock.json'
-      - 'network/planner/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'go.extended.mod'
+      - 'go.extended.sum'
       - 'network/nftables/zapret_*.go'
       - 'network/nftables/nft_backend.go'
       - 'internal/ops/privilegedbroker/activation_*.go'
@@ -66,7 +69,7 @@ jobs:
           go test -tags with_quic -count=1 -run 'Zapret|DNSBootstrapCycle' ./internal/singbox/config
           go test -tags with_gvisor -ldflags=-checklinkname=0 -count=1 -run '^(TestZapretTUN|TestPreparedTUNRejects)' \
             ./internal/entities/inbounds ./internal/singbox/assembly ./core/runtime
-          go test -tags zapretproof -count=1 ./network/planner ./network/nftables
+          go test -tags zapretproof -count=1 ./network/nftables
           go test -tags zapretproof -count=1 -run '^Test(ActivationContract|InheritedZapretDeny|ZapretSocket|RetiredZapretTCPID)' ./internal/ops/privilegedbroker
           go test -c -o "$RUNNER_TEMP/zapret-installed-socket-test" ./internal/ops/privilegedbroker
           sudo "$RUNNER_TEMP/zapret-installed-socket-test" -test.run '^TestInstalledZapretSecondSocketRollback$' -test.v
@@ -186,7 +189,6 @@ jobs:
               ' _ "$1" "$2" | tee -a "$GITHUB_STEP_SUMMARY"
           }
           guard_result=0
-          exercise "$RUNNER_TEMP/zapret-egress-proof" TestZapretLinuxGatewaySnapshot || guard_result=$?
           exercise "$RUNNER_TEMP/zapret-egress-proof" TestZapretNativeGuardRoutedEgress || guard_result=$?
           exercise "$RUNNER_TEMP/zapret-proof" TestZapretRoutedStrategyWire
           exercise "$RUNNER_TEMP/zapret-proof" TestZapretRoutedPublicationFailure

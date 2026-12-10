@@ -13,9 +13,10 @@ import (
 
 	"github.com/AviaryDevs/solovey-host/hostref"
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	platform "github.com/AviaryDevs/solovey-ui/internal/deployment"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"golang.org/x/sys/unix"
 )
 
@@ -158,7 +159,7 @@ func TestZapretSocketNaiveGrantNarrowsTheStrategy(t *testing.T) {
 		t.Fatal(err)
 	}
 	revision := strings.Repeat("a", 64)
-	egress := planner.ZapretEgress{NamespaceCookie: cookie, IfIndex: 2, RouteRevision: revision,
+	egress := routeevidence.ZapretEgress{NamespaceCookie: cookie, IfIndex: 2, RouteRevision: revision,
 		IPv4Gateway: netip.MustParseAddr("192.0.2.1"), IPv6Gateway: netip.MustParseAddr("2001:db8::1")}
 	request := zapretactivation.Request{OutboundRef: "naive", OutboundRevision: revision}
 	facts := installedZapretFacts(request, &egress, nil, 1)
@@ -209,7 +210,7 @@ func TestZapretSocketAutoDetectInterface(t *testing.T) {
 	revision := strings.Repeat("a", 64)
 	request := zapretactivation.Request{OutboundRef: "direct-a", OutboundRevision: revision,
 		Dial: zapretactivation.DialBinding{AutoDetectInterface: true}}
-	egress := planner.ZapretEgress{NamespaceCookie: 11, IfIndex: ifindex,
+	egress := routeevidence.ZapretEgress{NamespaceCookie: 11, IfIndex: ifindex,
 		IPv4Gateway: netip.MustParseAddr("192.0.2.1"), RouteRevision: revision}
 	ports := planner.ZapretPorts{TCP: []uint16{443}, UDP: []uint16{443}}
 	facts := installedZapretFacts(request, &egress, nil, 1)
@@ -275,7 +276,7 @@ func testZapretSocketPlan(t *testing.T, cookie uint64, ifindex int32) planner.Za
 		Zapret: &planner.ZapretFacts{
 			OutboundRef: "direct-a", OutboundRevision: revision, Provider: "sing-box",
 			DirectSocket: true, SocketMark: true, NFQueue: true, ConntrackAccounting: true, EgressGuard: true,
-			InstalledEgress: &planner.ZapretEgress{NamespaceCookie: cookie, IfIndex: ifindex, IPv4Gateway: netip.MustParseAddr("192.0.2.1"), RouteRevision: revision},
+			InstalledEgress: &routeevidence.ZapretEgress{NamespaceCookie: cookie, IfIndex: ifindex, IPv4Gateway: netip.MustParseAddr("192.0.2.1"), RouteRevision: revision},
 		},
 	})
 	if err != nil {

@@ -15,9 +15,10 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"golang.org/x/sys/unix"
 )
 
@@ -121,8 +122,8 @@ func TestManagedZapretKernel(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Second)
 	defer cancel()
-	strictErr := planner.CheckZapretEgressAdmission(ctx, loopback.Index)
-	if err := planner.CheckManagedZapretEgressAdmission(ctx, loopback.Index); err != nil {
+	strictErr := routeevidence.CheckZapretEgressAdmission(ctx, loopback.Index)
+	if err := routeevidence.CheckManagedZapretEgressAdmission(ctx, loopback.Index); err != nil {
 		t.Fatalf("managed egress: %v (strict: %v)", err, strictErr)
 	}
 	t.Logf("egress managed=PASS, strict=%v", strictErr)

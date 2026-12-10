@@ -9,8 +9,8 @@ import (
 	"errors"
 	"net/netip"
 
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 )
 
 // Broker-local receipts, never registered as RPC verbs. The create intent
@@ -26,13 +26,13 @@ const (
 
 type zapretDenyRecord struct {
 	nftables.ZapretDenyCheckpoint
-	State    string                  `json:"state"`
-	TUN      *planner.ZapretTUNScope `json:"tun,omitempty"`
-	LocalTCP netip.Addr              `json:"localTCP,omitzero"`
-	Replies  bool                    `json:"replies,omitempty"`
+	State    string                        `json:"state"`
+	TUN      *routeevidence.ZapretTUNScope `json:"tun,omitempty"`
+	LocalTCP netip.Addr                    `json:"localTCP,omitzero"`
+	Replies  bool                          `json:"replies,omitempty"`
 }
 
-func newZapretDenyRecord(bootID string, namespace uint64, tun *planner.ZapretTUNScope, replies bool) zapretDenyRecord {
+func newZapretDenyRecord(bootID string, namespace uint64, tun *routeevidence.ZapretTUNScope, replies bool) zapretDenyRecord {
 	var nonce [32]byte
 	_, _ = rand.Read(nonce[:]) // Read fills nonce completely or terminates the process.
 	r := zapretDenyRecord{ZapretDenyCheckpoint: nftables.ZapretDenyCheckpoint{
@@ -46,7 +46,7 @@ func newZapretDenyRecord(bootID string, namespace uint64, tun *planner.ZapretTUN
 	return r
 }
 
-func (r zapretDenyRecord) scope() *planner.ZapretTUNScope {
+func (r zapretDenyRecord) scope() *routeevidence.ZapretTUNScope {
 	if r.TUN == nil {
 		return nil
 	}
@@ -55,7 +55,7 @@ func (r zapretDenyRecord) scope() *planner.ZapretTUNScope {
 	return &scope
 }
 
-func (r zapretDenyRecord) matchesScope(tun *planner.ZapretTUNScope, replies bool) bool {
+func (r zapretDenyRecord) matchesScope(tun *routeevidence.ZapretTUNScope, replies bool) bool {
 	return r.Replies == replies && (r.TUN == nil && tun == nil || r.TUN != nil && tun != nil && *r.scope() == *tun)
 }
 
@@ -114,7 +114,7 @@ func (j *FileJournal) releaseZapretDenyLocked(ctx context.Context, r zapretDenyR
 		r.Generation, peerRevision, CompletionPolicy{ReleasesVerb: zapretDenyJournalRetain})
 }
 
-func (j *FileJournal) openPersistentZapretDeny(ctx context.Context, namespace uint64, peerRevision string, tun *planner.ZapretTUNScope, replies bool) (*nftables.PersistentZapretDeny, error) {
+func (j *FileJournal) openPersistentZapretDeny(ctx context.Context, namespace uint64, peerRevision string, tun *routeevidence.ZapretTUNScope, replies bool) (*nftables.PersistentZapretDeny, error) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	r, err := j.currentZapretDenyLocked(ctx, namespace, peerRevision)

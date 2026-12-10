@@ -6,8 +6,8 @@ import (
 	"context"
 	"errors"
 
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 )
 
 // These records are local to the privileged owner, not framed broker verbs.
