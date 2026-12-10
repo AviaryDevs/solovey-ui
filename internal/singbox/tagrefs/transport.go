@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 )
 
 func transportDownloadDetour(options map[string]any) string {

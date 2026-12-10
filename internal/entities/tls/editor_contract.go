@@ -3,8 +3,8 @@ package entitytls
 import (
 	"reflect"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
-	"github.com/AviaryDevs/solovey-ui/util/jsonfields"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/util/jsonfields"
 	"github.com/sagernet/sing-box/option"
 )
 

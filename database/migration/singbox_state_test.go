@@ -13,12 +13,12 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
 	"github.com/AviaryDevs/solovey-ui/database/migration/steps"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/AviaryDevs/solovey-ui/util/secretbox"
 	"gorm.io/driver/sqlite"

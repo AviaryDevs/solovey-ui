@@ -2,7 +2,7 @@ package tagrefs
 
 import (
 	"encoding/json"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"reflect"
 	"strings"
 	"testing"

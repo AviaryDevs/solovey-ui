@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/sagernet/sing-box/option"
 )
 

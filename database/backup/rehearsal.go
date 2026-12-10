@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/durableowner"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
@@ -25,7 +27,6 @@ import (
 	componentmanifest "github.com/AviaryDevs/solovey-ui/internal/components/manifest"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation/catalogstore"
@@ -142,7 +143,7 @@ func rehearse(ctx context.Context, source io.ReadSeeker, admission restoreAdmiss
 				result.MigrationPlan = "FAILED"
 				result.ReasonCodes = append(result.ReasonCodes, "staged_migration_or_owner_hook_failed")
 				var rejection *diagnostics.Rejection
-				var ruleRejection *singboxvalidation.RuleConditionError
+				var ruleRejection *corerules.RuleConditionError
 				if errors.As(migrationErr, &rejection) {
 					result.MigrationFindings = append(result.MigrationFindings, MigrationFinding(rejection.Finding))
 					result.ReasonCodes = append(result.ReasonCodes, rejection.ReasonCode())
@@ -496,7 +497,7 @@ func migrateAndNormalizeRestoreOwners(ctx context.Context, candidate string, sta
 
 func restoreCandidateFinding(err error, path, code, message string) error {
 	var rejection *diagnostics.Rejection
-	var ruleRejection *singboxvalidation.RuleConditionError
+	var ruleRejection *corerules.RuleConditionError
 	if errors.As(err, &rejection) || errors.As(err, &ruleRejection) {
 		return err
 	}

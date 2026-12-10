@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
 )

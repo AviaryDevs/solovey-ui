@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"

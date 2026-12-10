@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
 	"github.com/AviaryDevs/solovey-ui/database/backup"
 	"github.com/AviaryDevs/solovey-ui/database/migration"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"

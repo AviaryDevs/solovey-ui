@@ -33,8 +33,8 @@ import (
 	"github.com/AviaryDevs/solovey-ui/componenthost/state"
 	componentsupervisor "github.com/AviaryDevs/solovey-ui/componenthost/supervisor"
 	"github.com/AviaryDevs/solovey-ui/composition/componenthttp"
+	"github.com/AviaryDevs/solovey-ui/composition/panelcore"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	cronscheduler "github.com/AviaryDevs/solovey-ui/cronjob/scheduler"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
@@ -77,7 +77,7 @@ func main() {
 	fmt.Println("e2e panel-server: init web server")
 	runtime := service.NewRuntime(nil)
 	if os.Getenv("SUI_E2E_REAL_CORE") == "1" {
-		core := coreruntime.NewCore()
+		core := panelcore.New(nil)
 		runtime = service.NewRuntime(core)
 		defer func() { _ = core.Stop() }()
 	}

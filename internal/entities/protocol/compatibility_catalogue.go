@@ -1,6 +1,6 @@
 package protocol
 
-import "github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
+import "github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 
 func CompatibilityCatalogue() []diagnostics.CompatibilityFact {
 	return []diagnostics.CompatibilityFact{

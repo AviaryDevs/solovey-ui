@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	subformats "github.com/AviaryDevs/solovey-ui/internal/subscriptions/formats"
 )

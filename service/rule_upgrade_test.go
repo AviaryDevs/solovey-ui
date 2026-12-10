@@ -5,14 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
+	"github.com/AviaryDevs/solovey-runtime/testsupport/nestedrules"
 	validation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
 
@@ -22,7 +22,7 @@ func TestStoredRuleUpgradeProjectionAndDoctorPreserveSource(t *testing.T) {
 	replaceDefaultRuntimeForTest(t, runtime)
 	store := NewSingBoxBaseConfigStore(nil)
 	for _, name := range []string{"route-and", "dns-or", "route-conflicting", "dns-action-only"} {
-		original, err := os.ReadFile(filepath.Join("..", "internal", "singbox", "validation", "testdata", "nested_rules_v2026.3.3", name+".json"))
+		original, err := nestedrules.Read(name + ".json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -30,7 +30,7 @@ func TestStoredRuleUpgradeProjectionAndDoctorPreserveSource(t *testing.T) {
 		if err := dbsqlite.DB().Where("key = ?", "config").Assign(model.Setting{Value: string(original)}).FirstOrCreate(&model.Setting{Key: "config"}).Error; err != nil {
 			t.Fatal(err)
 		}
-		expected, upgradeErr := validation.PrepareRuleUpgrade(original)
+		expected, upgradeErr := corerules.PrepareRuleUpgrade(original)
 		projection, err := NewSingBoxConfigBuilder(runtime).BuildProjectionFromDB(dbsqlite.DB(), "")
 		if (err != nil) != (upgradeErr != nil) {
 			t.Fatal("builder diverged from upgrade owner", err, upgradeErr)
@@ -86,7 +86,7 @@ func TestStoredRuleUpgradeProjectionAndDoctorPreserveSource(t *testing.T) {
 		for _, finding := range expected.Findings {
 			found := false
 			for _, item := range report.Items {
-				if actual, ok := item.Details.(validation.RuleFinding); ok && reflect.DeepEqual(actual, finding) {
+				if actual, ok := item.Details.(corerules.RuleFinding); ok && reflect.DeepEqual(actual, finding) {
 					found = true
 				}
 			}
@@ -102,7 +102,7 @@ func TestStoredRuleUpgradeProjectionAndDoctorPreserveSource(t *testing.T) {
 		if _, err := NewSingBoxConfigBuilder(runtime).Build(string(original)); err == nil {
 			t.Fatal("new custom JSON bypassed strict acceptance")
 		}
-		var typed *validation.RuleConditionError
+		var typed *corerules.RuleConditionError
 		if err := store.Set(string(original)); !errors.As(err, &typed) || typed.Finding.Code != "nested_rule_action" {
 			t.Fatal("new save did not reject raw old state", err)
 		}

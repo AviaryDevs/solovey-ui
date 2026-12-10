@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 )
 
 func TestLocalOutboundDiagnosticRetiresWithItsCore(t *testing.T) {

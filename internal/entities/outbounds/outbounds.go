@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
@@ -16,7 +17,6 @@ import (
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"gorm.io/gorm"

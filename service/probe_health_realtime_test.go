@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/realtime"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 )
 
 func TestManualProbeProjectsThroughLoadAndRealtimeWithoutSnapshotMutation(t *testing.T) {

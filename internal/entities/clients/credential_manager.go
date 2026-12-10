@@ -3,7 +3,7 @@ package entityclients
 import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-backend/users"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	"github.com/AviaryDevs/solovey-ui/logger"
 	"gorm.io/gorm"

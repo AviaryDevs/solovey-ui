@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-runtime/core/registry/facts"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
-	"github.com/AviaryDevs/solovey-ui/core/registry/facts"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/capabilityview"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/targetcheck"
 	providerfixture "github.com/AviaryDevs/solovey-ui/testsupport/coreprovider"

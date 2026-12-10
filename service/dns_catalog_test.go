@@ -15,8 +15,8 @@ import (
 	"time"
 
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/miekg/dns"
 	"github.com/sagernet/sing-box/adapter"

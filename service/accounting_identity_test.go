@@ -9,7 +9,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	coretracker "github.com/AviaryDevs/solovey-ui/core/tracker"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundidentity"
+	coretracker "github.com/AviaryDevs/solovey-runtime/core/tracker"
 	clientsvc "github.com/AviaryDevs/solovey-ui/service/client"
 	"gorm.io/gorm"
 )
@@ -20,7 +21,8 @@ func TestDurableAccountingSurvivesCanonicalRenameAndTokenRotation(t *testing.T) 
 	if err := dbsqlite.DB().Create(&user).Error; err != nil {
 		t.Fatal(err)
 	}
-	samples := []coretracker.Stat{{DateTime: time.Now().Unix(), Resource: "user", Tag: user.Name, VPNUserID: user.VPNUserID(), Direction: true, Traffic: 11}, {DateTime: time.Now().Unix(), Resource: "user", Tag: user.Name, VPNUserID: user.VPNUserID(), Direction: false, Traffic: 13}}
+	userID := inboundidentity.VPNUserID(user.Id)
+	samples := []coretracker.Stat{{DateTime: time.Now().Unix(), Resource: "user", Tag: user.Name, VPNUserID: userID, Direction: true, Traffic: 11}, {DateTime: time.Now().Unix(), Resource: "user", Tag: user.Name, VPNUserID: userID, Direction: false, Traffic: 13}}
 	user.Name = "renamed"
 	payload, _ := json.Marshal(user)
 	if err := dbsqlite.DB().Transaction(func(tx *gorm.DB) error { _, err := (&ClientService{}).Save(tx, "edit", payload, ""); return err }); err != nil {

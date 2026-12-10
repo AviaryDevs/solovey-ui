@@ -17,8 +17,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/componenthost/secretref"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/credentials"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
 	"github.com/AviaryDevs/solovey-ui/service"

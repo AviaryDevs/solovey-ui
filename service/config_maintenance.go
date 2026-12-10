@@ -5,7 +5,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 )
 
 // Caller owns ConfigService's established lifecycle serializer. A deliberate

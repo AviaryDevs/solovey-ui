@@ -624,7 +624,7 @@ jobs:
       - name: Pinned transport-owner race regressions
         run: go test -race -count=1 -timeout=3m github.com/sagernet/sing-quic github.com/sagernet/sing-quic/tuic
       - name: Authenticated QUIC runtime and inbound identity race regressions
-        run: go test -race -p 1 -count=1 -timeout=3m -tags with_quic ./core/runtime ./core/inboundidentity ./core/tracker ./core/registry
+        run: go test -race -p 1 -count=1 -timeout=3m -tags with_quic github.com/AviaryDevs/solovey-runtime/core/runtime github.com/AviaryDevs/solovey-runtime/core/inboundidentity github.com/AviaryDevs/solovey-runtime/core/tracker github.com/AviaryDevs/solovey-runtime/core/registry
       - name: Shared scoped API contracts
         run: go test -race -p 1 -count=1 -timeout=3m -tags with_quic -run TestRuntime ./api
       - name: Observe Official provider and capability build metadata
@@ -705,7 +705,7 @@ jobs:
       - name: Reject altered SSM source provenance
         run: node --test scripts/ssm-integration-provenance.test.mjs
       - name: Private cache, lifecycle, actual Box and archive race regressions
-        run: go test -race -p 1 -count=1 -timeout=3m -tags with_quic -run 'TestCache|TestOptionalCache|TestImmutableRestoreSeed|TestPrivateWindows|TestSSMBox|TestSSMCache|TestOptionalCoreFileOwner' github.com/sagernet/sing-box/service/ssmapi ./internal/entities/ssmcache ./internal/entities/services ./core/registry ./database/backup ./service
+        run: go test -race -p 1 -count=1 -timeout=3m -tags with_quic -run 'TestCache|TestOptionalCache|TestImmutableRestoreSeed|TestPrivateWindows|TestSSMBox|TestSSMCache|TestOptionalCoreFileOwner' github.com/sagernet/sing-box/service/ssmapi github.com/AviaryDevs/solovey-runtime/core/ssmcache github.com/AviaryDevs/solovey-runtime/core/registry ./internal/entities/services ./database/backup ./service
       - name: Native Windows short names and actual reparse-point rejection
         if: runner.os == 'Windows'
         run: go test -race -v -count=1 -timeout=2m -run TestOwnedTreeWindows ./database/backup
@@ -738,7 +738,7 @@ jobs:
       - name: Pinned session-owner negotiation and close race regressions
         run: go test -race -count=3 -timeout=2m github.com/anytls/sing-anytls/session
       - name: Official Box outbound metadata and authenticated parent admission
-        run: go test -race -p 1 -count=3 -timeout=2m -run TestAnyTLS ./core/runtime ./core/inboundidentity
+        run: go test -race -p 1 -count=3 -timeout=2m -run TestAnyTLS github.com/AviaryDevs/solovey-runtime/core/runtime github.com/AviaryDevs/solovey-runtime/core/inboundidentity
 
   frontend:
     name: Frontend

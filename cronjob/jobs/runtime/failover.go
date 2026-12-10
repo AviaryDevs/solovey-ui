@@ -8,7 +8,7 @@ import (
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/service"

@@ -23,10 +23,10 @@ import (
 
 	settingcatalog "github.com/AviaryDevs/solovey-backend/settings/catalog"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	dbbackup "github.com/AviaryDevs/solovey-ui/database/backup"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	backupenvelope "github.com/AviaryDevs/solovey-ui/internal/backup/envelope"

@@ -5,7 +5,7 @@ import (
 	"net"
 	"net/netip"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 )
 
 type LocalPanelDiagnostic struct {

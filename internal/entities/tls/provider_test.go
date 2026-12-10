@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/util/redact"
 	"github.com/AviaryDevs/solovey-ui/util/secretbox"
 	"gorm.io/gorm"

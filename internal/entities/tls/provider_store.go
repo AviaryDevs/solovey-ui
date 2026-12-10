@@ -7,10 +7,10 @@ import (
 	"regexp"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	settingscrypto "github.com/AviaryDevs/solovey-ui/internal/settings/crypto"
 	settingsstore "github.com/AviaryDevs/solovey-ui/internal/settings/store"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/util/redact"
 	"github.com/AviaryDevs/solovey-ui/util/secretbox"
 	"github.com/sagernet/sing-box/option"

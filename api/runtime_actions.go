@@ -11,8 +11,8 @@ import (
 	"time"
 
 	hostcore "github.com/AviaryDevs/solovey-host/coreruntime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	apiconfig "github.com/AviaryDevs/solovey-ui/api/config"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid/v5"

@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	coreregistry "github.com/AviaryDevs/solovey-ui/core/registry"
+	coreregistry "github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing/common/auth"
 )

@@ -13,8 +13,8 @@ import (
 	"time"
 	"unsafe"
 
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"github.com/gin-gonic/gin"
 )

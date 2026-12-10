@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
 

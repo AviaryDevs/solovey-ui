@@ -8,7 +8,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"

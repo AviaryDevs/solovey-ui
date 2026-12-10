@@ -8,7 +8,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"

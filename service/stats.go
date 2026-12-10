@@ -4,11 +4,12 @@ import (
 	"context"
 
 	"github.com/AviaryDevs/solovey-backend/accounting"
+	"github.com/AviaryDevs/solovey-backend/entityidentity"
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
-	coretracker "github.com/AviaryDevs/solovey-ui/core/tracker"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
+	coretracker "github.com/AviaryDevs/solovey-runtime/core/tracker"
 	"github.com/AviaryDevs/solovey-ui/logger"
 )
 
@@ -69,7 +70,7 @@ func (s *StatsService) SaveStats(enableTraffic bool) (err error) {
 func (s *StatsService) saveStatsSamples(enableTraffic bool, samples []coretracker.Stat) error {
 	observations := make([]accounting.Sample, len(samples))
 	for index, sample := range samples {
-		observations[index] = accounting.Sample{VPNUserID: sample.VPNUserID, DateTime: sample.DateTime, Resource: sample.Resource, Tag: sample.Tag, Direction: sample.Direction, Traffic: sample.Traffic}
+		observations[index] = accounting.Sample{VPNUserID: entityidentity.VPNUserID(sample.VPNUserID), DateTime: sample.DateTime, Resource: sample.Resource, Tag: sample.Tag, Direction: sample.Direction, Traffic: sample.Traffic}
 	}
 	return s.backend().PersistSamples(enableTraffic, observations)
 }

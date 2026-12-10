@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	capabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 )
 

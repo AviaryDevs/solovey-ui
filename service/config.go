@@ -10,9 +10,9 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
-	"github.com/AviaryDevs/solovey-ui/core/inboundidentity"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundidentity"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/sessionidentity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
@@ -102,7 +102,7 @@ func (s *ConfigService) buildCoreCandidate(ctx context.Context, admit outbounds.
 		if err != nil {
 			return err
 		}
-		bindings, err = sessionidentity.Capture(tx, config)
+		bindings, err = sessionidentity.CaptureCoreBindings(tx, config)
 		return err
 	})
 	return config, bindings, err

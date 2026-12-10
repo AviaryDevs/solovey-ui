@@ -6,10 +6,11 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds/composition"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
 
@@ -74,7 +75,7 @@ func RenderJSON(outbounds []map[string]interface{}, options JSONOptions) (string
 	if err != nil {
 		return "", err
 	}
-	if _, err := validation.ValidateRuleConditions(result); err != nil {
+	if _, err := corerules.ValidateRuleConditions(result); err != nil {
 		return "", err
 	}
 	if _, err := singboxconfig.ValidateHTTPConfig(result); err != nil {

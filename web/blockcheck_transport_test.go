@@ -20,12 +20,12 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-host/operationref"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/enabledstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/registry"
 	"github.com/AviaryDevs/solovey-ui/componenthost/supervisor"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/internal/components/manifest"
 	"github.com/AviaryDevs/solovey-ui/service"
 	_ "github.com/AviaryDevs/solovey-ui/testsupport/blockcheckfixture"

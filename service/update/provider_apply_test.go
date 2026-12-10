@@ -8,8 +8,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/actions"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/registry/facts"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
-	"github.com/AviaryDevs/solovey-ui/core/registry/facts"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/capabilityview"
 	"github.com/AviaryDevs/solovey-ui/internal/release"
 )

@@ -1,9 +1,10 @@
-package box
+package box_test
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
 	"net"
 	"net/netip"
 	"os"
@@ -12,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	mDNS "github.com/miekg/dns"
 	"github.com/sagernet/sing-box/adapter"
@@ -36,13 +37,13 @@ func TestDNSUpgradeFakeIPAndRcodeBehavior(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw = projection.Candidate
-	open := func() (*Box, context.Context) {
+	open := func() (*corebox.Box, context.Context) {
 		ctx := registry.Context(context.Background())
 		var options option.Options
 		if err := options.UnmarshalJSONContext(ctx, raw); err != nil {
 			t.Fatal(err)
 		}
-		instance, err := NewBox(Options{Context: ctx, Options: options})
+		instance, err := corebox.NewBox(corebox.Options{Context: ctx, Options: options})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -139,7 +140,7 @@ func TestDNSUpgradeDialPathBehavior(t *testing.T) {
 			if err := options.UnmarshalJSONContext(ctx, raw); err != nil {
 				t.Fatal(err)
 			}
-			instance, err := NewBox(Options{Context: ctx, Options: options})
+			instance, err := corebox.NewBox(corebox.Options{Context: ctx, Options: options})
 			if err != nil {
 				t.Fatal(err)
 			}

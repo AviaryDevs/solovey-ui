@@ -9,8 +9,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	opsdoctor "github.com/AviaryDevs/solovey-ui/internal/ops/doctor"
-	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
 
 func TestRuleValidationRejectsSaveBeforeCommitAndLiveEffects(t *testing.T) {
@@ -39,15 +39,15 @@ func TestRuleValidationRejectsSaveBeforeCommitAndLiveEffects(t *testing.T) {
 		json.RawMessage(`{"route":{"rules":[{"type":"logical","mode":"or","action":"reject","rules":[{"domain":"fixture.example","action":"reject"}]}]}}`),
 	} {
 		_, err := svc.Save("config", "set", payload, "", "admin", "fixture.example")
-		var typed *singboxvalidation.RuleConditionError
+		var typed *corerules.RuleConditionError
 		if !errors.As(err, &typed) {
 			t.Fatalf("save did not fail at the condition owner: %v", err)
 		}
 		if strings.Contains(err.Error(), "secret-fixture-marker") || strings.Contains(err.Error(), "password-fixture-marker") {
 			t.Fatal("save error leaked submitted values")
 		}
-		for _, finding := range singboxvalidation.AnalyzeRuleConditions(payload) {
-			if finding.Severity == singboxvalidation.RuleSeverityError {
+		for _, finding := range corerules.AnalyzeRuleConditions(payload) {
+			if finding.Severity == corerules.RuleSeverityError {
 				if !reflect.DeepEqual(typed.Finding, finding) {
 					t.Fatalf("save changed the owner finding: %#v != %#v", typed.Finding, finding)
 				}
@@ -78,7 +78,7 @@ func TestRuleValidationRejectsSaveBeforeCommitAndLiveEffects(t *testing.T) {
 func TestRuleValidationCoversEveryBaseConfigMutation(t *testing.T) {
 	store := NewSingBoxBaseConfigStore(initSettingTestDB(t))
 	payload := json.RawMessage(`{"route":{"rules":[{"type":"logical","mode":"and","rules":[]}]}}`)
-	var typed *singboxvalidation.RuleConditionError
+	var typed *corerules.RuleConditionError
 	if err := store.Set(string(payload)); !errors.As(err, &typed) {
 		t.Fatalf("Set bypassed validation: %v", err)
 	}
@@ -107,14 +107,14 @@ func TestDoctorProjectsHistoricalRuleFindingsWithoutChangingState(t *testing.T) 
 			t.Fatal(err)
 		}
 		report := (&DoctorService{}).Run("fixture.example")
-		compatibility, _ := singboxvalidation.PrepareRuleUpgrade([]byte(payload))
+		compatibility, _ := corerules.PrepareRuleUpgrade([]byte(payload))
 		for _, expected := range compatibility.Findings {
 			found := false
 			for _, item := range report.Items {
-				finding, ok := item.Details.(singboxvalidation.RuleFinding)
+				finding, ok := item.Details.(corerules.RuleFinding)
 				if ok && reflect.DeepEqual(finding, expected) {
 					severity := opsdoctor.SeverityWarn
-					if expected.Severity == singboxvalidation.RuleSeverityError {
+					if expected.Severity == corerules.RuleSeverityError {
 						severity = opsdoctor.SeverityError
 					}
 					if item.Severity != severity {

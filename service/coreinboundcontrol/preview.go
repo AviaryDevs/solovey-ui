@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	coreregistry "github.com/AviaryDevs/solovey-ui/core/registry"
+	coreregistry "github.com/AviaryDevs/solovey-runtime/core/registry"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"

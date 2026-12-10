@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
-	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 
@@ -78,7 +78,7 @@ func validateVersionedBackupConfig(probe *gorm.DB) error {
 		if err := probe.Model(&model.Setting{}).Select("value").Where("key = ?", "config").Scan(&config).Error; err != nil {
 			return err
 		}
-		if _, err := singboxvalidation.PrepareRuleUpgrade([]byte(config)); err != nil {
+		if _, err := corerules.PrepareRuleUpgrade([]byte(config)); err != nil {
 			return err
 		}
 	}

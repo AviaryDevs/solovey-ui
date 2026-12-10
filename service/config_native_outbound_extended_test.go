@@ -21,8 +21,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	clientdevices "github.com/AviaryDevs/solovey-ui/internal/entities/clients/devices"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	formats "github.com/AviaryDevs/solovey-ui/internal/subscriptions/formats"
 	"testing"
 )
