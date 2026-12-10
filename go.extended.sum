@@ -85,8 +85,8 @@ github.com/AviaryDevs/solovey-platform v0.3.0 h1:bKH8M6rGI1fYGEFM4mF0facnx6ySYdc
 github.com/AviaryDevs/solovey-platform v0.3.0/go.mod h1:aeNnqOzdqmy5+JhZ7UxM54m9QYQi2S7uk4WHgHAs8HA=
 github.com/AviaryDevs/solovey-runtime v0.1.0 h1:Ux2TDoszkpH1WQE4Zxt04yNJSJwgVPNrjR7YJ3/LQik=
 github.com/AviaryDevs/solovey-runtime v0.1.0/go.mod h1:nD4v/IIXpc2hWbhY+FRulZhD7sMCjnbaR0VglvyaA1A=
-github.com/AviaryDevs/solovey-runtime v0.2.0 h1:C6RSezdJ4foe3hjxDAycT0fNeZV+cZeaCOjzHt++zsQ=
-github.com/AviaryDevs/solovey-runtime v0.2.0/go.mod h1:s5PjoePXkZj2bkrnt0egGl4b233g+8t8bYTVKQlsnQc=
+github.com/AviaryDevs/solovey-runtime v0.2.1 h1:BJw6TtZWJ1exkn4tYM1eLuR8yWxnGZhOQB5cF+1/N1Y=
+github.com/AviaryDevs/solovey-runtime v0.2.1/go.mod h1:Tk9rWv6/D9eMpVBohwaJ0v5YPqPUGINELEE0Nlp2b6M=
 github.com/Azure/azure-sdk-for-go v68.0.0+incompatible h1:fcYLmCpyNYRnvJbPerq7U0hS+6+I79yEDJBqVNcqUzU=
 github.com/Azure/azure-sdk-for-go v68.0.0+incompatible/go.mod h1:9XXNKU+eRnpl9moKnB4QOLf1HestfXbmab5FXxiDBjc=
 github.com/Azure/azure-sdk-for-go/sdk/azcore v1.21.1 h1:jHb/wfvRikGdxMXYV3QG/SzUOPYN9KEUUuC0Yd0/vC0=
