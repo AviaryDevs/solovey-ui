@@ -121,7 +121,7 @@ func nativeTCPWitnessWithHandler(t *testing.T, handle func(net.Conn)) net.Listen
 
 func newNativeMieruFixture(t *testing.T, transport string) *quicFixture {
 	t.Helper()
-	f := &quicFixture{kind: "mieru", core: NewCore(), port: quicPort(t)}
+	f := &quicFixture{kind: "mieru", core: NewCore(), port: loopbackTCPUDPPort(t)}
 	f.inbound = map[string]any{"type": "mieru", "tag": "quic-fixture", "listen": "127.0.0.1", "listen_port": f.port,
 		"transport": transport, "user_hint_is_mandatory": true, "mtu": 1400}
 	f.users(7, 9)
@@ -207,7 +207,7 @@ func nativeUDPWitness(t *testing.T, peer adapter.Outbound, contexts ...context.C
 
 func TestNativeMieruReplacementRejectsTCPPortCollision(t *testing.T) {
 	f := newNativeMieruFixture(t, "TCP")
-	occupied, udpCandidate, candidatePort, err := reserveQUICFixturePort(probeQUICFixturePort)
+	occupied, udpCandidate, candidatePort, err := reserveLoopbackTCPUDPPort(probeFixturePort)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestNativeMieruReplacementRejectsTCPPortCollision(t *testing.T) {
 		if network == "tcp" && target == address {
 			rejectedTCP = true
 		}
-		return probeQUICFixturePort(network, target)
+		return probeFixturePort(network, target)
 	}
 	if err := f.replaceWithPortProbe(probe, 9); err != nil {
 		t.Fatal("qualified Mieru replacement failed", err)
