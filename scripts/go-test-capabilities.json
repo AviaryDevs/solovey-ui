@@ -13,11 +13,8 @@
     "internal/deployment": "native root-owned installation fixtures",
     "internal/evidencebundle": "root-owned evidence recording and verification",
     "internal/ops/deploymentbroker": "durable checkpoint ownership",
-    "internal/ops/executableobject": "root-owned executable objects",
     "internal/ops/privilegedbroker": "root-owned executable and real peer credentials",
-    "internal/ops/procdexec": "root executable ownership",
     "internal/ops/sshbroker": "root-owned tickets and executable authority",
-    "internal/ops/systemdexec": "root executable ownership",
     "internal/ops/updatebroker": "root-owned publication files",
     "service/deployment": "real root-owned OpenWrt package provider"
   }

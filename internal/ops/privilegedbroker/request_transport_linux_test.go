@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 	"golang.org/x/sys/unix"
 )
 

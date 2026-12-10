@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"golang.org/x/sys/unix"
 )
 

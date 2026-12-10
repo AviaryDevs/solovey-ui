@@ -1,7 +1,7 @@
 // Package openwrtmount models the pinned fstools pivot without a real mount.
 package openwrtmount
 
-import "github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+import "github.com/AviaryDevs/solovey-platform/mountevidence"
 
 const FSTools = "36 25 0:32 / / rw,relatime - overlay overlayfs:/overlay rw,lowerdir=/rom,upperdir=/overlay/upper,workdir=/overlay/work\n" +
 	"40 36 7:0 / /overlay rw,relatime - f2fs /dev/loop0 rw\n" +

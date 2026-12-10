@@ -15,8 +15,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/storageauthority"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/testsupport/openwrtmount"
 	_ "github.com/mattn/go-sqlite3"
 )

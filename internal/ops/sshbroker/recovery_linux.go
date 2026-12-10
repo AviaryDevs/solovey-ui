@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 	domain "github.com/AviaryDevs/solovey-ui/internal/sshmanagement"
 )
 

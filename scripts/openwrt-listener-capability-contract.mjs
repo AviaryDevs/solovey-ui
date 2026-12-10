@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +12,7 @@ import { enumerateSourcePaths } from './openwrt-package-source-fingerprint.mjs'
 
 const schema = 'solovey-ui/openwrt-listener-capability-contract/v1'
 const pinnedOpenWrtRevision = 'f0a60eee2fe051741c643ea6118718aae1ef17fb'
+const platformModule = 'github.com/AviaryDevs/solovey-platform'
 
 try {
   const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -49,9 +51,9 @@ try {
   assert.match(dropbearInit, /procd_append_param command -p "\$\{Port\}"/)
   assert.match(dropbearInit, /config_foreach validate_section_dropbear dropbear dropbear_instance/)
 
-  const listenerPath = path.join(sourceRoot, 'internal', 'ops', 'listenerevidence', 'listeners_linux.go')
-  const listenerSource = readFile(listenerPath)
-  const descriptorSource = readRelative(sourceRoot, 'internal/ops/processevidence/descriptors_linux.go')
+  const platform = resolvePlatformSource(sourceRoot)
+  const listenerSource = readRelative(platform.Dir, 'listenerevidence/listeners_linux.go')
+  const descriptorSource = readRelative(platform.Dir, 'processevidence/descriptors_linux.go')
   assert.match(listenerSource, /pidfdOpen:\s+unix\.PidfdOpen/, 'production listener proof lacks its process liveness fence binding')
   assert.match(listenerSource, /pidfdGetfd:\s+unix\.PidfdGetfd/, 'production optional descriptor proof binding disappeared')
   assert.match(listenerSource, /environment\.pidfdOpen\(pid, 0\)/, 'listener proof does not consume the production liveness fence')
@@ -69,11 +71,17 @@ try {
   assert.match(descriptorSource, /len\(names\) > maxProcessDescriptors[\s\S]*ErrDescriptorInventoryBound/,
     'descriptor overflow no longer fails closed through its typed reason')
 
-  const getfdOwners = productionGoFiles(sourceRoot)
-    .filter(file => readFile(file).includes('PidfdGetfd'))
-    .map(file => slash(path.relative(sourceRoot, file)))
-  assert.deepEqual(getfdOwners, ['internal/ops/listenerevidence/listeners_linux.go'],
-    'pidfd_getfd escaped the shared low-level capability owner')
+  const getfdOwners = [
+    ...capabilityOwners(sourceRoot, enumerateSourcePaths(sourceRoot)),
+    ...capabilityOwners(platform.Dir, moduleSourcePaths(platform.Dir)).map(file => `${platformModule}/${file}`),
+  ]
+  // The two installed Zapret paths require exact socket identity. They do
+  // not participate in the optional listener enrichment checked here.
+  assert.deepEqual(getfdOwners, [
+    'internal/ops/privilegedbroker/zapret_systemd_drain_linux.go',
+    'network/nftables/zapret_queue_linux.go',
+    `${platformModule}/listenerevidence/listeners_linux.go`,
+  ], 'unexpected pidfd_getfd use outside the checked listener and installed Zapret paths')
 
   const recipe = readRelative(sourceRoot, 'deploy/openwrt/package/solovey-ui/Makefile')
   const dependencyLine = recipe.match(/^\s*DEPENDS:=(.+)$/m)?.[1]?.trim()
@@ -107,6 +115,7 @@ try {
     },
     packaging: { dependencies: dependencyLine },
     productionGetfdOwners: getfdOwners,
+    platformSource: { module: platformModule, version: platform.Version, sum: platform.Sum },
     physicalClaim: 'NOT_PHYSICAL_TARGET_VERIFIED',
   }
   const proof = { ...material, contractIdentity: sha256(canonical(material)) }
@@ -147,13 +156,48 @@ function gitTreeMatchesHead(root) {
   }
 }
 
-function productionGoFiles(root) {
-  // Use the package owner's existing source boundary. Downloaded sources and
-  // hidden build caches are not production inputs to the shipped artifact.
-  return enumerateSourcePaths(root)
-    .filter(file => file.endsWith('.go'))
-    .map(file => path.join(root, ...file.split('/')))
-    .sort(bytewise)
+function resolvePlatformSource(root) {
+  const go = process.env.SOLOVEY_GO_PROGRAM ?? 'go'
+  const options = { cwd: root, encoding: 'utf8', env: { ...process.env, GOWORK: 'off', GOFLAGS: '-mod=readonly' } }
+  const selected = JSON.parse(execFileSync(go, ['list', '-m', '-json', platformModule], options))
+  assert.equal(selected.Path, platformModule)
+  assert.ok(selected.Version && selected.Sum && selected.GoModSum && !selected.Replace,
+    'the Platform source must come from a versioned, checksummed module without replacements')
+  const downloaded = JSON.parse(execFileSync(go, ['mod', 'download', '-json', platformModule], options))
+  assert.equal(downloaded.Path, platformModule)
+  assert.equal(downloaded.Version, selected.Version)
+  assert.equal(downloaded.Sum, selected.Sum)
+  assert.equal(downloaded.GoModSum, selected.GoModSum)
+  assert.ok(downloaded.Dir, 'resolved Platform source is not available')
+  // Check the downloaded module's extracted files against the verified ZIP.
+  // The entire Panel module graph is not an input to this source contract.
+  const verifyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'solovey-platform-source-'))
+  try {
+    fs.writeFileSync(path.join(verifyRoot, 'go.mod'),
+      `module platform-source-check\n\ngo ${selected.GoVersion}\n\nrequire ${platformModule} ${selected.Version}\n`)
+    fs.writeFileSync(path.join(verifyRoot, 'go.sum'),
+      `${platformModule} ${selected.Version} ${selected.Sum}\n${platformModule} ${selected.Version}/go.mod ${selected.GoModSum}\n`)
+    execFileSync(go, ['mod', 'verify'], { ...options, cwd: verifyRoot })
+  } finally {
+    for (const file of ['go.mod', 'go.sum']) {
+      fs.rmSync(path.join(verifyRoot, file), { force: true })
+    }
+    fs.rmdirSync(verifyRoot)
+  }
+  return downloaded
+}
+
+function capabilityOwners(root, files) {
+  return files.filter(file => file.endsWith('.go') && !file.endsWith('_test.go') &&
+    readRelative(root, file).includes('PidfdGetfd')).sort(bytewise)
+}
+
+function moduleSourcePaths(root, prefix = '') {
+  return fs.readdirSync(path.join(root, prefix), { withFileTypes: true }).flatMap(entry => {
+    if (entry.name.startsWith('.') || entry.name.startsWith('_') || entry.name === 'testdata') return []
+    const name = `${prefix}${entry.name}`
+    return entry.isDirectory() ? moduleSourcePaths(root, `${name}/`) : entry.isFile() ? [name] : []
+  })
 }
 
 function versionAtLeast(actual, minimum) {
@@ -175,10 +219,6 @@ function canonical(value) {
 
 function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex')
-}
-
-function slash(value) {
-  return value.split(path.sep).join('/')
 }
 
 function bytewise(left, right) {

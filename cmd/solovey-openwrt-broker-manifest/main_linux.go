@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"syscall"
 
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	openwrt "github.com/AviaryDevs/solovey-ui/deploy/openwrt"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 )
 

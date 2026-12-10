@@ -6,7 +6,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 )
 
 const SystemdSSHProofMode = os.ModeSetgid | 0o755

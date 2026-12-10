@@ -14,9 +14,9 @@ import (
 func TestPrivilegedExecutionPackagesConsumeTrustedObjectMechanisms(t *testing.T) {
 	root := moduleRoot(t)
 	mechanisms := map[string]bool{
-		modulePath + "/internal/ops/executableobject": true,
-		modulePath + "/internal/ops/procdexec":        true,
-		modulePath + "/internal/ops/systemdexec":      true,
+		"github.com/AviaryDevs/solovey-platform/executableobject": true,
+		"github.com/AviaryDevs/solovey-platform/procdexec":        true,
+		"github.com/AviaryDevs/solovey-platform/systemdexec":      true,
 	}
 	type packageFacts struct {
 		execFiles []string

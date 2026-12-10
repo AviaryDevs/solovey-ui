@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/AviaryDevs/solovey-platform/capability"
 )
 
 const (
@@ -114,12 +116,12 @@ func Lookup(id ProfileID) (Profile, bool) {
 	return Profile{}, false
 }
 
-type Availability string
+type Availability = capability.Availability
 
 const (
-	Available   Availability = "AVAILABLE"
-	Unavailable Availability = "UNAVAILABLE"
-	Unknown     Availability = "UNKNOWN"
+	Available   = capability.Available
+	Unavailable = capability.Unavailable
+	Unknown     = capability.Unknown
 )
 
 type Capabilities struct {

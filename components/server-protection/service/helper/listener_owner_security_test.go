@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -31,7 +34,7 @@ func TestFirewallBaselineSecurityCases33Through40(t *testing.T) {
 		assertUnknownOwnerFieldRejected(t, validListenerOwnerRequest(), "path", "../../etc/shadow")
 	})
 	t.Run("37_process_scan_is_bounded", func(t *testing.T) {
-		data, err := os.ReadFile("../../../../internal/ops/processevidence/descriptors_linux.go")
+		data, err := os.ReadFile(filepath.Join(selectedPlatformSource(t), "processevidence", "descriptors_linux.go"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -61,6 +64,44 @@ func TestFirewallBaselineSecurityCases33Through40(t *testing.T) {
 			t.Fatalf("read-only owner observation crossed into nft: response=%#v checks=%d applies=%d", response, nft.checks, nft.applies)
 		}
 	})
+}
+
+func selectedPlatformSource(t *testing.T) string {
+	t.Helper()
+	const module = "github.com/AviaryDevs/solovey-platform"
+	run := func(args ...string) []byte {
+		t.Helper()
+		cmd := exec.Command("go", args...)
+		cmd.Dir = filepath.Join("..", "..", "..", "..")
+		cmd.Env = append(os.Environ(), "GOWORK=off")
+		data, err := cmd.Output()
+		if err != nil {
+			var exitErr *exec.ExitError
+			if errors.As(err, &exitErr) {
+				t.Fatalf("resolve Platform source with go %v: %v: %s", args, err, exitErr.Stderr)
+			}
+			t.Fatalf("resolve Platform source with go %v: %v", args, err)
+		}
+		return data
+	}
+	type resolution struct {
+		Path, Version, Dir, Sum, GoModSum string
+		Replace                           *json.RawMessage
+	}
+	var selected, downloaded resolution
+	if err := json.Unmarshal(run("list", "-mod=readonly", "-m", "-json", module), &selected); err != nil {
+		t.Fatal(err)
+	}
+	if selected.Path != module || selected.Version == "" || selected.Sum == "" || selected.GoModSum == "" || selected.Replace != nil {
+		t.Fatalf("Platform selection is not a versioned, checksummed module: %+v", selected)
+	}
+	if err := json.Unmarshal(run("mod", "download", "-json", module+"@"+selected.Version), &downloaded); err != nil {
+		t.Fatal(err)
+	}
+	if downloaded.Path != selected.Path || downloaded.Version != selected.Version || downloaded.Sum != selected.Sum || downloaded.GoModSum != selected.GoModSum || downloaded.Dir == "" {
+		t.Fatalf("downloaded Platform source does not match selection: %+v", downloaded)
+	}
+	return downloaded.Dir
 }
 
 func TestListenerOwnerObservationHasExplicitBoundedHashWindow(t *testing.T) {

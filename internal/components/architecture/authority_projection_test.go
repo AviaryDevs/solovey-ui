@@ -12,7 +12,7 @@ import (
 
 func TestProcessIdentityConsumersDependOnTheSingleNeutralEvidenceProvider(t *testing.T) {
 	root := moduleRoot(t)
-	providerImport := modulePath + "/internal/ops/processevidence"
+	providerImport := "github.com/AviaryDevs/solovey-platform/processevidence"
 	consumers := []string{
 		"components/server-protection/service/hostsurface/platform_linux.go",
 		"components/server-protection/service/helper/listener_owner_systemd_linux.go",

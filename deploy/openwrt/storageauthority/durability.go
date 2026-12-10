@@ -9,8 +9,8 @@ import (
 	"path"
 	"strings"
 
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/persistencepolicy"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
 )
 
 const (

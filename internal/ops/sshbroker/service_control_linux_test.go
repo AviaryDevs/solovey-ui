@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 )
 
 func TestProcdUbusCandidateSetIncludesOfficialOpenWrt25Path(t *testing.T) {

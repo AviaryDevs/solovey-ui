@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 )
 
 func bindInstalledRuntimeMount(authority RuntimeRootAuthority) (RuntimeRootAuthority, error) {

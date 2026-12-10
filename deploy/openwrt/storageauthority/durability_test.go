@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/deploy/openwrt/persistencepolicy"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/testsupport/openwrtmount"
 )
 
@@ -219,7 +219,7 @@ func TestDurabilityProductionNoBackingProbeCallers(t *testing.T) {
 			}
 			return nil
 		}
-		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") || strings.Contains(filepath.ToSlash(name), "internal/ops/mountevidence/") {
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			return nil
 		}
 		data, err := os.ReadFile(name)

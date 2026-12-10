@@ -1,16 +1,16 @@
 package deployment
 
-import "time"
+import (
+	"time"
+
+	"github.com/AviaryDevs/solovey-platform/capability"
+)
 
 const PlatformFactsSchemaV1 = "solovey-ui/platform-facts/v1"
 
 // PlatformFact describes availability at the selected provider boundary. It is
 // never an authorization grant, a readiness result, or a substitute for doctor.
-type PlatformFact struct {
-	Availability Availability `json:"availability"`
-	Backend      string       `json:"backend"`
-	Reason       string       `json:"reason"`
-}
+type PlatformFact = capability.Fact
 
 // PlatformSandboxFacts contains observed unit configuration, not proof of an
 // arbitrary process's effective privileges or permission to change them.
@@ -49,7 +49,7 @@ func UnknownPlatformFacts(reason string, now time.Time) PlatformFacts {
 	if !safeCode(reason, 96) {
 		reason = "platform_evidence_unavailable"
 	}
-	unknown := PlatformFact{Unknown, "unknown", reason}
+	unknown := PlatformFact{Availability: Unknown, Backend: "unknown", Reason: reason}
 	result := PlatformFacts{Schema: PlatformFactsSchemaV1, HostScope: "LOCAL", Source: "unavailable",
 		GeneratedAt: now.Unix(), ServiceSupervision: unknown, PrivilegeExecution: unknown,
 		PersistentStorage: unknown, PackageOperations: unknown, UpdateLifecycle: unknown, NetworkObservation: unknown,
@@ -79,18 +79,18 @@ func ProjectPlatformFacts(posture Posture, providerID string, now time.Time) Pla
 	result := UnknownPlatformFacts("platform_fact_not_observed", now)
 	result.Source, result.EvidenceRevision = providerID, posture.Revision
 	result.ObservedAt, result.ExpiresAt = posture.ObservedAt, posture.ExpiresAt
-	result.ServiceSupervision = PlatformFact{Unknown, backend, "supervision_not_observed"}
+	result.ServiceSupervision = PlatformFact{Availability: Unknown, Backend: backend, Reason: "supervision_not_observed"}
 	if posture.Runtime != RuntimeDocker && posture.InstalledProfile != "" {
-		result.ServiceSupervision = PlatformFact{Available, backend, "installed_supervision_contract_observed"}
+		result.ServiceSupervision = PlatformFact{Availability: Available, Backend: backend, Reason: "installed_supervision_contract_observed"}
 	}
 	if posture.Runtime == RuntimeSystemdNative && posture.Systemd.LoadState != "loaded" {
-		result.ServiceSupervision = PlatformFact{Unavailable, backend, "service_unit_not_loaded"}
+		result.ServiceSupervision = PlatformFact{Availability: Unavailable, Backend: backend, Reason: "service_unit_not_loaded"}
 	}
-	result.PrivilegeExecution = PlatformFact{Unavailable, "closed-broker", "privileged_broker_unavailable"}
+	result.PrivilegeExecution = PlatformFact{Availability: Unavailable, Backend: "closed-broker", Reason: "privileged_broker_unavailable"}
 	if posture.Runtime != RuntimeDocker && posture.BrokerAvailable {
-		result.PrivilegeExecution = PlatformFact{Unknown, "closed-broker", "broker_evidence_invalid"}
+		result.PrivilegeExecution = PlatformFact{Availability: Unknown, Backend: "closed-broker", Reason: "broker_evidence_invalid"}
 		if digest(posture.BrokerRevision) {
-			result.PrivilegeExecution = PlatformFact{Available, "closed-broker", "closed_broker_observed_not_operation_authority"}
+			result.PrivilegeExecution = PlatformFact{Availability: Available, Backend: "closed-broker", Reason: "closed_broker_observed_not_operation_authority"}
 		}
 	}
 	result.PersistentStorage.Reason = "persistent_mounts_not_observed"
@@ -100,7 +100,7 @@ func ProjectPlatformFacts(posture Posture, providerID string, now time.Time) Pla
 		unit := posture.Systemd
 		nnp := unit.NoNewPrivileges
 		result.Sandbox = PlatformSandboxFacts{
-			PlatformFact:    PlatformFact{Available, "systemd", "unit_configuration_observed_not_effective_process_authority"},
+			PlatformFact:    PlatformFact{Availability: Available, Backend: "systemd", Reason: "unit_configuration_observed_not_effective_process_authority"},
 			NoNewPrivileges: &nnp, BoundingCapabilities: append([]string(nil), unit.BoundingCapabilities...),
 			AmbientCapabilities: append([]string(nil), unit.AmbientCapabilities...), EvidenceRevision: unit.Revision}
 	}

@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/internal/ops/procdexec"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
+	"github.com/AviaryDevs/solovey-platform/procdexec"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 )
 
 func TestProcdRuntimeAttestationUsesRealSO_PEERCREDAndProcIdentity(t *testing.T) {

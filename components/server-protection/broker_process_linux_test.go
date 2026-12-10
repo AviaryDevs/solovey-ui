@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	protectionruntime "github.com/AviaryDevs/solovey-ui/components/server-protection/runtimecontract"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 )
 

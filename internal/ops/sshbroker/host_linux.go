@@ -23,12 +23,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/executableobject"
+	"github.com/AviaryDevs/solovey-platform/listenerevidence"
+	"github.com/AviaryDevs/solovey-platform/processevidence"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/executableobject"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/listenerevidence"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/AviaryDevs/solovey-ui/internal/ops/processevidence"
 	domain "github.com/AviaryDevs/solovey-ui/internal/sshmanagement"
 )
 
