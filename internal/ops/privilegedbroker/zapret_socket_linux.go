@@ -11,8 +11,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-host/network/intent"
 	"github.com/AviaryDevs/solovey-platform/processevidence"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"golang.org/x/sys/unix"
 	"golang.org/x/time/rate"
 )

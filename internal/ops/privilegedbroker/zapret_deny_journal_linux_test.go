@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	knft "github.com/google/nftables"
 	"golang.org/x/sys/unix"
 )

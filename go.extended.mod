@@ -273,7 +273,8 @@ require (
 	github.com/AviaryDevs/solovey-component-zapret v0.1.41
 	github.com/AviaryDevs/solovey-contracts v1.0.2
 	github.com/AviaryDevs/solovey-host v0.12.11
-	github.com/AviaryDevs/solovey-platform v0.1.0
+	github.com/AviaryDevs/solovey-platform v0.2.0
+	github.com/AviaryDevs/solovey-runtime v0.1.0
 )
 
 replace github.com/sagernet/wireguard-go => github.com/shtorm-7/wireguard-go v0.0.8-extended-1.6.2

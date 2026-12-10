@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
@@ -21,7 +22,6 @@ import (
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/logger"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"
 )

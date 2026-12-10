@@ -12,9 +12,10 @@ import (
 	"os"
 
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"golang.org/x/sys/unix"
 )
 
@@ -127,14 +128,14 @@ func (z *installedZapret) checkBatchBudget(ctx context.Context, input zapretacti
 	if err := checkZapretMemoryBudget(ctx, z.layout, command, activePID); err != nil {
 		return err
 	}
-	var tun *planner.ZapretTUNForward
+	var tun *routeevidence.ZapretTUNForward
 	if tunScope != nil {
 		if egress.RoutingMarkBits&planner.ZapretTUNForwardBit != 0 {
 			return errors.New("a foreign routing rule claims the Zapret TUN forward bit")
 		}
 		// verifyTUN already checked the scope. Both interface indices have a
 		// fixed on-wire width; preview does not create a TUN device.
-		tun = &planner.ZapretTUNForward{Scope: *tunScope, IngressIfIndex: 1, DeviceIfIndex: 2}
+		tun = &routeevidence.ZapretTUNForward{Scope: *tunScope, IngressIfIndex: 1, DeviceIfIndex: 2}
 	}
 	if err := nftables.CheckZapretOwnedBatchBudget(ctx, plans, tun); err != nil {
 		return err

@@ -6,7 +6,7 @@
       "asset": "service/enforcement/intent_test.go.txt",
       "package": "service/enforcement",
       "file": "intent_test.go",
-      "sha256": "78d276c2cbb77e6d03865a0f8f9e345d90c47cc15412c507435997f14dd3c1f9"
+      "sha256": "843c87db9796cd6b08ccfda3c8107b94e432f314a63646c730b364bebd43aadb"
     },
     {
       "asset": "service/firewall/baseline_source_fixture_test.go.txt",
@@ -48,7 +48,7 @@
       "asset": "service/firewall/network_plan_test.go.txt",
       "package": "service/firewall",
       "file": "network_plan_test.go",
-      "sha256": "30ed86611eff621cf46f74c8fe1f7e04be5c506436747b3520ab80fe5c39a166"
+      "sha256": "2b37425caf8586118f8a5c8a45bd294c0c8531f0fd0321cd08661e5cd39a63fc"
     },
     {
       "asset": "service/firewall/network_resource_test.go.txt",

@@ -1,9 +1,11 @@
 package architecture
 
 import (
+	"encoding/json"
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -67,19 +69,42 @@ func TestComponentsDoNotAllocateOrRenderHostNetworkResources(t *testing.T) {
 
 func TestNetworkPlannerHasNoComponentOrPolicyDependency(t *testing.T) {
 	root := moduleRoot(t)
-	assertNoImports(t, root, []string{"network/planner", "network/nftables"}, []string{
+	forbidden := []string{
 		modulePath + "/components", modulePath + "/service", modulePath + "/database", protectionSourceModule,
-	}, "network mechanism ownership")
-	for _, relative := range []string{"network/planner"} {
-		walkGoFiles(t, filepath.Join(root, filepath.FromSlash(relative)), func(path string) {
-			if strings.HasSuffix(path, "_test.go") {
-				return
-			}
-			for _, imported := range fileImports(t, path) {
-				if imported == "os/exec" || imported == "os" {
-					t.Errorf("pure Planner acquired platform mutation authority in %s", path)
-				}
-			}
-		})
 	}
+	assertNoImports(t, root, []string{"network/nftables"}, forbidden, "network mechanism ownership")
+	if _, err := os.Stat(filepath.Join(root, "network", "planner")); !os.IsNotExist(err) {
+		t.Fatalf("Product still has an editable Planner: %v", err)
+	}
+	const runtimeModule = "github.com/AviaryDevs/solovey-runtime"
+	cmd := exec.Command("go", "list", "-json", "-find", runtimeModule+"/network/planner")
+	cmd.Dir = root
+	data, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pkg struct {
+		Module *struct {
+			Path, Dir, Version string
+			Replace            *struct{ Path string }
+		}
+	}
+	if err := json.Unmarshal(data, &pkg); err != nil {
+		t.Fatal(err)
+	}
+	selected := pkg.Module
+	if selected == nil || selected.Path != runtimeModule || selected.Version == "" || selected.Replace != nil || !filepath.IsAbs(selected.Dir) {
+		t.Fatalf("expected the pinned Runtime module: %+v", selected)
+	}
+	assertNoImports(t, selected.Dir, []string{"network/planner"}, []string{modulePath, backendModulePath, protectionSourceModule}, "Planner ownership")
+	walkGoFiles(t, filepath.Join(selected.Dir, "network", "planner"), func(path string) {
+		if strings.HasSuffix(path, "_test.go") {
+			return
+		}
+		for _, imported := range fileImports(t, path) {
+			if imported == "os/exec" || imported == "os" {
+				t.Errorf("pure Planner acquired platform mutation authority in %s", path)
+			}
+		}
+	})
 }

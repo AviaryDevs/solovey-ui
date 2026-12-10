@@ -11,7 +11,7 @@ import (
 	hostresources "github.com/AviaryDevs/solovey-host/componenthost/resources"
 	"github.com/AviaryDevs/solovey-host/hostref"
 	networkintent "github.com/AviaryDevs/solovey-host/network/intent"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	platform "github.com/AviaryDevs/solovey-ui/testsupport/platformfacts"
 )
 

@@ -10,7 +10,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
-	"github.com/AviaryDevs/solovey-ui/network/planner"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 )
 
 // ZapretProbeInput derives the qualification plan's input identity from the

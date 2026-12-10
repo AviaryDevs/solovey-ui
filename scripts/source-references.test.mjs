@@ -36,11 +36,17 @@ function fixture(t) {
 }
 
 test('local pin rejects drift, unsafe endpoints and confusion between copies and upstreams', () => {
-  const { core, product } = readSourceProjection()
+  const { core, modules, product } = readSourceProjection()
   assert.equal(core['official-core'].module, 'github.com/sagernet/sing-box')
   assert.equal(core['extended-core'].module, core['official-core'].module)
   assert.notEqual(core['extended-core'].fetchModule, core['official-core'].fetchModule)
   assert.equal(product.image, `ghcr.io/${product.repository.toLowerCase()}`)
+  for (const id of ['platform', 'runtime']) {
+    assert.equal(modules[id], pin.references[`${id}.module`])
+    const incomplete = { ...pin.references }
+    delete incomplete[`${id}.module`]
+    assert.throws(() => validateSourceProjection(seal(incomplete)), /unexpected source projection fields/)
+  }
 
   const references = { ...pin.references, 'product.web': 'https://github.com/Unexpected/solovey-ui' }
   assert.throws(() => validateSourceProjection({ ...pin, references }), /digest drift/)
@@ -49,6 +55,7 @@ test('local pin rejects drift, unsafe endpoints and confusion between copies and
     [{ 'product.web': 'https://github.com/Owner/solovey-ui\nextra=value' }, /canonical GitHub/],
     [{ 'product.image': 'ghcr.io/unrelated/solovey-ui' }, /does not match/],
     [{ 'backend.module': pin.references['host.module'] }, /repeated native source repository/],
+    [{ 'runtime.module': pin.references['platform.module'] }, /repeated native source repository/],
     [{ 'official-core.fetchModule': core['official-core'].module }, /fetch path differs/],
     [{ 'official-core.module': core['official-core'].fetchModule }, /not upstream authorities/],
     [{ 'official-core.web': core['extended-core'].web, 'official-core.fetchModule': core['extended-core'].fetchModule }, /repeated Core copy/],
