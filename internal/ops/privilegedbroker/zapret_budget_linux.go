@@ -11,6 +11,7 @@ import (
 	"math"
 	"os"
 
+	"github.com/AviaryDevs/solovey-host/network/intent"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
 	"github.com/AviaryDevs/solovey-ui/network/planner"
@@ -29,8 +30,8 @@ const (
 	zapretBindingFDs = 2 + zapretSocketWorkers*(1+1+2)
 	// Two table owners, FD-store transfer, retained peer and child pidfds,
 	// trace pipe, lifetime socketpair (including its transient duplicate),
-	// the procd firewall4 lifecycle lock, and transient netlink/journal/proc operations.
-	zapretBatchFDs = 2 + 2 + 2 + 2 + 3 + 1 + 4
+	// and transient netlink/journal/proc operations.
+	zapretBatchFDs = 2 + 2 + 2 + 2 + 3 + 4
 	// A prepared device, handoff listener and stream, and peer/recheck pidfds.
 	zapretTUNFDs = 1 + 1 + 1 + 2
 )
@@ -92,12 +93,11 @@ func (z *installedZapret) checkBatchBudget(ctx context.Context, input zapretacti
 	if err != nil {
 		return err
 	}
-	policy, err := z.layout.packetPolicy(ctx, input, tunScope, replies)
+	policy, err := z.layout.packetPolicy(input, tunScope, replies)
 	if err != nil {
 		return err
 	}
-	egress, occupied, err := observeInstalledZapretNetwork(ctx, profile.Interface, profile.IPv6, tunScope, replies, hasDeny, policy.fw4, verifyActive)
-	policy.close()
+	egress, occupied, err := observeInstalledZapretNetwork(ctx, profile.Interface, profile.IPv6, tunScope, replies, hasDeny, policy == intent.ZapretManagedLocalDirect, verifyActive)
 	if err != nil {
 		return err
 	}

@@ -337,7 +337,7 @@ func TestPinnedOpenWrtProviderResolutionAcceptsAnExistingJSONVariant(t *testing.
 	}
 }
 
-func TestPinnedFirewall4CoexistenceAndExternalLossSemantics(t *testing.T) {
+func TestPinnedStockFirewall4ReplacementAndExternalLossSemantics(t *testing.T) {
 	workspaceRoot := filepath.Clean(filepath.Join("..", "..", "..", ".."))
 	openwrtRoot := filepath.Join(workspaceRoot, "upstreams", "openwrt-openwrt-25.12.5")
 	firewall4Root := filepath.Join(workspaceRoot, "upstreams", "openwrt-firewall4-25.12.5-pinned")

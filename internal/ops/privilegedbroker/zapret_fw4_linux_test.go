@@ -16,21 +16,20 @@ func TestInstalledZapretFW4Presence(t *testing.T) {
 	for _, tc := range []struct {
 		name           string
 		binary, config error
-		tun            bool
-		wantLock       bool
+		wantStock      bool
 		wantReason     string
 	}{
 		{name: "no firewall4 or opt-in", binary: os.ErrNotExist, config: os.ErrNotExist},
-		{name: "stock firewall4", config: os.ErrNotExist, wantReason: "no qualified firewall4 lifecycle"},
-		{name: "stale opt-in", binary: os.ErrNotExist, wantReason: "no qualified firewall4 lifecycle"},
-		{name: "unreadable firewall4", binary: os.ErrPermission, config: os.ErrNotExist, wantReason: "no qualified firewall4 lifecycle"},
-		{name: "historical opt-in still requires attestation", wantLock: true},
-		{name: "firewall4 with TUN", tun: true, wantReason: "not TUN or forwarding"},
+		{name: "stock firewall4 candidate", config: os.ErrNotExist, wantStock: true},
+		{name: "stale opt-in", binary: os.ErrNotExist, wantReason: "coexistence is retired"},
+		{name: "legacy opt-in with firewall4", wantReason: "coexistence is retired"},
+		{name: "unreadable retired config", config: os.ErrPermission, wantReason: "unable to determine"},
+		{name: "unreadable firewall4", binary: os.ErrPermission, config: os.ErrNotExist, wantReason: "unable to determine"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			lock, err := checkZapretFW4Presence(tc.binary, tc.config, tc.tun)
-			if lock != tc.wantLock {
-				t.Errorf("require lock = %t, want %t", lock, tc.wantLock)
+			stock, err := procdZapretFW4(tc.binary, tc.config)
+			if stock != tc.wantStock {
+				t.Errorf("stock candidate = %t, want %t", stock, tc.wantStock)
 			}
 			if tc.wantReason == "" {
 				if err != nil {
@@ -45,7 +44,7 @@ func TestInstalledZapretFW4Presence(t *testing.T) {
 
 func TestInstalledZapretFW4Inventory(t *testing.T) {
 	table := &nftables.Table{Family: nftables.TableFamilyINet, Name: "fw4"}
-	marker := &nftables.Chain{Table: table, Name: zapretFW4Mark}
+	marker := &nftables.Chain{Table: table, Name: retiredZapretFW4Chain}
 	input := &nftables.Chain{Table: table, Name: "input", Type: nftables.ChainTypeFilter,
 		Hooknum: nftables.ChainHookInput, Priority: nftables.ChainPriorityRef(0)}
 	output := &nftables.Chain{Table: table, Name: "output", Type: nftables.ChainTypeFilter,
@@ -58,26 +57,29 @@ func TestInstalledZapretFW4Inventory(t *testing.T) {
 	wrong.Priority = nftables.ChainPriorityRef(10)
 	sameName := *output
 	sameName.Table = &nftables.Table{Family: nftables.TableFamilyIPv4, Name: "fw4"}
-	approved := []*nftables.Chain{marker, input, output, mangle}
-	if err := checkZapretHookInventory(t.Context(), approved, nil, true, false, true, nil); err != nil {
+	approved := []*nftables.Chain{input, output, mangle}
+	if err := checkZapretHookInventory(t.Context(), approved, nil, false, false, true, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		name   string
-		chains []*nftables.Chain
-		fw4    bool
-		tun    *planner.ZapretTUNScope
+		name    string
+		chains  []*nftables.Chain
+		stock   bool
+		tun     *planner.ZapretTUNScope
+		replies bool
 	}{
-		{"stock firewall4 hooks", approved[1:], false, nil},
-		{"no overlay attestation", approved, false, nil},
-		{"no applied marker", approved[1:], true, nil},
-		{"wrong priority", []*nftables.Chain{marker, input, &wrong}, true, nil},
-		{"extra fw4 base hook", append(append([]*nftables.Chain(nil), approved...), unknown), true, nil},
-		{"independent output hook", append(append([]*nftables.Chain(nil), approved...), &sameName), true, nil},
-		{"TUN refused", approved, true, &planner.ZapretTUNScope{}},
+		{"strict never receives the stock exception", approved, false, nil, false},
+		{"legacy marker does not qualify as stock", append([]*nftables.Chain{marker}, approved...), true, nil, false},
+		{"firewall not running", nil, true, nil, false},
+		{"missing input", approved[1:], true, nil, false},
+		{"wrong priority", []*nftables.Chain{input, &wrong}, true, nil, false},
+		{"extra fw4 base hook", append(append([]*nftables.Chain(nil), approved...), unknown), true, nil, false},
+		{"independent output hook", append(append([]*nftables.Chain(nil), approved...), &sameName), true, nil, false},
+		{"TUN refused", approved, true, &planner.ZapretTUNScope{}, false},
+		{"reply hooks refused", approved, true, nil, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := checkZapretHookInventory(t.Context(), tc.chains, tc.tun, false, false, tc.fw4, nil); !errors.Is(err, errZapretForeignHooks) {
+			if err := checkZapretHookInventory(t.Context(), tc.chains, tc.tun, tc.replies, false, tc.stock, nil); !errors.Is(err, errZapretForeignHooks) {
 				t.Fatalf("got %v, want foreign hook refusal", err)
 			}
 		})

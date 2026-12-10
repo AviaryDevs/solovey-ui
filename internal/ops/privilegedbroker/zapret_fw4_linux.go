@@ -3,140 +3,29 @@
 package privilegedbroker
 
 import (
-	"context"
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
-	"time"
 
-	"github.com/AviaryDevs/solovey-ui/network/planner"
 	"github.com/google/nftables"
-	"golang.org/x/sys/unix"
 )
 
 const (
-	zapretFW4Config    = "/etc/solovey-ui/fw4-coexistence"
-	zapretFW4Lock      = "/var/run/fw4.lock"
-	zapretFW4Mark      = "solovey_zapret_fw4_v1"
-	zapretFW4Templates = "/usr/share/firewall4/templates"
+	zapretFW4Executable    = "/sbin/fw4"
+	retiredZapretFW4Config = "/etc/solovey-ui/fw4-coexistence"
+	retiredZapretFW4Chain  = "solovey_zapret_fw4_v1"
 )
 
-// Keep the exact attestation for the previously qualified overlay. It is not
-// a stock firewall4 admission. Use package bytes, not converted line endings.
-var zapretFW4Files = []string{
-	"/etc/init.d/firewall",
-	"/sbin/fw4",
-	"/usr/share/firewall4/main.uc",
-	"/usr/share/ucode/fw4.uc",
-}
-
-// Only accept exact package-owned renderers, not an nft table with a
-// convincing name or a root-owned file claiming an unknown package is safe.
-const (
-	zapretFW4OpenWrtDigest  = "db732934f2230791ed835e91ad1b78506ecdcdbd861c29ad6d96940feb5c7d90"
-	zapretFW4FriendlyDigest = "29cff01050551e2fa7e409fa81ef7dc72a08f659534cd8206d1e94ffcd224630"
-)
-
-func verifyZapretFW4(get func(string, int64) ([]byte, error), list func(string) ([]os.DirEntry, error)) bool {
-	config, err := get(zapretFW4Config, 64)
-	if err != nil || string(config) != "solovey-zapret-fw4/v1\n" {
-		return false
+// Presence selects a candidate, not an admission. The live hooks and marks
+// must still pass. A legacy opt-in can only reject a candidate.
+func procdZapretFW4(binary, legacy error) (bool, error) {
+	if legacy == nil {
+		return false, fmt.Errorf("%w: legacy firewall4 coexistence is retired; migrate to the stock firewall before enabling Zapret", errZapretForeignHooks)
 	}
-	templates, err := list(zapretFW4Templates)
-	if err != nil {
-		return false
+	if !errors.Is(legacy, os.ErrNotExist) || binary != nil && !errors.Is(binary, os.ErrNotExist) {
+		return false, fmt.Errorf("%w: unable to determine the installed firewall4 profile", errZapretForeignHooks)
 	}
-	files := append([]string(nil), zapretFW4Files...)
-	for _, file := range templates {
-		files = append(files, zapretFW4Templates+"/"+file.Name())
-	}
-	return checkZapretFW4Files(files, get)
-}
-
-func checkZapretFW4Files(files []string, get func(string, int64) ([]byte, error)) bool {
-	hash := sha256.New()
-	for _, path := range files {
-		data, err := get(path, 256<<10)
-		if err != nil {
-			return false
-		}
-		blob := sha256.Sum256(data)
-		_, _ = hash.Write([]byte(path))
-		_, _ = hash.Write([]byte{0})
-		_, _ = hash.Write(blob[:])
-	}
-	switch fmt.Sprintf("%x", hash.Sum(nil)) {
-	case zapretFW4OpenWrtDigest, zapretFW4FriendlyDigest:
-		return true
-	default:
-		return false
-	}
-}
-
-// Keep fw4's exclusive reload/stop lock out of the gap between reading the
-// current policy and creating the retained deny that prevents legacy reload.
-// A systemd installation never receives this exception.
-func (l installedZapretLayout) lockFW4(ctx context.Context, tun *planner.ZapretTUNScope) (*os.File, error) {
-	if !l.procd() {
-		return nil, nil
-	}
-	_, binary := os.Lstat("/sbin/fw4")
-	_, config := os.Lstat(zapretFW4Config)
-	needsAttestation, err := checkZapretFW4Presence(binary, config, tun != nil)
-	if err != nil || !needsAttestation {
-		return nil, err
-	}
-	fd, err := unix.Open(zapretFW4Lock, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC|unix.O_NONBLOCK, 0)
-	if err != nil {
-		return nil, fmt.Errorf("%w: firewall4 has not started the verified policy", errZapretForeignHooks)
-	}
-	f := os.NewFile(uintptr(fd), zapretFW4Lock)
-	if err := lockZapretFW4(ctx, f); err != nil {
-		_ = f.Close()
-		return nil, err
-	}
-	if !verifyZapretFW4(readZapretAsset, os.ReadDir) {
-		_ = f.Close()
-		return nil, fmt.Errorf("%w: active Zapret is unavailable because the firewall4 lifecycle does not match its qualification", errZapretForeignHooks)
-	}
-	return f, nil
-}
-
-func checkZapretFW4Presence(binary, config error, tun bool) (bool, error) {
-	if errors.Is(binary, os.ErrNotExist) && errors.Is(config, os.ErrNotExist) {
-		return false, nil // The normal foreign hook inventory still applies.
-	}
-	if tun {
-		return false, fmt.Errorf("%w: the verified firewall4 contract covers local sockets, not TUN or forwarding", errZapretForeignHooks)
-	}
-	if binary != nil || config != nil {
-		return false, fmt.Errorf("%w: active Zapret has no qualified firewall4 lifecycle on this installation", errZapretForeignHooks)
-	}
-	return true, nil // Presence alone is not attestation.
-}
-
-func lockZapretFW4(ctx context.Context, file *os.File) error {
-	info, err := file.Stat()
-	if err != nil || !info.Mode().IsRegular() || !rootOwnedZapretAsset(info) {
-		return fmt.Errorf("%w: unsafe firewall4 lifecycle lock", errZapretForeignHooks)
-	}
-	ticker := time.NewTicker(20 * time.Millisecond)
-	defer ticker.Stop()
-	for ctx.Err() == nil {
-		err = unix.Flock(int(file.Fd()), unix.LOCK_SH|unix.LOCK_NB)
-		if err == nil {
-			return nil
-		}
-		if !errors.Is(err, unix.EWOULDBLOCK) && !errors.Is(err, unix.EINTR) {
-			return fmt.Errorf("%w: unable to acquire firewall4 lifecycle lock", errZapretForeignHooks)
-		}
-		select {
-		case <-ticker.C:
-		case <-ctx.Done():
-		}
-	}
-	return fmt.Errorf("%w: firewall4 lifecycle is busy: %w", errZapretForeignHooks, ctx.Err())
+	return binary == nil, nil
 }
 
 type zapretFW4Hook struct {
@@ -165,22 +54,16 @@ func zapretFW4Chain(chain *nftables.Chain) bool {
 	return chain.Table.Family == nftables.TableFamilyINet && chain.Table.Name == "fw4"
 }
 
-type zapretFW4Policy uint8
-
-const (
-	zapretNoFW4 zapretFW4Policy = iota
-	zapretFW4Overlay
-	zapretFW4Stock
-)
-
-func approvedZapretFW4Hooks(chains []*nftables.Chain, policy zapretFW4Policy) bool {
-	var marker, input, output bool
+func approvedZapretFW4Hooks(chains []*nftables.Chain) bool {
+	var input, output bool
 	for _, chain := range chains {
 		if !zapretFW4Chain(chain) {
 			continue
 		}
+		if chain.Name == retiredZapretFW4Chain {
+			return false
+		}
 		if chain.Hooknum == nil {
-			marker = marker || chain.Name == zapretFW4Mark
 			continue
 		}
 		hook, known := zapretFW4Hooks[chain.Name]
@@ -190,5 +73,5 @@ func approvedZapretFW4Hooks(chains []*nftables.Chain, policy zapretFW4Policy) bo
 		input = input || chain.Name == "input"
 		output = output || chain.Name == "output"
 	}
-	return input && output && (marker && policy == zapretFW4Overlay || !marker && policy == zapretFW4Stock)
+	return input && output
 }

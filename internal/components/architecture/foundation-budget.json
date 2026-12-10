@@ -2823,12 +2823,6 @@
       "digest": "16c182afa6d90a16c4a3ff4fd3c4a13963b8b32de48acbe229712a72691f2bf9"
     },
     {
-      "rule": "worker-lifetime",
-      "path": "internal/ops/privilegedbroker/zapret_fw4_linux.go",
-      "symbol": "lockZapretFW4",
-      "digest": "03b44e2341636d3246d57b865957b3ddac70c6730c9bbeb681ec1ec06c9842c1"
-    },
-    {
       "rule": "direct-policy",
       "path": "internal/singbox/config/dns_zapret.go",
       "symbol": "validateEncryptedDNSDetours",
@@ -2892,13 +2886,13 @@
       "rule": "worker-lifetime",
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
-      "digest": "1cf87cbaa591ddc34697b9b242d1754682f3e424c2536e6af33b408bcbf3f14e"
+      "digest": "954d36b52de8b1a4111f5d73368306cb24be467963c051226636595bfa69f717"
     },
     {
       "rule": "worker-lifetime",
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
-      "digest": "f2351626083b4a372aa097521bc06a4bedbf376335af00d26a653c64324a5ed9"
+      "digest": "1bbb0fc5596250572a0d61296f8cf6614e11b4fbc03437c9d65d65555e1ec648"
     }
   ]
 }
