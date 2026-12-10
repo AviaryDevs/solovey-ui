@@ -164,12 +164,11 @@ proof that the old sockets have drained and the new generation is ready.
 There is no guaranteed detection deadline. BlockCheck and other components
 have their own admission and lifecycle.
 
-Previous r4 tests apply only to the exact [historical overlay](../deploy/openwrt/overlays/firewall4/README.md)
-and verified running policy. They do not qualify stock fw4, and r3 was not
-qualified. The broker retains the historical attestation and retirement checks
-pending an accepted stock transition. The overlay is not an installation or
-compatibility recommendation. SDK and isolated namespace proof do not establish
-installed acceptance.
+The former firewall4 coexistence overlay is retired. Its configuration and
+live chain are rejected, not used to grant access. If migrating a previous
+installation, follow [the stock migration procedure](openwrt-sysupgrade.md#migrating-from-the-retired-firewall4-overlay).
+Historical overlay tests do not qualify stock firmware. SDK and isolated
+namespace tests do not establish installed acceptance either.
 
 ### Managed recovery owner review
 

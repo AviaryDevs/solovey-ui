@@ -458,6 +458,11 @@ FD-store retirement poll stops at the broker operation's deadline. None of
 these workers starts without an enabled binding. This admits only the eight
 exact reviewed sites; the R1 baseline and unrelated entries are unchanged.
 
+Retiring the overlay removes the request-scoped firewall lock and retry timer.
+The existing batch worker and its watcher now read one immutable admission
+decision instead of a policy wrapper that also owned the lock. Their launch,
+cancellation, timeout and join behavior do not change.
+
 ## Active Panel ingress diagnostics
 
 One explicitly requested stream probe launches the existing Core ingress on an
@@ -481,16 +486,6 @@ The engine alone inherits its endpoint. The broker waits for a bounded ACK
 and stops and joins the child if the handshake fails. The readiness ticker
 and the one-shot stop helper are unchanged. No new broker worker, listener,
 or timer is introduced. Only the reaper budget entry moves.
-
-## OpenWrt firewall4 lock
-
-`lockZapretFW4` uses a 20 ms retry ticker during the existing broker request.
-The broker's operation deadline bounds `flock` retries, and every exit stops
-the ticker. Verification failure closes the file; successful inspection
-releases it after the network observation or at the end of preparation.
-The lock serializes inspection and retained-deny setup with firewall4 reload.
-This admits one exact timer site. No worker, listener, or persistent process
-is added, and systemd requests do not take this lock.
 
 ## BlockCheck history storage
 

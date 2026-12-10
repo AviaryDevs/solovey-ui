@@ -88,7 +88,7 @@ func TestManagedZapretKernel(t *testing.T) {
 	if os.Getenv("SOLOVEY_MANAGED_KERNEL_CHILD") == "" {
 		if os.Getenv("SOLOVEY_MANAGED_FW4_TEST") == "1" {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-			egress, queues, err := observeInstalledZapretNetwork(ctx, os.Getenv("SOLOVEY_MANAGED_FW4_EGRESS"), false, nil, false, false, zapretFW4Stock, nil)
+			egress, queues, err := observeInstalledZapretNetwork(ctx, os.Getenv("SOLOVEY_MANAGED_FW4_EGRESS"), false, nil, false, false, true, nil)
 			cancel()
 			if err != nil {
 				t.Fatalf("live stock firewall admission: %v", err)

@@ -18,59 +18,40 @@ import (
 
 var errZapretManagedScope = errors.New("stock firewall4 currently supports managed Zapret recovery only for selected local Direct without other Outbound consumers, Zapret TUN, DNS detours or reply hooks")
 
-type installedZapretPolicy struct {
-	failure intent.ZapretFailurePolicy
-	fw4     zapretFW4Policy
-	lock    *os.File
-}
-
-func (p installedZapretPolicy) close() {
-	if p.lock != nil {
-		_ = p.lock.Close()
-	}
-}
-
-func (p installedZapretPolicy) managed() bool { return p.failure == intent.ZapretManagedLocalDirect }
-
 // ManagedZapretColdStart selects only the closed projection. It grants no
-// permission and does not probe or modify the live network.
+// permission and does not probe or modify the live network. A retired firewall
+// configuration can still start ordinary traffic without opening a bound path.
 func ManagedZapretColdStart() bool {
-	if !stockZapretFW4() {
+	if _, err := os.Lstat(zapretFW4Executable); err != nil {
 		return false
 	}
 	_, err := deploymentidentity.LoadBoundProcdInstalled()
 	return err == nil
 }
 
-func stockZapretFW4() bool {
-	_, firewall := os.Lstat("/sbin/fw4")
-	_, overlay := os.Lstat(zapretFW4Config)
-	return firewall == nil && errors.Is(overlay, os.ErrNotExist)
-}
-
-func (l installedZapretLayout) packetPolicy(ctx context.Context, input zapretactivation.Validation, tun *planner.ZapretTUNScope, replies bool) (installedZapretPolicy, error) {
-	var policy installedZapretPolicy
-	if l.procd() && stockZapretFW4() {
-		if !input.AllowsManagedLocalDirect() {
-			return policy, errZapretManagedScope
-		}
-		for _, binding := range input.Bindings {
-			scope := intent.ZapretManagedScope{
-				LocalDirect: binding.Outer.IsZero(), TUN: input.TUN != nil || tun != nil,
-				DNS: len(input.DNS[binding.OutboundRef]) != 0, NeedsReturn: replies,
-			}
-			if !scope.AllowsManagedFailure() {
-				return policy, errZapretManagedScope
-			}
-		}
-		return installedZapretPolicy{failure: intent.ZapretManagedLocalDirect, fw4: zapretFW4Stock}, nil
+func (l installedZapretLayout) packetPolicy(input zapretactivation.Validation, tun *planner.ZapretTUNScope, replies bool) (intent.ZapretFailurePolicy, error) {
+	if !l.procd() {
+		return "", nil // systemd retains strict denial and its usual hook checks.
 	}
-	lock, err := l.lockFW4(ctx, tun)
-	if lock != nil {
-		policy.fw4 = zapretFW4Overlay
+	_, binary := os.Lstat(zapretFW4Executable)
+	_, legacy := os.Lstat(retiredZapretFW4Config)
+	stock, err := procdZapretFW4(binary, legacy)
+	if err != nil || !stock {
+		return "", err
 	}
-	policy.lock = lock
-	return policy, err
+	if !input.AllowsManagedLocalDirect() {
+		return "", errZapretManagedScope
+	}
+	for _, binding := range input.Bindings {
+		scope := intent.ZapretManagedScope{
+			LocalDirect: binding.Outer.IsZero(), TUN: input.TUN != nil || tun != nil,
+			DNS: len(input.DNS[binding.OutboundRef]) != 0, NeedsReturn: replies,
+		}
+		if !scope.AllowsManagedFailure() {
+			return "", errZapretManagedScope
+		}
+	}
+	return intent.ZapretManagedLocalDirect, nil
 }
 
 // One owner-bound deny protects outstanding marks while the broker still runs.
@@ -155,7 +136,7 @@ func (z *installedZapret) finishManagedPath(path *installedZapretPath, peer Peer
 // Only the managed local path uses this active observation. The existing
 // lifetime and grant fence call it without creating or replacing any rules.
 func verifyManagedZapretNetwork(ctx context.Context, egress planner.ZapretEgress, verifyTable func(context.Context) error, generation *uint32) error {
-	if err := checkZapretPacketHooks(ctx, nil, false, true, zapretFW4Stock, verifyTable); err != nil {
+	if err := checkZapretPacketHooks(ctx, nil, false, true, true, verifyTable); err != nil {
 		return err
 	}
 	verified, err := nftables.VerifyZapretFW4Marks(ctx, *generation)
