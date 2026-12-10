@@ -10,7 +10,7 @@ const coreIDs = ['extended-core', 'official-core', 'sing', 'sing-quic', 'sing-an
 const coreFields = ['fetchModule', 'module', 'upstream', 'web']
 const componentIDs = ['blockcheck', 'fallback-html', 'import-xui', 'observability-extra', 'paid-subscriptions',
   'remote-outbound-subscriptions', 'server-protection', 'telegram', 'zapret']
-const nativeIDs = ['backend', 'contracts', 'host', 'node', 'product', ...componentIDs.map(id => `component-${id}`)]
+const nativeIDs = ['backend', 'contracts', 'host', 'node', 'platform', 'product', 'runtime', ...componentIDs.map(id => `component-${id}`)]
 const fields = ['frontend.repository', 'product.image', 'product.web', ...nativeIDs.map(id => `${id}.module`),
   ...coreIDs.flatMap(id => coreFields.map(field => `${id}.${field}`))].sort()
 const slug = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/[A-Za-z0-9][A-Za-z0-9._-]{0,99}'
