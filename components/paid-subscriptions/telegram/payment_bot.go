@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-component-paid-subscriptions/customerbot"
-	paidstore "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/paid/store"
+	paidstore "github.com/AviaryDevs/solovey-component-paid-subscriptions/panelstore"
 	"github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"gorm.io/gorm"

@@ -8,9 +8,9 @@ import (
 
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	"github.com/AviaryDevs/solovey-component-paid-subscriptions/customerbot"
+	paidstore "github.com/AviaryDevs/solovey-component-paid-subscriptions/panelstore"
 	paidprovider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
 	"github.com/AviaryDevs/solovey-component-paid-subscriptions/workflow"
-	paidstore "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/paid/store"
 	"github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"gorm.io/gorm"

@@ -216,7 +216,7 @@ require (
 	github.com/AviaryDevs/solovey-component-fallback-html v0.1.1
 	github.com/AviaryDevs/solovey-component-import-xui v0.1.6
 	github.com/AviaryDevs/solovey-component-observability-extra v0.1.2
-	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.6
+	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.7
 	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1
 	github.com/AviaryDevs/solovey-component-server-protection v0.1.1
 	github.com/AviaryDevs/solovey-component-telegram v0.1.1

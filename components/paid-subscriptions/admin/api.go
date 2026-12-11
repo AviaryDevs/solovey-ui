@@ -13,8 +13,8 @@ import (
 	"time"
 
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	paidstore "github.com/AviaryDevs/solovey-component-paid-subscriptions/panelstore"
 	commerce "github.com/AviaryDevs/solovey-component-paid-subscriptions/store"
-	paidstore "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/paid/store"
 
 	"github.com/gin-gonic/gin"
 )

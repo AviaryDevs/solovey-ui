@@ -61,6 +61,8 @@ github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.5 h1:DnV7k9belGa
 github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.5/go.mod h1:ibaXLxdvzoZ/ddG/sBh6m2+xH6VHqEYtkNlZxFfezmk=
 github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.6 h1:vJ66vvRNKLjBpF6/4BTP2yCEIC+ou1IoEVEDr39rBeI=
 github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.6/go.mod h1:byMBBerAPFk6s+BXn31Egh9uyRcHpyp+3zV41RMLQiY=
+github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.7 h1:dAUsB1ogBT8X8QXtDfVn9hTMVLipa9gn4gZWUochWvU=
+github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.7/go.mod h1:OC8YPFPpChf3mJNoqzXMweuBXTPNgS28WloeabZvjL8=
 github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1 h1:ugrA0PYuL/M6iNqDI+Ji7XuAfCaBFcIRY72pj720Jvw=
 github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1/go.mod h1:xLVpRtsaaRynJGIpyd/osPPkJOUhDz5mL5R4EJtdBik=
 github.com/AviaryDevs/solovey-component-server-protection v0.1.1 h1:Q3PNY+PlDOLE6+9PrznMqV050789okEEYKvaWgY3BdM=
