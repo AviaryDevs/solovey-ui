@@ -9,7 +9,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	"github.com/AviaryDevs/solovey-host/network/intent"
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 )

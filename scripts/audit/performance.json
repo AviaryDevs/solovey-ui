@@ -1,5 +1,5 @@
 {
-  "packages": ["./api", "./core/tracker", "./service", "./componenthost/resources"],
+  "packages": ["./api", "github.com/AviaryDevs/solovey-runtime/core/tracker", "./service", "./componenthost/resources"],
   "tags": "",
   "benchtime": "1s",
   "samples": 6,

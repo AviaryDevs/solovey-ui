@@ -22,9 +22,7 @@ on:
       - 'service/config.go'
       - 'service/config_zapret.go'
       - 'service/runtime.go'
-      - 'core/box/box.go'
-      - 'core/box/prepared_tun*.go'
-      - 'core/runtime/**'
+      - 'composition/panelcore/**'
       - 'core/provider/**'
       - 'tests/installer/zapret-socket-runtime.sh'
       - 'deploy/systemd/solovey-ui-native-hardened.service'
@@ -32,10 +30,6 @@ on:
       - 'scripts/generate-component-imports.mjs'
       - 'scripts/component-source-inputs.mjs'
       - 'internal/entities/outbounds/**'
-      - 'go.mod'
-      - 'go.sum'
-      - 'go.extended.mod'
-      - 'go.extended.sum'
   workflow_dispatch:
 
 permissions:
@@ -68,7 +62,7 @@ jobs:
           go test -count=1 ./core/provider ./internal/entities/outbounds ./components/zapret
           go test -tags with_quic -count=1 -run 'Zapret|DNSBootstrapCycle' ./internal/singbox/config
           go test -tags with_gvisor -ldflags=-checklinkname=0 -count=1 -run '^(TestZapretTUN|TestPreparedTUNRejects)' \
-            ./internal/entities/inbounds ./internal/singbox/assembly ./core/runtime
+            ./internal/entities/inbounds ./internal/singbox/assembly github.com/AviaryDevs/solovey-runtime/core/runtime
           go test -tags zapretproof -count=1 ./network/nftables
           go test -tags zapretproof -count=1 -run '^Test(ActivationContract|InheritedZapretDeny|ZapretSocket|RetiredZapretTCPID)' ./internal/ops/privilegedbroker
           go test -c -o "$RUNNER_TEMP/zapret-installed-socket-test" ./internal/ops/privilegedbroker

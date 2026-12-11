@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 )
 
 func PrepareOptionsUpgrade(kind, path string, source json.RawMessage) (json.RawMessage, []diagnostics.Finding, error) {

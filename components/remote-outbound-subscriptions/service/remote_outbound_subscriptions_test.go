@@ -23,9 +23,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	remotesub "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/domain"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	outboundentities "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	coreservice "github.com/AviaryDevs/solovey-ui/service"

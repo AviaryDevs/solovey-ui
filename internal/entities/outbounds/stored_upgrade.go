@@ -6,9 +6,9 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"gorm.io/gorm"
 )
 

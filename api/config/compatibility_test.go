@@ -11,7 +11,7 @@ import (
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
 
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/gin-gonic/gin"
 )
 

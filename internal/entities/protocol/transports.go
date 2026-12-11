@@ -5,11 +5,11 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/util/jsonfields"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
-	"github.com/AviaryDevs/solovey-ui/util/jsonfields"
 	"github.com/sagernet/sing-box/option"
 	sbjson "github.com/sagernet/sing/common/json"
 )

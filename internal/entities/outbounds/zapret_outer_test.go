@@ -8,7 +8,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-host/network/intent"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	C "github.com/sagernet/sing-box/constant"
 )

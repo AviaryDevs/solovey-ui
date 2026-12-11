@@ -12,9 +12,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
 

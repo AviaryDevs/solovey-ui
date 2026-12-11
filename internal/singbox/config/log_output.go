@@ -3,7 +3,7 @@ package singboxconfig
 import (
 	"encoding/json"
 
-	configlogging "github.com/AviaryDevs/solovey-ui/config/logging"
+	corelogging "github.com/AviaryDevs/solovey-runtime/core/logging"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 )
 
@@ -22,7 +22,7 @@ func ValidateLogOutput(data json.RawMessage) error {
 	if err := json.Unmarshal(logRaw, &logBlock); err != nil {
 		return err
 	}
-	if !configlogging.IsSafeLogOutputPath(logBlock.Output) {
+	if !corelogging.IsSafeLogOutputPath(logBlock.Output) {
 		return common.NewError("log.output must be a relative path within the panel directory; absolute paths and '..' are not allowed")
 	}
 	return nil

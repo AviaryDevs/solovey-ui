@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
@@ -131,7 +132,7 @@ func normalizeSingBoxBaseConfig(config json.RawMessage) (string, error) {
 			return "", errors.New("TLS_PROVIDER_STORE_REQUIRED: submit certificate providers through the TLS-owned config save adapter")
 		}
 	}
-	findings, err := singboxvalidation.ValidateRuleConditions(config)
+	findings, err := corerules.ValidateRuleConditions(config)
 	if err != nil {
 		return "", err
 	}

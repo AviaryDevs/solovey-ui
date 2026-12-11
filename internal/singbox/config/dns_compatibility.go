@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/rulepolicy"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/rulepolicy"
 )
 
 // DNSCompatibility is a pure owner-local projection. On any unresolved case

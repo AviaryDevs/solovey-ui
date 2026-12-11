@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	opsdiagnostics "github.com/AviaryDevs/solovey-ui/internal/ops/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/logger"
 )

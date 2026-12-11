@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 )
 
 // Use the real router, including gzip, authorization and request budgets. The

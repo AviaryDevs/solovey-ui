@@ -6,8 +6,8 @@ set -Eeuo pipefail
 # extraction of the verified official SDK archive. It does not build a second
 # release profile, boot OpenWrt, or create an operating-system image.
 
-readonly GO_TOOLCHAIN_FILENAME='go1.26.11.linux-amd64.tar.gz'
-readonly GO_TOOLCHAIN_SHA256='9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec'
+readonly GO_TOOLCHAIN_FILENAME='go1.26.12.linux-amd64.tar.gz'
+readonly GO_TOOLCHAIN_SHA256='625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f'
 readonly OPENWRT_MAKE_PROGRAM='/usr/bin/make'
 readonly TRUSTED_BASE_PATH='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 
@@ -25,7 +25,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/openwrt-target-profile.sh"
 
 usage() {
 	cat <<'EOF'
-Usage: scripts/openwrt-package-build.sh --sdk-archive <official-sdk.tar.zst> --go-toolchain-archive <go1.26.11.linux-amd64.tar.gz> --source <worktree> --trust-roots-file <public-base64-file> --out <new-output-dir> [--jobs <count>] [--target-profile <x86-64|rockchip-armv8>] [--core-provider <sing-box|shtorm-extended>]
+Usage: scripts/openwrt-package-build.sh --sdk-archive <official-sdk.tar.zst> --go-toolchain-archive <go1.26.12.linux-amd64.tar.gz> --source <worktree> --trust-roots-file <public-base64-file> --out <new-output-dir> [--jobs <count>] [--target-profile <x86-64|rockchip-armv8>] [--core-provider <sing-box|shtorm-extended>]
 
 This entrypoint invokes the source-owned canonical stage producer itself. It
 does not accept caller-supplied product binaries or a caller-selected stage.

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )

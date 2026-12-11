@@ -11,8 +11,8 @@ import (
 
 	settingcatalog "github.com/AviaryDevs/solovey-backend/settings/catalog"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"github.com/sagernet/sing-box/log"

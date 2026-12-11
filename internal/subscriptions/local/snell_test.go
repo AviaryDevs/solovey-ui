@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
 	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/formats"
 	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/local"

@@ -4,8 +4,8 @@ package capabilities
 
 import (
 	entitytypes "github.com/AviaryDevs/solovey-backend/entityidentity"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/components/profile"
 )
 

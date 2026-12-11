@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unsafe"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 )
 

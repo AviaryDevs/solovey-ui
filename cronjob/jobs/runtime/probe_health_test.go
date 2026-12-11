@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"github.com/AviaryDevs/solovey-ui/service"
 )

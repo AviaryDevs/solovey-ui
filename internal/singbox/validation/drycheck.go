@@ -3,14 +3,16 @@ package validation
 import (
 	"context"
 
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
-	corelogging "github.com/AviaryDevs/solovey-ui/core/logging"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/rules"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	corelogging "github.com/AviaryDevs/solovey-runtime/core/logging"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/ssmcache"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/sagernet/sing-box/option"
 )
 
@@ -41,7 +43,7 @@ func (DryChecker) ValidateConfigShape(sbConfig []byte) error {
 }
 
 func decodeConfig(sbConfig []byte) (context.Context, option.Options, error) {
-	ctx := registry.Context(context.Background())
+	ctx := registry.Context(registry.WithSSMCacheRoot(context.Background(), ssmcache.Root()))
 	var opt option.Options
 	if err := diagnostics.FirstError(OwnerOptionsFindings(sbConfig)); err != nil {
 		return ctx, opt, err
@@ -55,7 +57,7 @@ func decodeConfig(sbConfig []byte) (context.Context, option.Options, error) {
 	if err := diagnostics.FirstError(entityprotocol.ConfigFindings(sbConfig)); err != nil {
 		return ctx, opt, err
 	}
-	if _, err := ValidateRuleConditions(sbConfig); err != nil {
+	if _, err := rules.ValidateRuleConditions(sbConfig); err != nil {
 		return ctx, opt, err
 	}
 	if _, err := singboxconfig.ValidateDNSConfig(sbConfig); err != nil {

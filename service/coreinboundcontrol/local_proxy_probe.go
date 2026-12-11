@@ -18,9 +18,9 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	coreregistry "github.com/AviaryDevs/solovey-runtime/core/registry"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	coreregistry "github.com/AviaryDevs/solovey-ui/core/registry"
 	"github.com/sagernet/sing-box/option"
 	"github.com/sagernet/sing/common/auth"
 	M "github.com/sagernet/sing/common/metadata"

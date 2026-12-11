@@ -8,11 +8,12 @@ import (
 
 	settingcatalog "github.com/AviaryDevs/solovey-backend/settings/catalog"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"gorm.io/gorm"
 )
@@ -95,14 +96,14 @@ func prepareJSONExtension(extension []byte, historical bool) (JSONExtensionCompa
 		}
 	}
 	if historical {
-		transformed, err := validation.PrepareRuleUpgrade(candidate)
+		transformed, err := corerules.PrepareRuleUpgrade(candidate)
 		result.Findings = append(result.Findings, transformed.Findings...)
 		if err != nil {
 			return finishExtension(result)
 		}
 		candidate = transformed.Candidate
 	} else {
-		findings, err := validation.ValidateRuleConditions(candidate)
+		findings, err := corerules.ValidateRuleConditions(candidate)
 		result.Findings = append(result.Findings, findings...)
 		if err != nil {
 			return finishExtension(result)

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	clientdevices "github.com/AviaryDevs/solovey-ui/internal/entities/clients/devices"
 	"gorm.io/gorm"

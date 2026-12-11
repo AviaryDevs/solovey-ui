@@ -11,13 +11,14 @@ import (
 	"sync"
 	"time"
 
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	opsdoctor "github.com/AviaryDevs/solovey-ui/internal/ops/doctor"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 )
@@ -57,10 +58,10 @@ func (s *DoctorService) Run(hostname string) opsdoctor.Report {
 		return opsdoctor.FinishReport(start, items)
 	}
 	fatalConditions := false
-	compatibility, _ := singboxvalidation.PrepareRuleUpgrade([]byte(baseConfig))
+	compatibility, _ := corerules.PrepareRuleUpgrade([]byte(baseConfig))
 	for i, finding := range compatibility.Findings {
 		severity := opsdoctor.SeverityWarn
-		if finding.Severity == singboxvalidation.RuleSeverityError {
+		if finding.Severity == corerules.RuleSeverityError {
 			severity = opsdoctor.SeverityError
 			fatalConditions = true
 		}

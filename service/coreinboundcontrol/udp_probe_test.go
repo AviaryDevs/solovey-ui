@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
 	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"
 )

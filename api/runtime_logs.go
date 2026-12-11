@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/gin-gonic/gin"
 )
 

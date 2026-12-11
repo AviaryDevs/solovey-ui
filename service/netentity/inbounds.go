@@ -3,11 +3,11 @@ package netentity
 import (
 	"encoding/json"
 	"errors"
-	"github.com/AviaryDevs/solovey-backend/entityidentity"
 	"reflect"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundidentity"
 	entityclients "github.com/AviaryDevs/solovey-ui/internal/entities/clients"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/sessionidentity"
@@ -21,7 +21,7 @@ import (
 type InboundRuntime interface {
 	IsRunning() bool
 	RemoveInbound(string) error
-	AddInboundWithBindings([]byte, []entityidentity.InboundBinding) error
+	AddInboundWithBindings([]byte, []inboundidentity.Binding) error
 	CloseInboundConnections(string)
 }
 
@@ -150,7 +150,7 @@ func (a inboundCoreAdapter) RemoveInbound(tag string) error {
 }
 
 func (a inboundCoreAdapter) AddInbound(config []byte) error {
-	bindings, err := sessionidentity.Capture(a.db, config)
+	bindings, err := sessionidentity.CaptureCoreBindings(a.db, config)
 	if err != nil {
 		return err
 	}

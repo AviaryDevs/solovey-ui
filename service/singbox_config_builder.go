@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"gorm.io/gorm"
 )

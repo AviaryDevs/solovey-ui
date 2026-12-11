@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
@@ -11,7 +12,6 @@ import (
 	"github.com/AviaryDevs/solovey-ui/internal/entities/ssmcache"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 )
 
 // OwnerOptionsFindings orders owner facts, without interpreting their fields.

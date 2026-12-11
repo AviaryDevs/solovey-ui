@@ -1,6 +1,6 @@
 //go:build with_quic
 
-package box
+package box_test
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
 	"io"
 	"math/big"
 	"net"
@@ -20,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	"github.com/sagernet/sing-box/option"
 	M "github.com/sagernet/sing/common/metadata"
@@ -109,7 +110,7 @@ func TestHysteria2LegacyMigrationPeers(t *testing.T) {
 			if err := opt.UnmarshalJSONContext(ctx, raw); err != nil {
 				t.Fatal(err)
 			}
-			instance, err := NewBox(Options{Context: ctx, Options: opt})
+			instance, err := corebox.NewBox(corebox.Options{Context: ctx, Options: opt})
 			if err != nil {
 				t.Fatal(err)
 			}

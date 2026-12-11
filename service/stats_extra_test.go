@@ -11,8 +11,8 @@ import (
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
-	coretracker "github.com/AviaryDevs/solovey-ui/core/tracker"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
+	coretracker "github.com/AviaryDevs/solovey-runtime/core/tracker"
 	"gorm.io/gorm"
 )
 

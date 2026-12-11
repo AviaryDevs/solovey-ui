@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	entitytypes "github.com/AviaryDevs/solovey-backend/entityidentity"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/composition"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	sbjson "github.com/sagernet/sing/common/json"
 )
 

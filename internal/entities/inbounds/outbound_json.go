@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	clientfacts "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"

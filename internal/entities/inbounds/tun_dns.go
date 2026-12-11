@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 )
 
 // TUNDNSFindings belongs to the inbound owner. A missing old dns_mode cannot

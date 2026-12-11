@@ -2,7 +2,7 @@ package entityinbounds
 
 import (
 	"encoding/json"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"testing"
 )
 

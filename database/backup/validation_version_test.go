@@ -2,12 +2,12 @@ package backup
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	validation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
+	"github.com/AviaryDevs/solovey-runtime/testsupport/nestedrules"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -15,7 +15,7 @@ import (
 
 func TestRestoreRuleCompatibilityPreservesBackup(t *testing.T) {
 	for _, name := range []string{"route-and", "dns-or", "route-conflicting", "dns-action-only"} {
-		data, err := os.ReadFile(filepath.Join("..", "..", "internal", "singbox", "validation", "testdata", "nested_rules_v2026.3.3", name+".json"))
+		data, err := nestedrules.Read(name + ".json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -26,14 +26,14 @@ func TestRestoreRuleCompatibilityPreservesBackup(t *testing.T) {
 		if err := probe.Create(&model.Setting{Key: "config", Value: string(data)}).Error; err != nil {
 			t.Fatal(err)
 		}
-		_, expected := validation.PrepareRuleUpgrade(data)
+		_, expected := corerules.PrepareRuleUpgrade(data)
 		for attempt := 0; attempt < 2; attempt++ {
 			err := validateVersionedBackupConfig(probe)
 			if (err != nil) != (expected != nil) {
 				t.Fatal("restore diverges from upgrade owner", err)
 			}
 			if err != nil {
-				var actual, want *validation.RuleConditionError
+				var actual, want *corerules.RuleConditionError
 				if !errors.As(err, &actual) || !errors.As(expected, &want) || actual.Finding.Path != want.Finding.Path || actual.Finding.Code != want.Finding.Code {
 					t.Fatal("restore lost stable diagnostic")
 				}

@@ -6,7 +6,7 @@ import (
 	"reflect"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"gorm.io/gorm"
 )
 

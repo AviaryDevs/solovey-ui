@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/componenthost/secretref"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/credentials"
 	"github.com/AviaryDevs/solovey-ui/util/secretbox"
 	sudokucrypto "github.com/sagernet/sing-box/transport/sudoku/crypto"

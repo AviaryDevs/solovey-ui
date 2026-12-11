@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 )
 
 // ResolveResource augments a type fact with critical nested capability facts.

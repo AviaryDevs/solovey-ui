@@ -7,8 +7,8 @@ import (
 	"net"
 	"time"
 
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	remotesubservice "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/service/internal"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
 )
 

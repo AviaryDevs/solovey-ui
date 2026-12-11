@@ -9,7 +9,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	feature "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"gorm.io/gorm"
 )

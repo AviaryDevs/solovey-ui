@@ -13,8 +13,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
 	"github.com/AviaryDevs/solovey-ui/componenthost/enabledstate"
-	corebox "github.com/AviaryDevs/solovey-ui/core/box"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"

@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 )
 
 // ProjectionRows contains only objects selected by the entity owner. Omitted

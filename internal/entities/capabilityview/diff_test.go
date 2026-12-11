@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry/facts"
+	"github.com/AviaryDevs/solovey-runtime/core/registry/facts"
 	providerfixture "github.com/AviaryDevs/solovey-ui/testsupport/coreprovider"
 )
 

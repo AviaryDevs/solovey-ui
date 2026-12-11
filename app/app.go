@@ -12,17 +12,18 @@ import (
 	ipmonitor "github.com/AviaryDevs/solovey-backend/accounting/ipmonitor"
 	dbhooks "github.com/AviaryDevs/solovey-backend/storage/hooks"
 	"github.com/AviaryDevs/solovey-backend/storage/restorestate"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	managementregistry "github.com/AviaryDevs/solovey-ui/componenthost/management"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	componentsupervisor "github.com/AviaryDevs/solovey-ui/componenthost/supervisor"
 	"github.com/AviaryDevs/solovey-ui/composition/componenthttp"
+	"github.com/AviaryDevs/solovey-ui/composition/panelcore"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
 	configlogging "github.com/AviaryDevs/solovey-ui/config/logging"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
 	versionpolicy "github.com/AviaryDevs/solovey-ui/config/versionpolicy"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/cronjob/scheduler"
 	"github.com/AviaryDevs/solovey-ui/database/backup"
 	"github.com/AviaryDevs/solovey-ui/database/migration"
@@ -124,7 +125,7 @@ func (a *APP) Init() (err error) {
 		return err
 	}
 
-	a.core = coreruntime.NewCore(ipmonitor.Observer{})
+	a.core = panelcore.New(ipmonitor.Observer{})
 	a.runtime = service.NewRuntime(a.core)
 	service.SetDefaultRuntime(a.runtime)
 

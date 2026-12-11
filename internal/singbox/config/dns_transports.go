@@ -8,9 +8,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/sagernet/sing-box/option"
 )
 

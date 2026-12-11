@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-backend/entityidentity"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundidentity"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -15,7 +15,7 @@ import (
 type inboundRuntimeFixture struct {
 	calls           int
 	config          []byte
-	bindings        []entityidentity.InboundBinding
+	bindings        []inboundidentity.Binding
 	removed, closed string
 	failure         error
 }
@@ -26,10 +26,10 @@ func (f *inboundRuntimeFixture) IsRunning() bool {
 	}
 	return true
 }
-func (f *inboundRuntimeFixture) AddInboundWithBindings(config []byte, bindings []entityidentity.InboundBinding) error {
+func (f *inboundRuntimeFixture) AddInboundWithBindings(config []byte, bindings []inboundidentity.Binding) error {
 	f.calls++
 	f.config = append([]byte(nil), config...)
-	f.bindings = append([]entityidentity.InboundBinding(nil), bindings...)
+	f.bindings = append([]inboundidentity.Binding(nil), bindings...)
 	return f.failure
 }
 func (f *inboundRuntimeFixture) RemoveInbound(tag string) error     { f.removed = tag; return f.failure }
@@ -75,7 +75,7 @@ func TestInboundRuntimeBindsCredentialsFromTheSuppliedTransaction(t *testing.T) 
 		if err := adapter.AddInbound(config); err != nil {
 			return err
 		}
-		if owner.calls != 1 || !bytes.Equal(owner.config, config) || len(owner.bindings) != 1 || owner.bindings[0].Inbound != "in" || owner.bindings[0].Principal != "proven-principal" || owner.bindings[0].VPNUserID() != entityidentity.VPNUserID(7) {
+		if owner.calls != 1 || !bytes.Equal(owner.config, config) || len(owner.bindings) != 1 || owner.bindings[0].Inbound != "in" || owner.bindings[0].Principal != "proven-principal" || owner.bindings[0].VPNUserID() != inboundidentity.VPNUserID(7) {
 			t.Fatal("binding did not use the exact candidate view", owner)
 		}
 		return rollback

@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid/v5"

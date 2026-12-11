@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	backendmigration "github.com/AviaryDevs/solovey-backend/storage/migration"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	configidentity "github.com/AviaryDevs/solovey-ui/config/identity"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
 	"github.com/AviaryDevs/solovey-ui/config/versionpolicy"
@@ -12,8 +14,6 @@ import (
 	"github.com/AviaryDevs/solovey-ui/database/migration/steps"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
-	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 
 	"gorm.io/gorm"
 )
@@ -84,7 +84,7 @@ func validateStoredRules(database *gorm.DB) error {
 	if err != nil {
 		return err
 	}
-	result, err := singboxvalidation.PrepareRuleUpgrade(base.Candidate)
+	result, err := corerules.PrepareRuleUpgrade(base.Candidate)
 	if err != nil {
 		return err
 	}

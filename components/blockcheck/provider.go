@@ -12,7 +12,7 @@ import (
 	"github.com/AviaryDevs/solovey-backend/security/ssrf"
 	feature "github.com/AviaryDevs/solovey-component-blockcheck"
 	"github.com/AviaryDevs/solovey-host/hostref"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	pressure "github.com/AviaryDevs/solovey-ui/internal/ops/resourcepressure"
 	"github.com/AviaryDevs/solovey-ui/service"
 	pressureservice "github.com/AviaryDevs/solovey-ui/service/resourcepressure"

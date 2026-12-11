@@ -7,9 +7,9 @@ set -Eeuo pipefail
 # builds the frontend before Go embedding, compiles the nine target programs,
 # and closes the result with a source-bound payload manifest.
 
-readonly GO_VERSION='go1.26.11'
-readonly GO_TOOLCHAIN_FILENAME='go1.26.11.linux-amd64.tar.gz'
-readonly GO_TOOLCHAIN_SHA256='9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec'
+readonly GO_VERSION='go1.26.12'
+readonly GO_TOOLCHAIN_FILENAME='go1.26.12.linux-amd64.tar.gz'
+readonly GO_TOOLCHAIN_SHA256='625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f'
 # Align the compiler/sysroot authority with the canonical 150.0.7871.63 native
 # archive producer used by the selected provider locks and Linux release path.
 readonly CRONET_TOOLCHAIN_COMMIT='7e27f60f7f04a1c762b6bb69b4a44d7b24cd7a5d'
@@ -29,7 +29,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/openwrt-target-profile.sh"
 
 usage() {
 	cat <<'EOF'
-Usage: scripts/openwrt-stage-build.sh --source <current-source> --out <new-stage-root> --trust-roots-file <public-base64-file> --go-toolchain-archive <go1.26.11.linux-amd64.tar.gz> [--target-profile <x86-64|rockchip-armv8>] [--core-provider <sing-box|shtorm-extended>]
+Usage: scripts/openwrt-stage-build.sh --source <current-source> --out <new-stage-root> --trust-roots-file <public-base64-file> --go-toolchain-archive <go1.26.12.linux-amd64.tar.gz> [--target-profile <x86-64|rockchip-armv8>] [--core-provider <sing-box|shtorm-extended>]
 
 Required environment: the project-pinned Go and Node toolchains plus
 GOOS=linux, the profile's GOARCH, CGO_ENABLED=1 and the OpenWrt-musl CC/CXX compiler

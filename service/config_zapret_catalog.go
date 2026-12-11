@@ -8,7 +8,7 @@ import (
 	"errors"
 	"time"
 
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"

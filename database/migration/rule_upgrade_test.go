@@ -6,14 +6,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	validation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
+	"github.com/AviaryDevs/solovey-runtime/testsupport/nestedrules"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
 func TestRuleUpgradePreflightPreservesStoredPreimage(t *testing.T) {
 	for _, name := range []string{"route-and", "dns-or", "route-conflicting", "dns-action-only"} {
-		data, err := os.ReadFile(filepath.Join("..", "..", "internal", "singbox", "validation", "testdata", "nested_rules_v2026.3.3", name+".json"))
+		data, err := nestedrules.Read(name + ".json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -28,7 +29,7 @@ func TestRuleUpgradePreflightPreservesStoredPreimage(t *testing.T) {
 		if err := db.Exec("INSERT INTO settings (key,value) VALUES (?,?)", "config", string(data)).Error; err != nil {
 			t.Fatal(err)
 		}
-		_, expected := validation.PrepareRuleUpgrade(data)
+		_, expected := corerules.PrepareRuleUpgrade(data)
 		if expected != nil {
 			before, err := os.ReadFile(path)
 			if err != nil {
@@ -48,7 +49,7 @@ func TestRuleUpgradePreflightPreservesStoredPreimage(t *testing.T) {
 				t.Fatal("preflight differs from owner", err, expected)
 			}
 			if err != nil {
-				var actual, want *validation.RuleConditionError
+				var actual, want *corerules.RuleConditionError
 				if !errors.As(err, &actual) || !errors.As(expected, &want) || actual.Finding.Code != want.Finding.Code || actual.Finding.Path != want.Finding.Path {
 					t.Fatal("preflight lost stable reason/path")
 				}

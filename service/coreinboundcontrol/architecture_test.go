@@ -35,7 +35,7 @@ func TestPackageImportsStayInsideNarrowCoreBoundary(t *testing.T) {
 	allowedModuleImports := map[string]bool{
 		"github.com/AviaryDevs/solovey-ui/componenthost/health":        true,
 		"github.com/AviaryDevs/solovey-ui/componenthost/resources":     true,
-		"github.com/AviaryDevs/solovey-ui/core/registry":               true,
+		"github.com/AviaryDevs/solovey-runtime/core/registry":          true,
 		"github.com/AviaryDevs/solovey-ui/core/provider":               true,
 		"github.com/AviaryDevs/solovey-backend/storage/model":          true,
 		"github.com/AviaryDevs/solovey-ui/internal/singbox/validation": true,

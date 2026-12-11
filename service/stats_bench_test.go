@@ -10,8 +10,9 @@ import (
 	"unsafe"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	coreruntime "github.com/AviaryDevs/solovey-ui/core/runtime"
-	coretracker "github.com/AviaryDevs/solovey-ui/core/tracker"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundidentity"
+	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
+	coretracker "github.com/AviaryDevs/solovey-runtime/core/tracker"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	gormlogger "gorm.io/gorm/logger"
 )
@@ -76,9 +77,10 @@ func seedSyntheticUserStatsForBench(tb testing.TB, tracker *coretracker.StatsTra
 	}
 	samples := make([]coretracker.Stat, 0, n*2)
 	for i, client := range clients {
+		userID := inboundidentity.VPNUserID(client.Id)
 		samples = append(samples,
-			coretracker.Stat{DateTime: time.Now().Unix(), Resource: "user", Tag: client.Name, VPNUserID: client.VPNUserID(), Direction: true, Traffic: int64(i + 1)},
-			coretracker.Stat{DateTime: time.Now().Unix(), Resource: "user", Tag: client.Name, VPNUserID: client.VPNUserID(), Direction: false, Traffic: int64(i + 2)})
+			coretracker.Stat{DateTime: time.Now().Unix(), Resource: "user", Tag: client.Name, VPNUserID: userID, Direction: true, Traffic: int64(i + 1)},
+			coretracker.Stat{DateTime: time.Now().Unix(), Resource: "user", Tag: client.Name, VPNUserID: userID, Direction: false, Traffic: int64(i + 2)})
 	}
 	tracker.RestoreStats(samples)
 }

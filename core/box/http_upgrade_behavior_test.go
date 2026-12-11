@@ -1,9 +1,10 @@
-package box
+package box_test
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
+	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,7 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/sagernet/sing-box/adapter"
 	boxoutbound "github.com/sagernet/sing-box/adapter/outbound"
@@ -60,7 +61,7 @@ func TestAcceptedHTTPRuleSetPaths(t *testing.T) {
 			if err := options.UnmarshalJSONContext(ctx, raw); err != nil {
 				t.Fatal(err)
 			}
-			instance, err := NewBox(Options{Context: ctx, Options: options})
+			instance, err := corebox.NewBox(corebox.Options{Context: ctx, Options: options})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -103,7 +104,7 @@ func TestAcceptedRouteRuleSetGroups(t *testing.T) {
 			if err := options.UnmarshalJSONContext(ctx, raw); err != nil {
 				t.Fatal(err)
 			}
-			instance, err := NewBox(Options{Context: ctx, Options: options})
+			instance, err := corebox.NewBox(corebox.Options{Context: ctx, Options: options})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -159,14 +160,14 @@ func TestPinnedHTTPRuleSetCacheAndTags(t *testing.T) {
 	}))
 	defer server.Close()
 	cachePath := filepath.Join(t.TempDir(), "rule-cache.db")
-	open := func(path string) (*Box, adapter.RuleSet, error) {
+	open := func(path string) (*corebox.Box, adapter.RuleSet, error) {
 		ctx := registry.Context(context.Background())
 		raw := []byte(fmt.Sprintf(`{"log":{"disabled":true},"http_clients":[{"tag":"direct-http","engine":"go","version":2}],"route":{"final":"direct","default_http_client":"direct-http","rule_set":[{"tag":"cached","type":"remote","format":"source","url":%q,"http_client":"direct-http","update_interval":"1h"}],"rules":[{"rule_set":"cached","outbound":"direct"}]},"outbounds":[{"type":"direct","tag":"direct"}],"experimental":{"cache_file":{"enabled":true,"path":%q}}}`, server.URL+path, cachePath))
 		var options option.Options
 		if err := options.UnmarshalJSONContext(ctx, raw); err != nil {
 			return nil, nil, err
 		}
-		instance, err := NewBox(Options{Context: ctx, Options: options})
+		instance, err := corebox.NewBox(corebox.Options{Context: ctx, Options: options})
 		if err != nil {
 			return nil, nil, err
 		}
@@ -234,7 +235,7 @@ func TestPinnedHTTPRuleSetCacheAndTags(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := hits.Load()
-	instance, err := NewBox(Options{Context: ctx, Options: options})
+	instance, err := corebox.NewBox(corebox.Options{Context: ctx, Options: options})
 	if err != nil {
 		t.Fatal(err)
 	}

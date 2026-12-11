@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
@@ -14,7 +15,6 @@ import (
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/ssmcache"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"github.com/sagernet/sing-box/option"

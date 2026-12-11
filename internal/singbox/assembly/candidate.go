@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
@@ -18,7 +20,6 @@ import (
 	entityservices "github.com/AviaryDevs/solovey-ui/internal/entities/services"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/diagnostics"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/logger"
@@ -29,7 +30,7 @@ import (
 type RuntimeProjection struct {
 	Config                 []byte
 	Eligibility            runtimeprojection.Report
-	RuleCompatibility      []singboxvalidation.RuleFinding
+	RuleCompatibility      []corerules.RuleFinding
 	DNSCompatibility       []diagnostics.Finding
 	HTTPCompatibility      []diagnostics.Finding
 	TLSCompatibility       []diagnostics.Finding
@@ -209,7 +210,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 	}
 	sourceBase := data
 	var optionCompatibility []diagnostics.Finding
-	var compatibility []singboxvalidation.RuleFinding
+	var compatibility []corerules.RuleFinding
 	if upgrade {
 		base, err := singboxconfig.PrepareBaseOptionsUpgrade([]byte(data))
 		optionCompatibility = base.Findings
@@ -217,7 +218,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 			return RuntimeProjection{OptionsCompatibility: optionCompatibility}, err
 		}
 		data = string(base.Candidate)
-		upgrade, err := singboxvalidation.PrepareRuleUpgrade([]byte(data))
+		upgrade, err := corerules.PrepareRuleUpgrade([]byte(data))
 		compatibility = upgrade.Findings
 		if err != nil {
 			return RuntimeProjection{RuleCompatibility: compatibility, OptionsCompatibility: optionCompatibility}, err
@@ -226,7 +227,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 		for _, finding := range compatibility {
 			logger.Warningf("config rule compatibility: %s [%s]: %s", finding.Path, finding.Code, finding.Message)
 		}
-	} else if _, err := singboxvalidation.ValidateRuleConditions([]byte(data)); err != nil {
+	} else if _, err := corerules.ValidateRuleConditions([]byte(data)); err != nil {
 		return RuntimeProjection{}, err
 	}
 	eligibility, err := runtimeprojection.ValidateReferences(db, []byte(data))
