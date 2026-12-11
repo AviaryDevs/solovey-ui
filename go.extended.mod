@@ -24,7 +24,7 @@ require (
 	github.com/sagernet/sing-box v1.14.3
 	github.com/sagernet/sing-snell v0.0.0-20260904135315-bc5a12ac736f
 	github.com/shirou/gopsutil/v4 v4.26.5
-	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
+	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e // indirect
 	// v1.1.0 omits its license; select the upstream CC0 source grant.
 	github.com/zeebo/assert v1.3.0 // indirect
 	golang.org/x/crypto v0.60.0
@@ -266,7 +266,7 @@ require (
 	github.com/AviaryDevs/solovey-component-fallback-html v0.1.1
 	github.com/AviaryDevs/solovey-component-import-xui v0.1.6
 	github.com/AviaryDevs/solovey-component-observability-extra v0.1.2
-	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.5
+	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.6
 	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1
 	github.com/AviaryDevs/solovey-component-server-protection v0.1.1
 	github.com/AviaryDevs/solovey-component-telegram v0.1.1
