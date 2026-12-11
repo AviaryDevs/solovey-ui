@@ -71,10 +71,9 @@ func TestComponentsDoNotAllocateOrRenderHostNetworkResources(t *testing.T) {
 
 func TestNetworkPlannerHasNoComponentOrPolicyDependency(t *testing.T) {
 	root := moduleRoot(t)
-	forbidden := []string{
-		modulePath + "/components", modulePath + "/service", modulePath + "/database", protectionSourceModule,
+	if _, err := os.Stat(filepath.Join(root, "network", "nftables")); !os.IsNotExist(err) {
+		t.Fatalf("Product still has an editable nftables binding: %v", err)
 	}
-	assertNoImports(t, root, []string{"network/nftables"}, forbidden, "network mechanism ownership")
 	if _, err := os.Stat(filepath.Join(root, "network", "planner")); !os.IsNotExist(err) {
 		t.Fatalf("Product still has an editable Planner: %v", err)
 	}

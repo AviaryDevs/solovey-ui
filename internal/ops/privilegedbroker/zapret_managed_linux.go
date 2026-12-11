@@ -9,11 +9,11 @@ import (
 	"os"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-host/network/intent"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 )
 
 var errZapretManagedScope = errors.New("stock firewall4 currently supports managed Zapret recovery only for selected local Direct without other Outbound consumers, Zapret TUN, DNS detours or reply hooks")

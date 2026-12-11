@@ -190,6 +190,9 @@ func TestExternalComponentImportsPreserveSemanticOwnership(t *testing.T) {
 		{"service/notifications.go", source + "/service", false},
 		{"componentkit/telegram/transport.go", source + "/service", false},
 		{"components/telegram/component.go", source, true},
+		{"internal/ops/privilegedbroker/zapret_managed_linux.go", "github.com/AviaryDevs/solovey-component-zapret/binding/nftables", true},
+		{"internal/ops/privilegedbroker/server.go", "github.com/AviaryDevs/solovey-component-zapret/binding/nftables", false},
+		{"internal/ops/privilegedbroker/zapret_managed_linux.go", "github.com/AviaryDevs/solovey-component-zapret/strategy", false},
 		{"components/telegram/service/delivery.go", source + "/service", true},
 		{"app/components_generated.go", source, true},
 		{"components/observability-extra/component.go", observations, true},
@@ -255,6 +258,11 @@ func componentImportAllowed(rel, imported string) bool {
 	// Current facts, Diagnostics, Health and other components retain their owners.
 	if imported == modulePath+"/components/observability-extra/history" &&
 		(rel == "service/observability/service.go" || rel == "service/observability/types.go") {
+		return true
+	}
+	// The installed Zapret broker supplies activation authority to this binding.
+	if imported == modulePath+"/components/zapret/binding/nftables" &&
+		strings.HasPrefix(rel, "internal/ops/privilegedbroker/zapret_") {
 		return true
 	}
 	if strings.HasPrefix(rel, "app/") || strings.HasPrefix(rel, "cmd/") {

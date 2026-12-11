@@ -7,8 +7,8 @@ import (
 	"errors"
 	"github.com/AviaryDevs/solovey-platform/brokerframe"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 )
 
 // These records are local to the privileged owner, not framed broker verbs.
