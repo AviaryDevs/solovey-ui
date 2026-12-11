@@ -13,6 +13,7 @@ import (
 
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	feature "github.com/AviaryDevs/solovey-component-blockcheck"
+	"github.com/AviaryDevs/solovey-component-blockcheck/panelstore"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/gin-gonic/gin"
 )
@@ -24,7 +25,7 @@ func registerRoutes(routes *gin.RouterGroup, ports componenthost.Ports, componen
 			return
 		}
 		c.Header("Cache-Control", "no-store")
-		catalog, err := readCatalog(c.Request.Context(), dbsqlite.DB())
+		catalog, err := storage.ReadCatalog(c.Request.Context(), dbsqlite.DB())
 		ports.HTTP.JSONObj(c, catalog.View(), err)
 	})
 	group.POST("/groups", func(c *gin.Context) {
@@ -37,7 +38,7 @@ func registerRoutes(routes *gin.RouterGroup, ports componenthost.Ports, componen
 			ports.HTTP.JSONObj(c, nil, feature.ErrInvalidGroup)
 			return
 		}
-		catalog, err := changeCatalog(c.Request.Context(), dbsqlite.DB(), request)
+		catalog, err := storage.ChangeCatalog(c.Request.Context(), dbsqlite.DB(), request)
 		if err == nil && ports.Audit.Audit != nil {
 			ports.Audit.Audit(c, "blockcheck_groups_changed", feature.ID, "", "", map[string]any{"action": request.Action, "revision": catalog.Revision()})
 		}
@@ -60,8 +61,8 @@ func registerRoutes(routes *gin.RouterGroup, ports componenthost.Ports, componen
 			ports.HTTP.JSONObj(c, nil, feature.ErrInvalidHistory)
 			return
 		}
-		history, err := readHistoryPage(c.Request.Context(), dbsqlite.DB(), time.Now(), historyFilter{
-			all: view == "all", groupID: groupID, before: c.Query("before"),
+		history, err := storage.ReadHistoryPage(c.Request.Context(), dbsqlite.DB(), time.Now(), panelstore.HistoryFilter{
+			All: view == "all", GroupID: groupID, Before: c.Query("before"),
 		})
 		ports.HTTP.JSONObj(c, history, err)
 	})
@@ -79,7 +80,7 @@ func registerRoutes(routes *gin.RouterGroup, ports componenthost.Ports, componen
 			return
 		}
 		ctx := c.Request.Context()
-		catalog, err := readRunCatalog(ctx, dbsqlite.DB(), request.CatalogRevision, request.GroupID, false)
+		catalog, err := storage.ReadRunCatalog(ctx, dbsqlite.DB(), request.CatalogRevision, request.GroupID, false)
 		if err != nil {
 			ports.HTTP.JSONObj(c, nil, err)
 			return
@@ -106,7 +107,7 @@ func registerRoutes(routes *gin.RouterGroup, ports componenthost.Ports, componen
 			return
 		}
 		ctx := c.Request.Context()
-		catalog, err := readRunCatalog(ctx, dbsqlite.DB(), request.CatalogRevision, request.GroupID, request.All)
+		catalog, err := storage.ReadRunCatalog(ctx, dbsqlite.DB(), request.CatalogRevision, request.GroupID, request.All)
 		if err != nil {
 			ports.HTTP.JSONObj(c, nil, err)
 			return
@@ -124,19 +125,19 @@ func registerRoutes(routes *gin.RouterGroup, ports componenthost.Ports, componen
 				c.Header("X-Accel-Buffering", "no")
 				historyID = event.Job.OperationID
 				writeCtx, stop := context.WithTimeout(ctx, time.Second)
-				historyErr = beginHistory(writeCtx, db, historyID, *event.StartedAt)
+				historyErr = storage.BeginHistory(writeCtx, db, historyID, *event.StartedAt)
 				stop()
 			}
 			run, item := capture.Observe(event)
 			if item != nil && historyErr == nil {
 				writeCtx, stop := context.WithTimeout(ctx, time.Second)
-				historyErr = writeHistoryGroup(db.WithContext(writeCtx), historyID, historyPosition, *item)
+				historyErr = panelstore.WriteHistoryGroup(db.WithContext(writeCtx), historyID, historyPosition, *item)
 				stop()
 				historyPosition++
 			}
 			if run != nil {
 				writeCtx, stop := context.WithTimeout(ctx, time.Second)
-				saved := historyErr == nil && retainHistory(writeCtx, db, *run) == nil
+				saved := historyErr == nil && storage.RetainHistory(writeCtx, db, *run) == nil
 				stop()
 				event.HistorySaved = &saved
 			}
