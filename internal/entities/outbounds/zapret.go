@@ -10,10 +10,10 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
+	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"
@@ -341,7 +341,7 @@ func readZapretRouteDefaults(db *gorm.DB) (zapretRouteDefaults, error) {
 		return defaults, err
 	}
 	if base.Key == "" {
-		base.Value = singboxconfig.DefaultBaseConfig
+		base.Value = baseconfig.DefaultBaseConfig
 	}
 	var config struct {
 		Route map[string]json.RawMessage
@@ -349,14 +349,14 @@ func readZapretRouteDefaults(db *gorm.DB) (zapretRouteDefaults, error) {
 	if err := json.Unmarshal([]byte(base.Value), &config); err != nil {
 		return defaults, err
 	}
-	mark, err := singboxconfig.RouteDefaultMark(config.Route)
+	mark, err := baseconfig.RouteDefaultMark(config.Route)
 	if err != nil {
 		return defaults, fmt.Errorf("%w: %w", ErrZapretPacketPathUnqualified, err)
 	}
 	if bits := mark &^ planner.ZapretRoutingMarkMask; bits != 0 {
 		return defaults, fmt.Errorf("%w: route.default_mark overlaps Zapret bits 0x%x", ErrZapretPacketPathUnqualified, bits)
 	}
-	name, autoDetect, err := singboxconfig.RouteInterfaceDefaults(config.Route)
+	name, autoDetect, err := baseconfig.RouteInterfaceDefaults(config.Route)
 	if err != nil {
 		return defaults, fmt.Errorf("%w: %w", ErrZapretPacketPathUnqualified, err)
 	}

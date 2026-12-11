@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
@@ -132,14 +133,14 @@ func validateZapretCoreProfile(config []byte, bound bool) error {
 	if !bound {
 		return nil
 	}
-	mark, err := singboxconfig.RouteDefaultMark(candidate.Route)
+	mark, err := baseconfig.RouteDefaultMark(candidate.Route)
 	if err != nil {
 		return fmt.Errorf("%w: %w", entityoutbounds.ErrZapretPacketPathUnqualified, err)
 	}
 	if bits := mark &^ planner.ZapretRoutingMarkMask; bits != 0 {
 		return fmt.Errorf("%w: route.default_mark overlaps Zapret bits 0x%x", entityoutbounds.ErrZapretPacketPathUnqualified, bits)
 	}
-	if _, _, err := singboxconfig.RouteInterfaceDefaults(candidate.Route); err != nil {
+	if _, _, err := baseconfig.RouteInterfaceDefaults(candidate.Route); err != nil {
 		return fmt.Errorf("%w: %w", entityoutbounds.ErrZapretPacketPathUnqualified, err)
 	}
 	for key := range candidate.Route {
@@ -203,7 +204,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 			return RuntimeProjection{}, result.Error
 		}
 		if result.RowsAffected == 0 {
-			data = singboxconfig.DefaultBaseConfig
+			data = baseconfig.DefaultBaseConfig
 		} else {
 			data = setting.Value
 		}
@@ -256,13 +257,13 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 		return RuntimeProjection{}, err
 	}
 
-	sections := singboxconfig.RuntimeSections{
+	sections := baseconfig.RuntimeSections{
 		Inbounds:  inbounds,
 		Outbounds: outbounds,
 		Services:  services,
 		Endpoints: endpoints,
 	}
-	config, err := singboxconfig.MergeRuntimeConfig(json.RawMessage(data), sections)
+	config, err := baseconfig.MergeRuntimeConfig(json.RawMessage(data), sections)
 	projection := RuntimeProjection{Config: config, Eligibility: eligibility, RuleCompatibility: compatibility, OptionsCompatibility: optionCompatibility}
 	if err != nil {
 		return projection, err
@@ -276,7 +277,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 	}
 	projection.Config = config
 	if sourceBase != data {
-		original, err = singboxconfig.MergeRuntimeConfig(json.RawMessage(sourceBase), sections)
+		original, err = baseconfig.MergeRuntimeConfig(json.RawMessage(sourceBase), sections)
 		if err != nil {
 			return projection, err
 		}

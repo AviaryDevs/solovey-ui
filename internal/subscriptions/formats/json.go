@@ -6,6 +6,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
+	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
@@ -296,7 +297,7 @@ func ruleSetTags(ruleSet interface{}) []string {
 		return nil
 	}
 	raw, _ := json.Marshal(object["tag"])
-	tags, _ := singboxconfig.RuleSetTags(raw)
+	tags, _ := baseconfig.RuleSetTags(raw)
 	return tags
 }
 
