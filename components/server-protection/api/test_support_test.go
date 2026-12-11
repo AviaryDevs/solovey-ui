@@ -16,8 +16,8 @@ import (
 
 	protectionfronting "github.com/AviaryDevs/solovey-component-server-protection/service/fronting"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/gin-gonic/gin"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

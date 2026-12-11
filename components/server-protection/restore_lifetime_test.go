@@ -1,4 +1,6 @@
-package repository
+//go:build !minimal
+
+package serverprotection
 
 import (
 	"context"
@@ -6,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 )
 
@@ -31,11 +34,11 @@ func TestMigrationRetainsPrivateRestoreDatabaseContext(t *testing.T) {
 	if err := database.Exec("SELECT 1").Error; !errors.Is(err, dbsqlite.ErrMaintenance) {
 		t.Fatalf("ordinary candidate access = %v", err)
 	}
-	if err := Migrate(database.WithContext(ctx)); err != nil {
+	if err := repository.Migrate(database.WithContext(ctx)); err != nil {
 		t.Fatalf("private owner migration: %v", err)
 	}
 	owner.End()
-	if err := database.Model(&SettingsModel{}).Count(new(int64)).Error; err != nil {
+	if err := database.Model(&repository.SettingsModel{}).Count(new(int64)).Error; err != nil {
 		t.Fatalf("published owner state: %v", err)
 	}
 }

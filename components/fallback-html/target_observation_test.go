@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
 	neutral "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	"github.com/AviaryDevs/solovey-ui/componenthost/hostref"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	"github.com/AviaryDevs/solovey-ui/components/fallback-html/authority"
 	fallbackdomain "github.com/AviaryDevs/solovey-ui/components/fallback-html/domain"
 	fallbackservice "github.com/AviaryDevs/solovey-ui/components/fallback-html/service"
 )

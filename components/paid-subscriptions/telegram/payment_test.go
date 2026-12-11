@@ -13,8 +13,8 @@ import (
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	"github.com/AviaryDevs/solovey-component-paid-subscriptions"
 	paidprovider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
+	paidsettings "github.com/AviaryDevs/solovey-component-paid-subscriptions/settings"
 	paidstore "github.com/AviaryDevs/solovey-component-paid-subscriptions/store"
-	paidsettings "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/settings"
 )
 
 func TestCreateOrderRejectsInvalidTTLBeforePersistence(t *testing.T) {

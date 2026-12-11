@@ -134,7 +134,7 @@ func TestComponentDatabaseResourcesHaveUniqueOwners(t *testing.T) {
 
 func TestRetiredServerProtectionMutationSurfacesStayAbsent(t *testing.T) {
 	root := moduleRoot(t)
-	retired := []string{"components/server-protection/cmd/solovey-protect-helper", "components/server-protection/service/classifier", "components/server-protection/service/handoff", "components/server-protection/service/recoverypath", "components/server-protection/service/helper/process.go", "components/server-protection/service/repository/port_operations.go"}
+	retired := []string{"components/server-protection/cmd/solovey-protect-helper", "components/server-protection/service/classifier", "components/server-protection/service/handoff", "components/server-protection/service/recoverypath", "components/server-protection/service/helper/process.go", "components/server-protection/service/repository", "components/server-protection/service/artifacts"}
 	for _, relative := range retired {
 		path := filepath.Join(root, filepath.FromSlash(relative))
 		info, err := os.Stat(path)

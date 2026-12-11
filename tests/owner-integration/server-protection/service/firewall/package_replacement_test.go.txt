@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
+	artifacts "github.com/AviaryDevs/solovey-component-server-protection/service/artifacts"
 	operations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	repository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	artifacts "github.com/AviaryDevs/solovey-ui/components/server-protection/service/artifacts"
 	helper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
-	repository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/AviaryDevs/solovey-ui/database/migration"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	sptest "github.com/AviaryDevs/solovey-ui/testsupport/serverprotection"

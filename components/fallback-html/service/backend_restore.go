@@ -5,9 +5,10 @@ package service
 import (
 	"context"
 	"errors"
+	fallbackrepo "github.com/AviaryDevs/solovey-component-fallback-html/repository"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/components/fallback-html/authority"
+	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
 	fallbackdomain "github.com/AviaryDevs/solovey-ui/components/fallback-html/domain"
 	"gorm.io/gorm"
 )
@@ -83,7 +84,7 @@ func NormalizeRestoredData(ctx context.Context, db *gorm.DB) error {
 			return err
 		}
 		for _, site := range sites {
-			if err := recordEvent(&backendStore{db: tx}, site.ID, "system", "site_restore_deactivated", map[string]any{
+			if err := recordEvent(fallbackrepo.New(tx, nil, nil), site.ID, "system", "site_restore_deactivated", map[string]any{
 				"reason": message,
 			}); err != nil {
 				return err

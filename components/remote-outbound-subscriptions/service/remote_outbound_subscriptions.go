@@ -9,7 +9,7 @@ import (
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	remotedomain "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/domain"
-	remotesettings "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/internal/settings"
+	settingsreader "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/internal/settings"
 	remotesubservice "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/service/internal"
 	coreservice "github.com/AviaryDevs/solovey-ui/service"
 
@@ -33,7 +33,7 @@ func (s *RemoteOutboundService) runtime() *coreservice.Runtime {
 func (s *RemoteOutboundService) implementation() *remotesubservice.Service {
 	return &remotesubservice.Service{
 		Effects:       remoteOutboundEffects{runtime: s.runtime()},
-		Settings:      remotesettings.Reader{},
+		Settings:      settingsreader.Reader{},
 		OutboundHTTP:  s.OutboundHTTP,
 		ProbeOutbound: s.probeSourceOutbound,
 	}

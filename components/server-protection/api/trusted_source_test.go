@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	clientidentity "github.com/AviaryDevs/solovey-backend/security/clientidentity"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	"github.com/gin-gonic/gin"
 )
 

@@ -18,7 +18,7 @@
       "asset": "service/firewall/composition_test.go.txt",
       "package": "service/firewall",
       "file": "composition_test.go",
-      "sha256": "19897ad21f60d038d85cc6adf11e3f11c2b5fa65fa07b05f1b40bd1f2eb2c520"
+      "sha256": "34f823d78e9c8228d04f1b9c267aa8bd25c8d625b91f8f09ba6458ab637792e1"
     },
     {
       "asset": "service/firewall/contribution_identity_test.go.txt",
@@ -30,7 +30,7 @@
       "asset": "service/firewall/durable_fixtures_test.go.txt",
       "package": "service/firewall",
       "file": "durable_fixtures_test.go",
-      "sha256": "da2777b548a0b355e1305c5d75ee822de8466586c5baea67d41d3641ba168078"
+      "sha256": "cb60e677bec9bf93e715e29b2cbde106945bdb923ae921d73e66a5b79a37be3b"
     },
     {
       "asset": "service/firewall/endpoint_plan_test.go.txt",
@@ -42,7 +42,7 @@
       "asset": "service/firewall/expired_process_test.go.txt",
       "package": "service/firewall",
       "file": "expired_process_test.go",
-      "sha256": "4ac3315e81e10ae913c365758b3fa487d6dfaaf7e3d2de361a38bcefb041f809"
+      "sha256": "4d8b0fcb79ae8afe092cd62ed6959bcd64a40e19f6ddb012913c8979a72fc02f"
     },
     {
       "asset": "service/firewall/network_plan_test.go.txt",
@@ -60,13 +60,13 @@
       "asset": "service/firewall/operator_resolution_test.go.txt",
       "package": "service/firewall",
       "file": "operator_resolution_test.go",
-      "sha256": "ede88e06f53a4c70032fc08afd3f85fb697480eedc25fadb4ed97de55244bf8f"
+      "sha256": "6fe19df59d20995d438174aaa618ed03895f5c370605c24096fd6d5985d9fe57"
     },
     {
       "asset": "service/firewall/package_replacement_test.go.txt",
       "package": "service/firewall",
       "file": "package_replacement_test.go",
-      "sha256": "f6564f4360d32f8e68e92d8adbf6fbe8165ef4f555f50a0192cc62bb99a2b7f9"
+      "sha256": "cab76819d6d50a5bb92f0ffb65ad7bcac47bb38d2f7f2436cab7f4f4299f6180"
     },
     {
       "asset": "service/firewall/policy_boundary_test.go.txt",
@@ -90,7 +90,7 @@
       "asset": "service/firewall/retained_public_test.go.txt",
       "package": "service/firewall",
       "file": "retained_public_test.go",
-      "sha256": "9c4ae32b55c1313ae77a15d6669a2bd36ffa6d7f9b850a1b9939c86f39076f5e"
+      "sha256": "92bcef043d466e70d09f7113a402921ff73c355c8da841fd8e0bfdb1296b0779"
     },
     {
       "asset": "service/firewall/runtime_crash_test.go.txt",
@@ -102,7 +102,7 @@
       "asset": "service/firewall/runtime_sqlite_lock_test.go.txt",
       "package": "service/firewall",
       "file": "runtime_sqlite_lock_test.go",
-      "sha256": "73f45507fbb5bf4c75bd1e0c58eda0d6dd652fcc659d042b8355322b150c3c7a"
+      "sha256": "af7d1b704fe2d18c975aba813e093efe2c2ceb80c24ce962254b58bf48f0ca44"
     },
     {
       "asset": "service/firewall/runtime_terminalization_test.go.txt",
@@ -120,7 +120,7 @@
       "asset": "service/firewall/ssh_management_chain_test.go.txt",
       "package": "service/firewall",
       "file": "ssh_management_chain_test.go",
-      "sha256": "7babacb260b13c302986ef2c8209c80c8251eec0c87f803db54c8a00c4af2da8"
+      "sha256": "c7e3bb6db82558230be406b8426fb95cf8c22ce5239226837886f54f6538b174"
     },
     {
       "asset": "service/firewall/test_doubles_test.go.txt",
@@ -138,13 +138,13 @@
       "asset": "service/firewall/workflow_fake_ci_test.go.txt",
       "package": "service/firewall",
       "file": "workflow_fake_ci_test.go",
-      "sha256": "d4b52ee0b1542f90cdbaf14c57a4fc43e50b60e1fde2c576ab8dd3055f9eb866"
+      "sha256": "f9c11ff19034e6c96f335ccb3af17d8790333febb997cf81fc6180d1513638ca"
     },
     {
       "asset": "service/firewall/workflow_test.go.txt",
       "package": "service/firewall",
       "file": "workflow_test.go",
-      "sha256": "e1f25f6c6ed4dfc340459c868081446de61ecd531843ef6ad0622f5eea87f962"
+      "sha256": "1749205b2acdb6a721b7cb38b8efef81923b93714540f04fd2a5bccfa75c5727"
     },
     {
       "asset": "service/fronting/performance_isolated_v2_test.go.txt",
@@ -186,19 +186,19 @@
       "asset": "service/fronting/sni_workflow_v2_test.go.txt",
       "package": "service/fronting",
       "file": "sni_workflow_v2_test.go",
-      "sha256": "c68ab09e176ba2e3b454345a51356121913c13a305f693bb333418e78da7c622"
+      "sha256": "3e391ad5b4911628f51e5477bd976c8a9555537e1284869f185c6e4d05fcae63"
     },
     {
       "asset": "service/fronting/workflow_test.go.txt",
       "package": "service/fronting",
       "file": "workflow_test.go",
-      "sha256": "daf31619c645d0f95c3c8bacaf3675e616ec175947de84999f0a583100cbd078"
+      "sha256": "354bbd94c02548a84ca6d3a586a87f33b4971238d9ab908bd4154ea3882c08ee"
     },
     {
       "asset": "service/fronting/workflow_v2_test.go.txt",
       "package": "service/fronting",
       "file": "workflow_v2_test.go",
-      "sha256": "3a365df12af5b9aafe1e2c66b96fce5084b167136afb48ff0bfd1b4297aa16ff"
+      "sha256": "2d81cc17002e6360e7d6ec42c171b3970310be35ea947cb6db6afbdd25d68f49"
     },
     {
       "asset": "service/interception/performance_test.go.txt",
@@ -216,13 +216,13 @@
       "asset": "service/localproxy/localproxy_test.go.txt",
       "package": "service/localproxy",
       "file": "localproxy_test.go",
-      "sha256": "2ebadef0fa2f0bc6b3398e6d06091deb2ec32b1ef7a2cdbd5377db1bf749aa87"
+      "sha256": "56e9ce5609220e6367802d6ade26eae292504ec86910c859948c6ccbab5cdeda"
     },
     {
       "asset": "service/nativefallback/core_checkpoint_retention_integration_test.go.txt",
       "package": "service/nativefallback",
       "file": "core_checkpoint_retention_integration_test.go",
-      "sha256": "1aacb5f9f53624f68d9f5e1db3188757bf4a7bfcc26d5368b5fec21171b0b477"
+      "sha256": "458cbf2ca6c32d0e374c1e37c0010795a6442a23054d9db4bef1304b783f01c4"
     },
     {
       "asset": "service/nativefallback/performance_test.go.txt",
@@ -240,19 +240,19 @@
       "asset": "service/nativefallback/workflow_test.go.txt",
       "package": "service/nativefallback",
       "file": "workflow_test.go",
-      "sha256": "9b0ae4dba429411c30b148cdce7f9b6a1ea40eb7576113829f94e7ed7a1f52ca"
+      "sha256": "feb649d2311d536960327019f96450ee48b0c2317d35df5223ec731eda0c90b8"
     },
     {
       "asset": "service/observation/worker_test.go.txt",
       "package": "service/observation",
       "file": "worker_test.go",
-      "sha256": "1d19819aa8374f3d3571074c6015144a75777d5d5ab21169c2b0a64d928caa3f"
+      "sha256": "d9fdafbd58b55b286b2e3bd81f5015da5c8e7f37e0ab400e33eaf2b490e21579"
     },
     {
       "asset": "service/operations/manager_test.go.txt",
       "package": "service/operations",
       "file": "manager_test.go",
-      "sha256": "350c1cdd5f475eb3f19bdd85143a49b7fab1f2c607004cc4d99eb1e5633c03ab"
+      "sha256": "ab4a5fd41b74300b13bc91027f48caaa5ead3ffd224aa56799700e3e0b7dac49"
     },
     {
       "asset": "service/operations/runtime_recovery_test.go.txt",

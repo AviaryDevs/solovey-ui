@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	fallbackrepo "github.com/AviaryDevs/solovey-component-fallback-html/repository"
 	"io"
 	"net"
 	"net/http"
@@ -1646,7 +1647,7 @@ func openFallbackDB(t *testing.T) (*gorm.DB, string) {
 	}
 	t.Cleanup(func() { _ = dbsqlite.Close() })
 	db := dbsqlite.DB()
-	if err := fallbackdomain.EnsureSchema(db); err != nil {
+	if err := fallbackrepo.EnsureSchema(db); err != nil {
 		t.Fatalf("fallback schema: %v", err)
 	}
 	return db, dir

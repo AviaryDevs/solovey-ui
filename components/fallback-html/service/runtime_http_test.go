@@ -28,10 +28,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
 	neutral "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	"github.com/AviaryDevs/solovey-ui/componenthost/hostref"
 	"github.com/AviaryDevs/solovey-ui/componenthost/publicsurface"
-	"github.com/AviaryDevs/solovey-ui/components/fallback-html/authority"
 	fallbackdomain "github.com/AviaryDevs/solovey-ui/components/fallback-html/domain"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
