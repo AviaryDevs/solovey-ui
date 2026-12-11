@@ -10,3 +10,5 @@ This generated projection is the accepted M4A input tuple from Product commit 2b
 - Eight contributions: fallback-html, import-xui, observability-extra, paid-subscriptions, panel-update-ui, remote-outbound-subscriptions, server-protection, telegram.
 
 Consumers must verify an independently admitted archive hash before extracting, then verify the trusted manifest digest with the accepted validator. Do not infer trust by hashing the supplied payload. New inputs require a new digest-named file and review; never replace this fixture in place.
+
+- Current architecture input: manifest SHA256 77ee531bf0847e0cd6cfa9f9989354e3dff9040be7697ecb915ee1a5cea3e2bf, archive SHA256 2d6fe1c90456a6203cf7a8082b12b60fb8d51f2e0b6aa4d393a111ab4168c724, source-lock digest 49c8d4545175b1796339e207eab16012527d5d19cc1e8c1c47e390b996e89569. It is a new immutable input tuple for the current component owner pins.

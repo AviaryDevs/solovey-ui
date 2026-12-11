@@ -4,7 +4,7 @@ package telegram
 
 import (
 	"github.com/AviaryDevs/solovey-component-paid-subscriptions/customerbot"
-	paidstore "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/paid/store"
+	paidstore "github.com/AviaryDevs/solovey-component-paid-subscriptions/panelstore"
 	sublocal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/local"
 	"gorm.io/gorm"
 )

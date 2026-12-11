@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
+	nftables "github.com/AviaryDevs/solovey-platform/network/nftadapter"
 
 	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/durable"
 )

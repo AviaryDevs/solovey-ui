@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/AviaryDevs/solovey-platform/brokerframe"
 	"path/filepath"
 	"strings"
 )
@@ -91,7 +92,7 @@ func LoadManifest(path string) (Manifest, error) {
 		return Manifest{}, errors.New("broker client manifest is unsafe")
 	}
 	var manifest Manifest
-	if err := decodeStrict(data, &manifest); err != nil {
+	if err := brokerframe.DecodeStrict(data, &manifest); err != nil {
 		return Manifest{}, fmt.Errorf("decode broker client manifest: %w", err)
 	}
 	expected := manifest.Revision

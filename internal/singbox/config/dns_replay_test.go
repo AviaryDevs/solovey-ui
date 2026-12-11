@@ -8,13 +8,13 @@ import (
 	"embed"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
 
@@ -56,7 +56,7 @@ func TestAcceptedDNSFixtureReplay(t *testing.T) {
 			if hex.EncodeToString(sum[:]) != f.SHA {
 				t.Fatal("captured bytes changed")
 			}
-			p, err := singboxconfig.PrepareDNSUpgrade(raw)
+			p, err := compatibility.PrepareDNSUpgrade(raw)
 			p.Findings = append(p.Findings, entityinbounds.TUNDNSFindings(raw)...)
 			if err == nil {
 				err = diagnostics.FirstError(p.Findings)
@@ -79,7 +79,7 @@ func TestAcceptedDNSFixtureReplay(t *testing.T) {
 			if err := validation.ValidateConfig(p.Candidate); err != nil {
 				t.Fatalf("official candidate rejected: %v", err)
 			}
-			second, err := singboxconfig.PrepareDNSUpgrade(p.Candidate)
+			second, err := compatibility.PrepareDNSUpgrade(p.Candidate)
 			if err != nil || !bytes.Equal(p.Candidate, second.Candidate) {
 				t.Fatal("retry changed candidate")
 			}

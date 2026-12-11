@@ -1,66 +1,25 @@
+// Package tagrefs reads reference-bearing rows in the caller's Panel transaction.
+// Runtime resolves their configuration semantics.
 package tagrefs
 
 import (
-	"sort"
-	"strings"
-
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-ui/util/common"
-
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	"gorm.io/gorm"
 )
 
-// TagReference describes one stored configuration site that points at a tag.
-// Lazy references are resolved by sing-box at use time. Eager references are
-// captured when an adapter is built, so replacing that adapter needs a restart.
-type TagReference struct {
-	Kind    string
-	Locator string
-	Lazy    bool
-}
-
-func Eager(refs []TagReference) []TagReference {
-	eager := make([]TagReference, 0, len(refs))
-	for _, ref := range refs {
-		if !ref.Lazy {
-			eager = append(eager, ref)
-		}
-	}
-	return eager
-}
-
-func FormatError(entityKind string, tag string, refs []TagReference) error {
-	locators := make([]string, 0, len(refs))
-	seen := make(map[string]struct{}, len(refs))
-	for _, ref := range refs {
-		if _, ok := seen[ref.Locator]; ok {
-			continue
-		}
-		seen[ref.Locator] = struct{}{}
-		locators = append(locators, ref.Locator)
-	}
-	sort.Strings(locators)
-
-	hint := "remove the reference or point it to another " + entityKind + " first"
-	if entityKind == "outbound" || entityKind == "endpoint" {
-		hint = "remove the reference or point it to another outbound (for example direct) first"
-	}
-	return common.NewErrorf("%s %q is still referenced by: %s; %s",
-		entityKind, tag, strings.Join(locators, ", "), hint)
-}
-
-func Inbound(tx *gorm.DB, tag string) ([]TagReference, error) {
+func Inbound(tx *gorm.DB, tag string) ([]runtimerefs.TagReference, error) {
 	rows, err := ssmServiceRows(tx)
 	if err != nil {
 		return nil, err
 	}
-	refs := scanServiceRowsForInboundTag(rows, tag)
+	refs := runtimerefs.ScanServiceInboundReferences(projectServices(rows), tag)
 	if tx.Migrator().HasTable(&model.Inbound{}) {
 		var inbounds []model.Inbound
 		if err := tx.Select("id", "type", "tag", "options").Find(&inbounds).Error; err != nil {
 			return nil, err
 		}
-		groups, err := inboundGroupReferences(inbounds, tag)
+		groups, err := runtimerefs.ScanInboundGroups(projectInbounds(inbounds), tag)
 		if err != nil {
 			return nil, err
 		}
@@ -74,7 +33,7 @@ func SSMCascadeServiceIDs(tx *gorm.DB, inboundTag string) ([]uint, error) {
 	if err != nil {
 		return nil, err
 	}
-	return ssmServiceIdsReferencingInbound(rows, inboundTag), nil
+	return runtimerefs.SSMBindings(projectServices(rows), inboundTag), nil
 }
 
 func ssmServiceRows(tx *gorm.DB) ([]model.Service, error) {
@@ -87,30 +46,30 @@ func ssmServiceRows(tx *gorm.DB) ([]model.Service, error) {
 // Outbound scans the whole outbound namespace. sing-box resolves
 // outbounds and endpoints by tag in one namespace, so both tables must be
 // considered together with service detours and base config references.
-func Outbound(tx *gorm.DB, tag string, excludeOutboundID uint, excludeEndpointID uint) ([]TagReference, error) {
+func Outbound(tx *gorm.DB, tag string, excludeOutboundID uint, excludeEndpointID uint) ([]runtimerefs.TagReference, error) {
 	var outbounds []model.Outbound
 	if err := tx.Model(model.Outbound{}).Select("id", "type", "tag", "options").Find(&outbounds).Error; err != nil {
 		return nil, err
 	}
-	refs := scanOutboundRowsForTag(outbounds, tag, excludeOutboundID)
+	refs := runtimerefs.ScanOutboundReferences(projectOutbounds(outbounds), tag, excludeOutboundID)
 
 	var endpoints []model.Endpoint
 	if err := tx.Model(model.Endpoint{}).Select("id", "type", "tag", "options").Find(&endpoints).Error; err != nil {
 		return nil, err
 	}
-	refs = append(refs, scanEndpointRowsForTag(endpoints, tag, excludeEndpointID)...)
+	refs = append(refs, runtimerefs.ScanEndpointReferences(projectEndpoints(endpoints), tag, excludeEndpointID)...)
 
 	var services []model.Service
 	if err := tx.Model(model.Service{}).Select("id", "type", "tag", "options").Find(&services).Error; err != nil {
 		return nil, err
 	}
-	refs = append(refs, scanServiceRowsForOutboundDetour(services, tag)...)
+	refs = append(refs, runtimerefs.ScanServiceOutboundReferences(projectServices(services), tag)...)
 
 	blob, err := configBlobFrom(tx)
 	if err != nil {
 		return nil, err
 	}
-	blobRefs, err := scanConfigBlobForOutboundTag(blob, tag)
+	blobRefs, err := runtimerefs.ScanBaseOutboundReferences(blob, tag)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +89,7 @@ func configBlobFrom(tx *gorm.DB) ([]byte, error) {
 }
 
 // Service references are eagerly bound by the DNS transport owner.
-func Service(tx *gorm.DB, tag string) ([]TagReference, error) {
+func Service(tx *gorm.DB, tag string) ([]runtimerefs.TagReference, error) {
 	if !tx.Migrator().HasTable(&model.Setting{}) {
 		return nil, nil
 	}
@@ -138,5 +97,5 @@ func Service(tx *gorm.DB, tag string) ([]TagReference, error) {
 	if err != nil {
 		return nil, err
 	}
-	return projectedBaseReferences(base, "services", tag)
+	return runtimerefs.ScanBaseReferences(base, "services", tag)
 }

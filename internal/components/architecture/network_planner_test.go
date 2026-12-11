@@ -22,9 +22,9 @@ func TestComponentNetworkAdapterEntrypointsAreBrokerScoped(t *testing.T) {
 		{"components/example/feature.go", ".", "NewEngine", true},
 		{"components/server-protection/service/helper/engine.go", "n", "n.NewEngine", false},
 		{"components/server-protection/service/helper/network_adapter.go", "n", "n.RemoveManagedTableForPackageRemoval", false},
-		{"components/server-protection/service/firewall/preview.go", "n", "n.RenderProtection", false},
+		{"components/server-protection/service/firewall/preview.go", "n", "n.RenderCanonicalProtection", false},
 	} {
-		source := "package fixture\nimport " + fixture.alias + " \"" + modulePath + "/network/nftables\"\nvar selected = " + fixture.expression
+		source := "package fixture\nimport " + fixture.alias + " \"" + platformNFTAdapter + "\"\nvar selected = " + fixture.expression
 		file, err := parser.ParseFile(token.NewFileSet(), fixture.path, source, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -36,12 +36,14 @@ func TestComponentNetworkAdapterEntrypointsAreBrokerScoped(t *testing.T) {
 	}
 }
 
-func TestRetiredComponentNetworkAdapterStaysAbsent(t *testing.T) {
+func TestRetiredNetworkAdaptersStayAbsent(t *testing.T) {
 	root := moduleRoot(t)
 	for _, name := range []string{"nft_backend.go", "nft_semantics.go", "nft_rollback.go"} {
-		path := filepath.Join(root, "components", "server-protection", "service", "helper", name)
-		if _, err := os.Stat(path); !os.IsNotExist(err) {
-			t.Errorf("retired Component network implementation returned: %s (%v)", name, err)
+		for _, directory := range []string{filepath.Join("components", "server-protection", "service", "helper"), filepath.Join("network", "nftables")} {
+			path := filepath.Join(root, directory, name)
+			if _, err := os.Stat(path); !os.IsNotExist(err) {
+				t.Errorf("retired network implementation returned: %s (%v)", path, err)
+			}
 		}
 	}
 }

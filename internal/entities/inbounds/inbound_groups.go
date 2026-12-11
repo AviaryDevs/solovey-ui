@@ -6,8 +6,9 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/composition"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
@@ -19,14 +20,14 @@ var ErrInboundEndpointLeased = errors.New("inbound_endpoint_lease_active")
 // Structural composition affects every old and new member's serving owner.
 // Keep this admission at the entity boundary so imports use the same guard.
 func validateInboundGroupLeases(db *gorm.DB, previous, next model.Inbound) error {
-	if !composition.IsGroup(previous.Type) && !composition.IsGroup(next.Type) {
+	if !groupcomposition.IsGroup(previous.Type) && !groupcomposition.IsGroup(next.Type) {
 		return nil
 	}
-	tags, err := composition.Members(previous.Type, previous.Options)
+	tags, err := groupcomposition.InboundMembers(previous.Type, previous.Options)
 	if err != nil {
 		return err
 	}
-	members, err := composition.Members(next.Type, next.Options)
+	members, err := groupcomposition.InboundMembers(next.Type, next.Options)
 	if err != nil {
 		return err
 	}
@@ -62,7 +63,7 @@ func validateInboundGroupCandidate(db *gorm.DB, candidate model.Inbound) error {
 	if !replaced {
 		rows = append(rows, candidate)
 	}
-	index, err := composition.Build(rows)
+	index, err := groupbindings.BuildInbounds(rows)
 	if err != nil {
 		return err
 	}
@@ -87,7 +88,7 @@ func validateInboundGroupCandidate(db *gorm.DB, candidate model.Inbound) error {
 type runtimeInboundView struct {
 	rows   []model.Inbound
 	byTag  map[string]model.Inbound
-	groups composition.Index
+	groups groupcomposition.InboundIndex
 	facts  map[string]entitycapabilities.Fact
 }
 
@@ -97,7 +98,7 @@ func loadRuntimeInboundView(db *gorm.DB) (runtimeInboundView, error) {
 		return view, err
 	}
 	var err error
-	view.groups, err = composition.Build(view.rows)
+	view.groups, err = groupbindings.BuildInbounds(view.rows)
 	if err != nil {
 		return view, err
 	}
@@ -118,7 +119,7 @@ func (v runtimeInboundView) render(db *gorm.DB, row model.Inbound, hooks UserHoo
 	if err != nil {
 		return nil, err
 	}
-	if !composition.IsGroup(row.Type) {
+	if !groupcomposition.IsGroup(row.Type) {
 		if hooks != nil {
 			return hooks.AddUsers(db, raw, row.Id, row.Type)
 		}

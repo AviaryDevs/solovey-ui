@@ -6,13 +6,16 @@ import (
 	"os"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds/composition"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
@@ -171,7 +174,7 @@ func ValidateStored(db *gorm.DB) error {
 			}
 		}
 	}
-	if _, err := composition.Build(rows); err != nil {
+	if _, err := groupbindings.BuildOutbounds(rows); err != nil {
 		return err
 	}
 	return tagrefs.ValidateNativeOutboundGroups(rows)
@@ -289,7 +292,7 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle 
 			return nil, err
 		}
 		if len(refs) > 0 {
-			return nil, tagrefs.FormatError("outbound", oldTag, refs)
+			return nil, runtimerefs.FormatError("outbound", oldTag, refs)
 		}
 	}
 
@@ -306,7 +309,7 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle 
 	if bindingChange != nil {
 		return bindingChange, nil
 	}
-	if outbound.Type == FailoverType || composition.IsGroup(outbound.Type) || composition.IsLimiter(outbound.Type) {
+	if outbound.Type == FailoverType || groupcomposition.IsGroup(outbound.Type) || hostoutbounds.IsLimiter(outbound.Type) {
 		return &singboxapply.Change{
 			NeedsRestart:  true,
 			RestartReason: fmt.Sprintf("outbound group %q captures its selected members", outbound.Tag),
@@ -317,7 +320,7 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle 
 	if err != nil {
 		return nil, err
 	}
-	if eager := tagrefs.Eager(refs); len(eager) > 0 {
+	if eager := runtimerefs.Eager(refs); len(eager) > 0 {
 		return &singboxapply.Change{
 			NeedsRestart:  true,
 			RestartReason: fmt.Sprintf("outbound %q is captured at construction by %s", outbound.Tag, eager[0].Locator),
@@ -356,7 +359,7 @@ func saveDelete(tx *gorm.DB, data json.RawMessage, coreLifecycle bool) (*singbox
 		return nil, err
 	}
 	if len(refs) > 0 {
-		return nil, tagrefs.FormatError("outbound", tag, refs)
+		return nil, runtimerefs.FormatError("outbound", tag, refs)
 	}
 	previous, err := previousOutbound(tx, ownID)
 	if err != nil {

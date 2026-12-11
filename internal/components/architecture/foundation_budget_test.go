@@ -22,6 +22,8 @@ import (
 // These budgets gate new authority-bearing syntax for owner review. They do
 // not label every SQL call or worker a defect. R1's lexical observations stay
 // advisory; this inventory uses parsed imports, declarations and expressions.
+const platformNFTAdapter = "github.com/AviaryDevs/solovey-platform/network/nftadapter"
+
 type foundationSite struct {
 	Rule   string `json:"rule"`
 	Path   string `json:"path"`
@@ -109,7 +111,7 @@ func inspectFoundationFile(path string, file *ast.File) ([]foundationSite, []str
 		if imported == modulePath+"/service" && alias == "." {
 			forbidden = append(forbidden, path+": dot import hides broad Runtime authority")
 		}
-		if imported == modulePath+"/network/nftables" && alias == "." && strings.HasPrefix(path, "components/") {
+		if imported == platformNFTAdapter && alias == "." && strings.HasPrefix(path, "components/") {
 			forbidden = append(forbidden, path+": dot import hides privileged network adapter construction")
 		}
 		if strings.HasPrefix(imported, modulePath+"/components/") && !componentImportAllowed(path, imported) {
@@ -172,7 +174,7 @@ func inspectFoundationDeclaration(path, symbol string, declaration ast.Node, imp
 	ast.Inspect(declaration, func(node ast.Node) bool {
 		switch value := node.(type) {
 		case *ast.SelectorExpr:
-			if qualifier, ok := value.X.(*ast.Ident); ok && component && imports[qualifier.Name] == modulePath+"/network/nftables" &&
+			if qualifier, ok := value.X.(*ast.Ident); ok && component && imports[qualifier.Name] == platformNFTAdapter &&
 				(value.Sel.Name == "NewEngine" || value.Sel.Name == "NewEngineWithExecutor" || value.Sel.Name == "RemoveManagedTableForPackageRemoval") && filepath.ToSlash(filepath.Dir(path)) != "components/server-protection/service/helper" {
 				*forbidden = append(*forbidden, path+":"+symbol+": privileged network adapter entrypoint belongs to the typed broker bridge")
 			}

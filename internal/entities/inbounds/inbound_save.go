@@ -8,9 +8,11 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/composition"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
@@ -92,7 +94,7 @@ func saveEdited(req SaveRequest) (*singboxapply.Change, error) {
 			return nil, err
 		}
 		if len(refs) > 0 {
-			return nil, tagrefs.FormatError("inbound", oldTag, refs)
+			return nil, runtimerefs.FormatError("inbound", oldTag, refs)
 		}
 	}
 	if err := FillAndSave(req.Tx, &inbound, req.Hostname); err != nil {
@@ -117,7 +119,7 @@ func DecodeForSave(tx *gorm.DB, data json.RawMessage) (model.Inbound, error) {
 	if inbound.Type == "hysteria2" && jsonvalue.StrictObject(data) != nil {
 		return inbound, common.NewError("NATIVE_INBOUND_INPUT_INVALID")
 	}
-	if managedNativeInbound(inbound.Type) || composition.IsGroup(inbound.Type) {
+	if managedNativeInbound(inbound.Type) || groupcomposition.IsGroup(inbound.Type) {
 		if jsonvalue.StrictObject(data) != nil {
 			return inbound, common.NewError("NATIVE_INBOUND_INPUT_INVALID")
 		}
@@ -153,7 +155,7 @@ func DecodeForSave(tx *gorm.DB, data json.RawMessage) (model.Inbound, error) {
 	if err := validateJSONShape(inbound); err != nil {
 		return inbound, err
 	}
-	if composition.IsGroup(inbound.Type) && inbound.TlsId != 0 {
+	if groupcomposition.IsGroup(inbound.Type) && inbound.TlsId != 0 {
 		return inbound, common.NewError("INBOUND_GROUP_OWNED_FIELD: select TLS on the canonical member inbound")
 	}
 	if err := diagnostics.FirstError(LegacyOptionsFindings(inbound.Type, "inbound.options", inbound.Options)); err != nil {
@@ -187,7 +189,7 @@ func DecodeForSave(tx *gorm.DB, data json.RawMessage) (model.Inbound, error) {
 }
 
 func preserveUnavailableNativeInbound(tx *gorm.DB, inbound *model.Inbound) error {
-	if (!managedNativeInbound(inbound.Type) && !composition.IsGroup(inbound.Type)) || entitycapabilities.Resolve("inbounds", inbound.Type).Available {
+	if (!managedNativeInbound(inbound.Type) && !groupcomposition.IsGroup(inbound.Type)) || entitycapabilities.Resolve("inbounds", inbound.Type).Available {
 		return nil
 	}
 	var stored model.Inbound
@@ -255,7 +257,7 @@ func ValidateStored(db *gorm.DB) error {
 			return common.NewErrorf("stored inbound row %d: %v", row.Id, err)
 		}
 	}
-	_, err := composition.Build(rows)
+	_, err := groupbindings.BuildInbounds(rows)
 	return err
 }
 func FillAndSave(tx *gorm.DB, inbound *model.Inbound, hostname string) error {
@@ -301,7 +303,7 @@ func saveDeleted(req SaveRequest) (*singboxapply.Change, error) {
 		return nil, err
 	}
 	if len(refs) > 0 {
-		return nil, tagrefs.FormatError("inbound", tag, refs)
+		return nil, runtimerefs.FormatError("inbound", tag, refs)
 	}
 	id, err := IDByTag(req.Tx, tag)
 	if err != nil {
@@ -325,7 +327,7 @@ func saveDeleted(req SaveRequest) (*singboxapply.Change, error) {
 	change := &singboxapply.Change{RemoveTags: []string{tag}}
 	// Removing a group restores its canonical members as independent inbounds.
 	// The existing complete-candidate restart owns that structural transition.
-	if composition.IsGroup(previous.Type) {
+	if groupcomposition.IsGroup(previous.Type) {
 		change.NeedsRestart, change.RestartReason = true, "inbound group membership changed"
 	}
 	applyManagedTUNChange(change, previous)
@@ -342,7 +344,7 @@ func CoreChangeForSavedRow(tx *gorm.DB, id uint, tag string, oldTag string) (*si
 	if err := tx.Select("id", "type", "options").First(&row, id).Error; err != nil {
 		return nil, err
 	}
-	if composition.IsGroup(row.Type) {
+	if groupcomposition.IsGroup(row.Type) {
 		change.NeedsRestart, change.RestartReason = true, "inbound group membership changed"
 	}
 	applyManagedTUNChange(change, row)

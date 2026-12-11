@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
 	"net"
 	"net/netip"
@@ -14,7 +15,6 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-runtime/core/registry"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	mDNS "github.com/miekg/dns"
 	"github.com/sagernet/sing-box/adapter"
 	boxoutbound "github.com/sagernet/sing-box/adapter/outbound"
@@ -32,7 +32,7 @@ type dnsPathWitness struct {
 func TestDNSUpgradeFakeIPAndRcodeBehavior(t *testing.T) {
 	cachePath := filepath.Join(t.TempDir(), "dns-cache.db")
 	raw := []byte(fmt.Sprintf(`{"log":{"disabled":true},"dns":{"fakeip":{"enabled":true,"inet4_range":"198.18.0.0/15","inet6_range":"fc00::/18"},"servers":[{"type":"udp","tag":"normal","server":"127.0.0.1"},{"tag":"fake","address":"fakeip"},{"tag":"deny","address":"rcode://name_error"}],"rules":[{"domain_suffix":["blocked.example"],"server":"deny"},{"domain_suffix":["fake.example"],"server":"fake"}]},"experimental":{"cache_file":{"enabled":true,"store_fakeip":true,"path":%q}}}`, cachePath))
-	projection, err := singboxconfig.PrepareDNSUpgrade(raw)
+	projection, err := compatibility.PrepareDNSUpgrade(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestDNSUpgradeDialPathBehavior(t *testing.T) {
 			ctx = sbservice.ContextWith[option.OutboundOptionsRegistry](ctx, outboundRegistry)
 			ctx = sbservice.ContextWith[adapter.OutboundRegistry](ctx, outboundRegistry)
 			raw := []byte(fmt.Sprintf(`{"log":{"disabled":true},"dns":{"servers":[{"tag":"test-dns","address":"udp://%s","detour":%q}],"disable_cache":true},"route":{"final":"proxy"},"outbounds":[{"type":"direct","tag":"direct"},{"type":"witness","tag":"proxy"}]}`, conn.LocalAddr().String(), test.detour))
-			projection, err := singboxconfig.PrepareDNSUpgrade(raw)
+			projection, err := compatibility.PrepareDNSUpgrade(raw)
 			if err != nil {
 				t.Fatal(err)
 			}

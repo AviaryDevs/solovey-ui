@@ -7,6 +7,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-component-import-xui/preview"
 	"github.com/AviaryDevs/solovey-component-import-xui/source"
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	tagrefs "github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 )
@@ -42,6 +43,7 @@ func planRouting(ctx context.Context, src *source.Database, plan *MigrationPlan,
 	endpoints, outbounds := proposal.Endpoints, proposal.Outbounds
 	issues := routingCapabilityIssues(snapshot, endpoints, outbounds)
 	projected := tagrefs.ProjectionRows{Endpoints: endpoints, Outbounds: outbounds}
+	configuration := projected.Runtime()
 	for _, excluded := range unsupportedObjects(*plan) {
 		if excluded.Kind != KindInbound && excluded.Kind != KindEndpoint {
 			continue
@@ -50,7 +52,7 @@ func planRouting(ctx context.Context, src *source.Database, plan *MigrationPlan,
 		if excluded.Kind == KindEndpoint {
 			category = "endpoints"
 		}
-		refs, err := tagrefs.ProjectedReferences(proposal.Item.PreviewJSON, projected, category, excluded.SrcTag)
+		refs, err := runtimerefs.ProjectedReferences(proposal.Item.PreviewJSON, configuration, category, excluded.SrcTag)
 		if err != nil {
 			return err
 		}

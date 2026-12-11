@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"regexp"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
@@ -87,7 +88,7 @@ func ValidateProviderDefinition(provider ProviderDefinition, activation bool) er
 	}
 	var authority string
 	_ = json.Unmarshal(options["provider"], &authority)
-	if _, err := ACMEAuthority(authority); err != nil {
+	if _, err := compatibility.ACMEAuthority(authority); err != nil {
 		return reject("TLS_ACME_AUTHORITY_INVALID", "Select an accepted ACME authority.")
 	}
 	if provider.RuntimeMode == LegacyInlineMode {

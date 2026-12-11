@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"strings"
 
 	settingcatalog "github.com/AviaryDevs/solovey-backend/settings/catalog"
@@ -64,7 +65,7 @@ func prepareJSONExtension(extension []byte, historical bool) (JSONExtensionCompa
 	root["route"], _ = json.Marshal(route)
 	candidate, _ := json.Marshal(root)
 	if historical {
-		base, err := singboxconfig.PrepareBaseOptionsUpgrade(candidate)
+		base, err := compatibility.PrepareBaseOptionsUpgrade(candidate)
 		result.Findings = append(result.Findings, base.Findings...)
 		if err != nil {
 			return finishExtension(result)
@@ -124,19 +125,19 @@ func prepareJSONExtension(extension []byte, historical bool) (JSONExtensionCompa
 		}
 	}
 	if historical {
-		transformed, err := singboxconfig.PrepareDNSUpgrade(candidate)
+		transformed, err := compatibility.PrepareDNSUpgrade(candidate)
 		result.Findings = append(result.Findings, transformed.Findings...)
 		if err != nil {
 			return finishExtension(result)
 		}
 		candidate = transformed.Candidate
 	} else {
-		findings, err := singboxconfig.ValidateDNSConfig(candidate)
+		findings, err := compatibility.ValidateDNSConfig(candidate)
 		result.Findings = append(result.Findings, findings...)
 		if err != nil {
 			return finishExtension(result)
 		}
-		candidate, err = singboxconfig.CanonicalDNSConfig(candidate)
+		candidate, err = compatibility.CanonicalDNSConfig(candidate)
 		if err != nil {
 			return finishExtension(result)
 		}

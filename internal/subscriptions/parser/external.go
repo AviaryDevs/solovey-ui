@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"strings"
 
+	composition "github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	"github.com/AviaryDevs/solovey-runtime/util/jsonfields"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds/composition"
 	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/util/common"

@@ -4,7 +4,7 @@ package importxui
 
 import (
 	"context"
-	"fmt"
+	"github.com/AviaryDevs/solovey-component-import-xui/application"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
@@ -68,7 +68,7 @@ func (s *applyState) hasKind(kind string) bool {
 }
 
 func planKey(kind string, srcID any) string {
-	return kind + ":" + fmt.Sprint(srcID)
+	return application.ChoiceKey(kind, srcID)
 }
 
 func (s *applyState) progress(step string, name string) {

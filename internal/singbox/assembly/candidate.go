@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	corecompat "github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
@@ -213,7 +214,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 	var optionCompatibility []diagnostics.Finding
 	var compatibility []corerules.RuleFinding
 	if upgrade {
-		base, err := singboxconfig.PrepareBaseOptionsUpgrade([]byte(data))
+		base, err := corecompat.PrepareBaseOptionsUpgrade([]byte(data))
 		optionCompatibility = base.Findings
 		if err != nil {
 			return RuntimeProjection{OptionsCompatibility: optionCompatibility}, err
@@ -270,7 +271,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 	}
 	original := config
 	var dnsAvailability []diagnostics.Finding
-	config, dnsAvailability, err = singboxconfig.ProjectDNSCapabilities(config)
+	config, dnsAvailability, err = corecompat.ProjectDNSCapabilities(config)
 	projection.DNSCompatibility = append(projection.DNSCompatibility, dnsAvailability...)
 	if err != nil {
 		return projection, err
@@ -329,13 +330,13 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 	}
 	config = projection.Config
 	if upgrade {
-		upgraded, upgradeErr := singboxconfig.PrepareDNSUpgrade(config)
+		upgraded, upgradeErr := corecompat.PrepareDNSUpgrade(config)
 		projection.DNSCompatibility = append(projection.DNSCompatibility, upgraded.Findings...)
 		projection.Config = upgraded.Candidate
 		err = upgradeErr
 	} else {
 		var findings []diagnostics.Finding
-		findings, err = singboxconfig.ValidateDNSConfig(config)
+		findings, err = corecompat.ValidateDNSConfig(config)
 		projection.DNSCompatibility = append(projection.DNSCompatibility, findings...)
 	}
 	projection.DNSCompatibility = append(projection.DNSCompatibility, entityinbounds.TUNDNSFindings(config)...)

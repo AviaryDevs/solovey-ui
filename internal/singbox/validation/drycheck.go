@@ -2,6 +2,7 @@ package validation
 
 import (
 	"context"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/config/rules"
@@ -60,7 +61,7 @@ func decodeConfig(sbConfig []byte) (context.Context, option.Options, error) {
 	if _, err := rules.ValidateRuleConditions(sbConfig); err != nil {
 		return ctx, opt, err
 	}
-	if _, err := singboxconfig.ValidateDNSConfig(sbConfig); err != nil {
+	if _, err := compatibility.ValidateDNSConfig(sbConfig); err != nil {
 		return ctx, opt, err
 	}
 	if err := diagnostics.FirstError(singboxconfig.CurrentDNSRuntimeFindings(sbConfig)); err != nil {

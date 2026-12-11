@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	feature "github.com/AviaryDevs/solovey-component-blockcheck"
+	"github.com/AviaryDevs/solovey-component-blockcheck/panelstore"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/supervisor"
@@ -66,14 +68,14 @@ func TestBlockCheckRestoresPreMigrationArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := dbsqlite.DB()
-	catalog, err := readCatalog(t.Context(), db)
+	catalog, err := storage.ReadCatalog(t.Context(), db)
 	if err != nil || catalog.Revision() != "77c5e47866995be02fbdc6f0c52e130be5f182d8735f275aaf74c7df4cf1eebe" {
 		t.Fatalf("restore changed the v1 catalog revision: %v", err)
 	}
 	if _, present := catalog.Group("youtube"); present {
 		t.Fatal("restore resurrected the deleted default group")
 	}
-	if legacy, err := catalogSetting(db, feature.CatalogSettingKey); err != nil || legacy != "" {
+	if _, present, err := (panelSettings{}).Read(db, feature.CatalogSettingKey); err != nil || present {
 		t.Fatalf("archive was not normalized to v2: %v", err)
 	}
 }
@@ -84,17 +86,17 @@ func TestBlockCheckBackupRestorePreservesCatalogRevisionAndUserEdits(t *testing.
 	if err := supervisor.New(componenthost.Deps{}).Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	catalog, err := readCatalog(ctx, dbsqlite.DB())
+	catalog, err := storage.ReadCatalog(ctx, dbsqlite.DB())
 	if err != nil {
 		t.Fatal(err)
 	}
-	edited, err := changeCatalog(ctx, dbsqlite.DB(), feature.CatalogChange{Action: "delete", ID: "youtube", ExpectedRevision: catalog.Revision()})
+	edited, err := storage.ChangeCatalog(ctx, dbsqlite.DB(), feature.CatalogChange{Action: "delete", ID: "youtube", ExpectedRevision: catalog.Revision()})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i := range 8 {
 		transfer := largeCatalogGroup(i).Export()
-		edited, err = changeCatalog(ctx, dbsqlite.DB(), feature.CatalogChange{Action: "import", Transfer: &transfer, ExpectedRevision: edited.Revision()})
+		edited, err = storage.ChangeCatalog(ctx, dbsqlite.DB(), feature.CatalogChange{Action: "import", Transfer: &transfer, ExpectedRevision: edited.Revision()})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -103,7 +105,7 @@ func TestBlockCheckBackupRestorePreservesCatalogRevisionAndUserEdits(t *testing.
 		t.Fatalf("fixture does not exceed the legacy %d byte limit: %d %v", feature.MaxCatalogBytes, len(payload), err)
 	}
 	now := time.Now().UTC()
-	if err := retainHistory(ctx, dbsqlite.DB(), feature.HistoryRun{ID: "archive-run", StartedAt: now.Add(-time.Second), FinishedAt: now, Phase: "CANCELED",
+	if err := storage.RetainHistory(ctx, dbsqlite.DB(), feature.HistoryRun{ID: "archive-run", StartedAt: now.Add(-time.Second), FinishedAt: now, Phase: "CANCELED",
 		GroupIDs: []string{"voice"}, Groups: []feature.HistoryGroup{largeHistoryGroup("voice", 1024)}}); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +113,7 @@ func TestBlockCheckBackupRestorePreservesCatalogRevisionAndUserEdits(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := changeCatalog(ctx, dbsqlite.DB(), feature.CatalogChange{Action: "delete", ID: edited.Groups[len(edited.Groups)-1].ID, ExpectedRevision: edited.Revision()}); err != nil {
+	if _, err := storage.ChangeCatalog(ctx, dbsqlite.DB(), feature.CatalogChange{Action: "delete", ID: edited.Groups[len(edited.Groups)-1].ID, ExpectedRevision: edited.Revision()}); err != nil {
 		t.Fatal(err)
 	}
 	dbbackup.SetSendSighupHook(func() error { return nil })
@@ -119,14 +121,14 @@ func TestBlockCheckBackupRestorePreservesCatalogRevisionAndUserEdits(t *testing.
 	if err := dbbackup.Restore(backupMultipartFile{Reader: bytes.NewReader(archive)}); err != nil {
 		t.Fatal(err)
 	}
-	restored, err := readCatalog(ctx, dbsqlite.DB())
+	restored, err := storage.ReadCatalog(ctx, dbsqlite.DB())
 	if err != nil || restored.Revision() != edited.Revision() {
 		t.Fatalf("catalog revision did not survive restore: %v", err)
 	}
 	if _, exists := restored.Group("youtube"); exists {
 		t.Fatal("restore resurrected a deleted default group")
 	}
-	history, err := readHistoryPage(ctx, dbsqlite.DB(), now, historyFilter{groupID: "voice"})
+	history, err := storage.ReadHistoryPage(ctx, dbsqlite.DB(), now, panelstore.HistoryFilter{GroupID: "voice"})
 	if err != nil || len(history.Runs) != 1 || history.Runs[0].ID != "archive-run" || history.Runs[0].Phase != "CANCELED" ||
 		len(history.Runs[0].Groups) != 1 || len(history.Runs[0].Groups[0].Report.Results) != 1 {
 		t.Fatalf("backup restore lost scoped history: %+v %v", history, err)
@@ -140,3 +142,20 @@ func TestBlockCheckBackupRestorePreservesCatalogRevisionAndUserEdits(t *testing.
 type backupMultipartFile struct{ *bytes.Reader }
 
 func (backupMultipartFile) Close() error { return nil }
+
+func largeCatalogGroup(index int) feature.Group {
+	group := feature.Group{Name: fmt.Sprintf("Imported service %02d", index), Disabled: true}
+	for i := range 100 {
+		group.Targets = append(group.Targets, feature.Target{
+			Name: fmt.Sprintf("Public test endpoint %03d", i), Host: fmt.Sprintf("endpoint-%03d.example", i),
+			Role: strings.Repeat("r", 96), Probes: []feature.Probe{feature.TCP},
+		})
+	}
+	return group
+}
+
+func largeHistoryGroup(id string, size int) feature.HistoryGroup {
+	return feature.HistoryGroup{Report: feature.Report{GroupID: id, Results: []feature.Result{
+		{Status: feature.OK, Reason: strings.Repeat("x", size), AttemptedAddress: "9.9.9.9", Socket: &feature.SocketEvidence{Egress: "fixture", Interface: "secret-if"}},
+	}}}
+}

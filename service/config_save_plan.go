@@ -9,6 +9,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 
@@ -179,5 +180,13 @@ func (s *ConfigService) applyCoreSaveEffectLocked(plan configSavePlan) error {
 }
 
 func (s *ConfigService) applyObjectChangesLocked(plan configSavePlan) error {
-	return singboxapply.ExecuteObjectChanges(configDatabase(), plan.Plan, s.configCoreObjectApplier())
+	// The reload reads the committed Panel rows. Runtime owns only the order
+	// of live effects, not the database or its transactions.
+	changes := entityapply.Changes{
+		Inbounds:  entityapply.ObjectChanges{RemoveTags: plan.RemovedInboundTags(), ReloadIDs: plan.InboundIDs()},
+		Outbounds: entityapply.ObjectChanges{RemoveTags: plan.RemovedOutboundTags(), ReloadIDs: plan.OutboundIDs()},
+		Endpoints: entityapply.ObjectChanges{RemoveTags: plan.RemovedEndpointTags(), ReloadIDs: plan.EndpointIDs()},
+		Services:  entityapply.ObjectChanges{RemoveTags: plan.RemovedServiceTags(), ReloadIDs: plan.ServiceIDs()},
+	}
+	return entityapply.ExecuteObjectChanges(changes, s.configCoreObjectApplier(configDatabase()))
 }

@@ -8,7 +8,7 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-component-paid-subscriptions/customerbot"
-	paidstore "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/paid/store"
+	paidstore "github.com/AviaryDevs/solovey-component-paid-subscriptions/panelstore"
 	"github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"gorm.io/gorm"
@@ -53,7 +53,7 @@ func (b *Bot) customerHandler(db *gorm.DB) *customerbot.Handler {
 		},
 		Subscription: func(id int64) (string, []string, error) { return b.subscriptionFacts(db, id) },
 		ReadUsage:    func(id int64) (customerbot.Usage, error) { return b.usageFacts(db, id) },
-		RenderQR:     renderQR, Greeting: b.setting.GetPaidSubGreeting, RefundRevokes: b.setting.GetPaidSubRefundRevoke,
+		RenderQR:     customerbot.RenderQR, Greeting: b.setting.GetPaidSubGreeting, RefundRevokes: b.setting.GetPaidSubRefundRevoke,
 		Provider: b.payments.providerByKind, Purchase: b.payments.createOrder,
 		ApplyPayment: func(_ context.Context, orderID uint, chargeID string) (bool, error) {
 			applied, _, err := b.payments.applyPaidOrder(db, orderID, chargeID)

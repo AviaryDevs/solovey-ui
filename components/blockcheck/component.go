@@ -6,6 +6,7 @@ package blockcheck
 import (
 	"github.com/AviaryDevs/solovey-backend/storage/durableowner"
 	feature "github.com/AviaryDevs/solovey-component-blockcheck"
+	"github.com/AviaryDevs/solovey-component-blockcheck/panelstore"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/registry"
 	"github.com/gin-gonic/gin"
@@ -15,7 +16,7 @@ func init() {
 	component := new(feature.Component)
 	manifest := feature.Manifest()
 	binding, err := durableowner.Bind(manifest, feature.CatalogOwner{}, durableowner.BackendAdapter{
-		Migrate: migrateStorage, Restore: migrateStorage, Inspect: inspectCatalogDrop, Drop: dropCatalog,
+		Migrate: storage.Migrate, Restore: storage.Migrate, Inspect: panelstore.InspectDrop, Drop: storage.Drop,
 	})
 	if err != nil {
 		panic(err)

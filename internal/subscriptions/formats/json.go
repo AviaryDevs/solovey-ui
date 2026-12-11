@@ -2,15 +2,17 @@ package formats
 
 import (
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds/composition"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
@@ -82,7 +84,7 @@ func RenderJSON(outbounds []map[string]interface{}, options JSONOptions) (string
 	if _, err := singboxconfig.ValidateHTTPConfig(result); err != nil {
 		return "", err
 	}
-	if _, err := singboxconfig.ValidateDNSConfig(result); err != nil {
+	if _, err := compatibility.ValidateDNSConfig(result); err != nil {
 		return "", err
 	}
 	if err := diagnostics.FirstError(entityinbounds.TUNDNSFindings(result)); err != nil {
@@ -104,13 +106,13 @@ func jsonRuntimeOutbounds(outbounds []map[string]interface{}) ([]map[string]inte
 			return nil, err
 		}
 		kind := asString(outbound["type"])
-		native = native || composition.IsGroup(kind)
+		native = native || groupcomposition.IsGroup(kind)
 		rows = append(rows, model.Outbound{Type: kind, Tag: asString(outbound["tag"]), Options: raw})
 	}
-	var groups composition.Index
+	var groups groupcomposition.OutboundIndex
 	if native {
 		var err error
-		groups, err = composition.Build(rows)
+		groups, err = groupbindings.BuildOutbounds(rows)
 		if err != nil {
 			return nil, err
 		}
@@ -119,7 +121,7 @@ func jsonRuntimeOutbounds(outbounds []map[string]interface{}) ([]map[string]inte
 		if outbound == nil {
 			continue
 		}
-		if composition.IsGroup(rows[position].Type) {
+		if groupcomposition.IsGroup(rows[position].Type) {
 			raw, err := groups.Render(rows[position].Type, rows[position].Tag, rows[position].Options)
 			if err != nil {
 				return nil, err
@@ -308,14 +310,14 @@ func directRuleSets() []interface{} {
 			"type":        "remote",
 			"format":      "binary",
 			"url":         "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geosite/private.srs",
-			"http_client": json.RawMessage(singboxconfig.ExplicitDirectHTTPClient()),
+			"http_client": json.RawMessage(compatibility.ExplicitDirectHTTPClient()),
 		},
 		map[string]interface{}{
 			"tag":         "geoip-private",
 			"type":        "remote",
 			"format":      "binary",
 			"url":         "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/private.srs",
-			"http_client": json.RawMessage(singboxconfig.ExplicitDirectHTTPClient()),
+			"http_client": json.RawMessage(compatibility.ExplicitDirectHTTPClient()),
 		},
 	}
 }

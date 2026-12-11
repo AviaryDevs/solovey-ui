@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
@@ -114,8 +115,9 @@ func zapretRequiresStrictConsumers(db *gorm.DB, base []byte, selected map[string
 			return true, nil
 		}
 	}
+	configuration := rows.Runtime()
 	for tag := range selected {
-		refs, err := tagrefs.ProjectedReferences(base, rows, "outbounds", tag)
+		refs, err := runtimerefs.ProjectedReferences(base, configuration, "outbounds", tag)
 		if err != nil {
 			return false, err
 		}
