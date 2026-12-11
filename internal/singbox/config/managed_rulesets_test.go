@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	"google.golang.org/protobuf/encoding/protowire"
 )
 
@@ -74,7 +75,7 @@ func TestBuildRuntimeConfigPreparesAndRewritesManagedRuSmartForRuntime(t *testin
 	})
 	defer restoreDownloader()
 
-	built, err := BuildRuntimeConfig(json.RawMessage(`{
+	merged, err := baseconfig.MergeRuntimeConfig(json.RawMessage(`{
   "dns": {"servers": [], "rules": []},
   "route": {
     "rules": [],
@@ -85,12 +86,17 @@ func TestBuildRuntimeConfigPreparesAndRewritesManagedRuSmartForRuntime(t *testin
       "path": "rulesets/geosite-ru-smart/direct-ru.srs"
     }]
   }
-}`), RuntimeSections{
+}`), baseconfig.RuntimeSections{
 		Inbounds:  []map[string]any{},
 		Outbounds: []map[string]any{},
 		Services:  []map[string]any{},
 		Endpoints: []map[string]any{},
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	built, err := PrepareRuntimeAssets(merged)
 	if err != nil {
 		t.Fatal(err)
 	}

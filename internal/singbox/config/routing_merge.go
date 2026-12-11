@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 )
 
 // MergeMappedRouting merges migrated route rules / rule sets and DNS
@@ -11,7 +13,7 @@ import (
 // rules are preserved, while tag-based collections stay idempotent.
 func MergeMappedRouting(current string, mapped map[string]any) (string, bool, error) {
 	if strings.TrimSpace(current) == "" {
-		current = DefaultBaseConfig
+		current = baseconfig.DefaultBaseConfig
 	}
 	cfg := map[string]json.RawMessage{}
 	if err := json.Unmarshal([]byte(current), &cfg); err != nil {

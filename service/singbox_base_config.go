@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
@@ -13,7 +14,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const defaultSingBoxBaseConfig = singboxconfig.DefaultBaseConfig
+const defaultSingBoxBaseConfig = baseconfig.DefaultBaseConfig
 
 type SingBoxBaseConfigStore struct {
 	settings *SettingService
