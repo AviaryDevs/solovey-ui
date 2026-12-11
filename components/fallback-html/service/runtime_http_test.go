@@ -39,12 +39,16 @@ import (
 
 func httpPublicationFixture(t *testing.T, standalone bool) (*Service, *gorm.DB, fallbackdomain.Site, TargetView) {
 	t.Helper()
+	return httpPublicationFixtureWithRuntime(t, standalone, NewRuntime())
+}
+
+func httpPublicationFixtureWithRuntime(t *testing.T, standalone bool, runtime *Runtime) (*Service, *gorm.DB, fallbackdomain.Site, TargetView) {
+	t.Helper()
 	db, _ := openFallbackDB(t)
 	if err := authority.EnsureSchema(db); err != nil {
 		t.Fatal(err)
 	}
 	setSetting(t, db, "webPath", "/private-panel/")
-	runtime := NewRuntime()
 	if err := runtime.Start(db); err != nil {
 		t.Fatal(err)
 	}
@@ -75,6 +79,12 @@ func httpPublicationFixture(t *testing.T, standalone bool) (*Service, *gorm.DB, 
 	}
 	return service, db, site, target
 }
+
+func (r *Runtime) prepareHTTPBinding(db *gorm.DB, siteID uint, revision string, targets []fallbackdomain.RuntimeTarget) (PublicationBinding, error) {
+	return r.prepareHTTPBindingAt(db, siteID, revision, targets, r.PublicationState().Generation)
+}
+
+func uintString(value uint) string { return strconv.FormatUint(uint64(value), 10) }
 
 func publishHTTPFixture(t *testing.T, service *Service, siteID uint) PublishResult {
 	t.Helper()
@@ -353,15 +363,18 @@ func (w *blockedHTTPWriter) Write(data []byte) (int, error) {
 func TestShutdownFailureRetainsAuthorityAndRetryDrainsActiveResponses(t *testing.T) {
 	for _, standalone := range []bool{false, true} {
 		t.Run(strconv.FormatBool(standalone), func(t *testing.T) {
-			service, db, site, target := httpPublicationFixture(t, standalone)
 			entered, release := make(chan struct{}), make(chan struct{})
 			var releaseOnce sync.Once
-			t.Cleanup(func() { releaseOnce.Do(func() { close(release) }) })
+			var wrapStandalone func(http.Handler) http.Handler
 			if standalone {
-				service.runtime.serving.(*backendHTTP).handler = http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-					service.runtime.serveHTTPPublic(&blockedHTTPWriter{ResponseWriter: w, entered: entered, release: release}, req)
-				})
+				wrapStandalone = func(next http.Handler) http.Handler {
+					return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+						next.ServeHTTP(&blockedHTTPWriter{ResponseWriter: w, entered: entered, release: release}, req)
+					})
+				}
 			}
+			service, db, site, target := httpPublicationFixtureWithRuntime(t, standalone, newRuntime(wrapStandalone))
+			t.Cleanup(func() { releaseOnce.Do(func() { close(release) }) })
 			publishHTTPFixture(t, service, site.ID)
 			insertGuardReservation(t, db, site.ID, neutral.ReservationActive, time.Now().UTC())
 			var reservationBefore authority.ReservationModel
@@ -452,9 +465,6 @@ func TestShutdownFailureRetainsAuthorityAndRetryDrainsActiveResponses(t *testing
 			}
 			if _, err := service.GetPublishArtifact(site.ID, publish.Version); err != nil {
 				t.Fatal(err)
-			}
-			if standalone {
-				service.runtime.serving.(*backendHTTP).handler = http.HandlerFunc(service.runtime.serveHTTPPublic)
 			}
 			for range 2 {
 				if err := service.runtime.Start(db); err != nil {

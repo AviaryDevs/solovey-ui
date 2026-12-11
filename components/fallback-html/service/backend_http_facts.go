@@ -6,10 +6,12 @@ package service
 // adapter. A free candidate grants no durable reservation or bind authority.
 import (
 	"context"
-	"github.com/AviaryDevs/solovey-ui/network/bind"
 	"net"
 	"strconv"
 	"strings"
+
+	"github.com/AviaryDevs/solovey-ui/network/bind"
+	coreservice "github.com/AviaryDevs/solovey-ui/service"
 )
 
 func (backendHostFacts) PortAvailability(ctx context.Context, listen string, port int) (string, string) {
@@ -34,8 +36,10 @@ func (backendHostFacts) TLSConfigured(ctx context.Context) bool {
 	if ctx.Err() != nil {
 		return false
 	}
-	cert, key := runtimeTLSFiles()
-	return cert != "" && key != ""
+	settings := coreservice.SettingService{}
+	cert, certErr := settings.GetCertFile()
+	key, keyErr := settings.GetKeyFile()
+	return certErr == nil && keyErr == nil && strings.TrimSpace(cert) != "" && strings.TrimSpace(key) != ""
 }
 
 func freeLoopbackPortCandidate(tls bool) (PortCandidate, bool) {

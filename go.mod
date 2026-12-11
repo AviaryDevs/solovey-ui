@@ -213,7 +213,7 @@ require (
 require (
 	github.com/AviaryDevs/solovey-backend v0.1.6
 	github.com/AviaryDevs/solovey-component-blockcheck v0.1.25
-	github.com/AviaryDevs/solovey-component-fallback-html v0.1.2
+	github.com/AviaryDevs/solovey-component-fallback-html v0.1.3
 	github.com/AviaryDevs/solovey-component-import-xui v0.1.7
 	github.com/AviaryDevs/solovey-component-observability-extra v0.1.2
 	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.9

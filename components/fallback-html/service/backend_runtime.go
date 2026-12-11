@@ -5,8 +5,6 @@ package service
 import (
 	"context"
 	"net/http"
-	"strconv"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -21,22 +19,27 @@ import (
 // registry, trusted client identity and request-limit owners.
 type Runtime struct {
 	*feature.Runtime
-	serving HTTPServing
 	surface *backendPublicSurface
 	limiter *ratelimit.FixedWindow[string]
 }
 
 var DefaultRuntime = NewRuntime()
 
-const runtimeDrainTimeout = 5 * time.Second
-
 func NewRuntime() *Runtime {
+	return newRuntime(nil)
+}
+
+func newRuntime(wrapStandalone func(http.Handler) http.Handler) *Runtime {
 	r := &Runtime{limiter: ratelimit.NewFixedWindow[string](time.Minute, 240, 8192, 0)}
-	serving := &backendHTTP{listeners: map[string]*runtimeListener{}}
+	var handler http.Handler = http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		r.Runtime.ServeHTTP(w, req)
+	})
+	if wrapStandalone != nil {
+		handler = wrapStandalone(handler)
+	}
+	serving := feature.NewStandaloneHTTP(handler)
 	r.surface = &backendPublicSurface{}
 	r.Runtime = feature.NewRuntime(serving, r.surface, backendRequestLimiter{runtime: r})
-	r.serving = serving
-	serving.handler = r.Runtime
 	return r
 }
 func (r *Runtime) Start(db *gorm.DB) error { return r.Runtime.Start(backendStoreFor(db, r)) }
@@ -46,9 +49,6 @@ func (r *Runtime) StartContext(ctx context.Context, db *gorm.DB) error {
 func (r *Runtime) Rebuild(db *gorm.DB) error { return r.Runtime.Rebuild(backendStoreFor(db, r)) }
 func (r *Runtime) RebuildContext(ctx context.Context, db *gorm.DB) error {
 	return r.Runtime.RebuildContext(ctx, backendStoreFor(db, r))
-}
-func (r *Runtime) serveHTTPPublic(w http.ResponseWriter, req *http.Request) {
-	r.Runtime.ServeHTTP(w, req)
 }
 func (r *Runtime) ServePublic(c *gin.Context, ctx publicsurface.Context) bool {
 	return serveBackendPublic(c, ctx, r.Runtime.ServePublic)
@@ -100,24 +100,3 @@ func (b backendRequestLimiter) ResetAll() {
 
 var runtimeTargetKey = feature.RuntimeTargetKey
 var recordEvent = feature.RecordEvent
-
-func uintString(value uint) string { return strconv.FormatUint(uint64(value), 10) }
-func acquireRuntimeLock(ctx context.Context, mu *sync.Mutex) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	for !mu.TryLock() {
-		timer := time.NewTimer(time.Millisecond)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return ctx.Err()
-		case <-timer.C:
-		}
-	}
-	if err := ctx.Err(); err != nil {
-		mu.Unlock()
-		return err
-	}
-	return nil
-}
