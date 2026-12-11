@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
+	nftables "github.com/AviaryDevs/solovey-platform/network/nftadapter"
 )
 
 // Compatibility with the released typed broker wire contract. Components own

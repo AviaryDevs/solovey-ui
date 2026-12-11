@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
+	nftables "github.com/AviaryDevs/solovey-platform/network/nftadapter"
 	networkplan "github.com/AviaryDevs/solovey-runtime/network/planner"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 
 	sshbroker "github.com/AviaryDevs/solovey-ui/internal/ops/sshbroker"
 )

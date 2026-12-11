@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	composition "github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	"github.com/AviaryDevs/solovey-runtime/util/jsonfields"
 	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
@@ -63,7 +63,7 @@ func parseSingBoxConfigOutbounds(data string) ([]map[string]interface{}, error) 
 			continue
 		default:
 			raw, _ := json.Marshal(outboundMap)
-			canonical, err := groupcomposition.CanonicalReferences(outboundType, raw)
+			canonical, err := composition.CanonicalReferences(outboundType, raw)
 			if err != nil {
 				return nil, err
 			}

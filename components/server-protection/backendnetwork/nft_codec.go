@@ -4,13 +4,14 @@ import (
 	"time"
 
 	networkintent "github.com/AviaryDevs/solovey-host/network/intent"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
+	nftables "github.com/AviaryDevs/solovey-platform/network/nftadapter"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 )
 
 type NFTCodec struct{}
 
 func (NFTCodec) RenderProtection(intent networkintent.ProtectionEnforcementIntent, managed bool, at time.Time) string {
-	return nftables.RenderProtection(intent, managed, at)
+	return nftables.RenderCanonicalProtection(planner.CanonicalProtectionIntent(intent), managed, at)
 }
 func (NFTCodec) CheckProtectionCandidate(data []byte, revision, digest string) error {
 	return nftables.CheckProtectionCandidate(data, revision, digest)

@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
+	nftables "github.com/AviaryDevs/solovey-platform/network/nftadapter"
 )
 
 const (
