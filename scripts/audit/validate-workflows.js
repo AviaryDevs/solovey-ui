@@ -86,14 +86,36 @@ function validateReleaseContracts() {
   const goMod = fs.readFileSync(path.join(process.cwd(), 'go.mod'), 'utf8');
   const goVersion = goMod.match(/^go\s+([0-9]+\.[0-9]+\.[0-9]+)\s*$/m)?.[1];
   if (!goVersion) throw new Error('go.mod: exact Go patch version is required');
+  const extendedGoMod = fs.readFileSync('go.extended.mod', 'utf8');
+  if (extendedGoMod.match(/^go\s+([0-9]+\.[0-9]+\.[0-9]+)\s*$/m)?.[1] !== goVersion) {
+    throw new Error(`go.extended.mod: Go version must match go.mod (${goVersion})`);
+  }
 
   const dockerfile = fs.readFileSync(path.join(process.cwd(), 'Dockerfile'), 'utf8');
-  const builder = dockerfile.match(
-    /^FROM\s+--platform=\$TARGETPLATFORM\s+golang:([0-9]+\.[0-9]+\.[0-9]+)-alpine@sha256:([a-f0-9]{64})\s+AS\s+backend-builder\s*$/m,
-  );
-  if (!builder) throw new Error('Dockerfile: backend builder must pin an exact golang:<version>-alpine tag and sha256 digest');
-  if (builder[1] !== goVersion) {
-    throw new Error(`Dockerfile: Go ${builder[1]} does not match authoritative go.mod version ${goVersion}`);
+  const goStages = [...dockerfile.matchAll(
+    /^FROM[ \t]+--platform=\$(BUILDPLATFORM|TARGETPLATFORM)[ \t]+golang:([0-9]+\.[0-9]+\.[0-9]+)-alpine@sha256:([a-f0-9]{64})[ \t]+AS[ \t]+(component-source-tools|backend-builder)[ \t]*\r?$/gm,
+  )];
+  const sourceTools = goStages.find(([, platform, , , stage]) => platform === 'BUILDPLATFORM' && stage === 'component-source-tools');
+  const builder = goStages.find(([, platform, , , stage]) => platform === 'TARGETPLATFORM' && stage === 'backend-builder');
+  if (goStages.length !== 2 || !builder || !sourceTools || builder[3] !== sourceTools[3] ||
+      builder[2] !== goVersion || sourceTools[2] !== goVersion) {
+    throw new Error(`Dockerfile: both Go stages must use the same exact Go ${goVersion} image pin`);
+  }
+
+  const [stageChecksum, packageChecksum] = ['scripts/openwrt-stage-build.sh', 'scripts/openwrt-package-build.sh'].map((file) => {
+    const source = fs.readFileSync(file, 'utf8');
+    const archive = source.match(/^readonly GO_TOOLCHAIN_FILENAME='([^']+)'\r?$/m)?.[1];
+    const checksum = source.match(/^readonly GO_TOOLCHAIN_SHA256='([a-f0-9]{64})'\r?$/m)?.[1];
+    if (archive !== `go${goVersion}.linux-amd64.tar.gz` || !checksum) {
+      throw new Error(`${file}: pin the canonical Go ${goVersion} Linux archive and its checksum`);
+    }
+    if (file.endsWith('stage-build.sh') && source.match(/^readonly GO_VERSION='([^']+)'\r?$/m)?.[1] !== `go${goVersion}`) {
+      throw new Error(`${file}: Go version must match go.mod (${goVersion})`);
+    }
+    return checksum;
+  });
+  if (stageChecksum !== packageChecksum) {
+    throw new Error('OpenWrt stage and package producers must pin the same Go archive checksum');
   }
 
   const windowsPath = path.join(workflowDir, 'windows.yml');

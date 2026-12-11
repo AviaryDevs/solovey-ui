@@ -35,15 +35,20 @@ go_program=${SOLOVEY_GO_PROGRAM:-$(command -v go || true)}
     exit 1
 }
 [[ -x "$go_program" ]] || { printf '[native-linux-contract] ERROR: Go program is unavailable: %s\n' "$go_program" >&2; exit 1; }
-"$go_program" version | grep -Eq '^go version go1\.26\.11 linux/' || {
-    printf '[native-linux-contract] ERROR: exact Go 1.26.11 Linux toolchain is required\n' >&2
-    exit 1
-}
-
 export GOENV=off
 export GOTOOLCHAIN=local
 export GOWORK=off
 export GO111MODULE=on
+
+go_version=$(awk '$1 == "go" && NF == 2 { print $2 }' "$source_dir/go.mod")
+[[ "$go_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+    printf '[native-linux-contract] ERROR: go.mod must specify one exact Go patch version\n' >&2
+    exit 1
+}
+[[ "$("$go_program" version)" == "go version go${go_version} linux/"* ]] || {
+    printf '[native-linux-contract] ERROR: exact Go %s Linux toolchain is required\n' "$go_version" >&2
+    exit 1
+}
 
 run_test() {
     local layer=$1
