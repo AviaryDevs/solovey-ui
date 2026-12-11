@@ -5,6 +5,7 @@ package privilegedbroker
 import (
 	"context"
 	"errors"
+	"github.com/AviaryDevs/solovey-platform/brokerframe"
 
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/network/nftables"
@@ -36,7 +37,7 @@ func zapretPathKey() string {
 func readZapretPath(row journalRow) (zapretPathRecord, bool) {
 	var record zapretPathRecord
 	valid := row.Receipt != nil && row.Response != nil && row.Response.OK && validateJournalRow(row) == nil &&
-		decodeStrict(row.Payload, &record) == nil && record.Generation == row.Receipt.RequestID &&
+		brokerframe.DecodeStrict(row.Payload, &record) == nil && record.Generation == row.Receipt.RequestID &&
 		digestPattern.MatchString(record.Generation) && digestPattern.MatchString(record.PlanRevision)
 	return record, valid
 }

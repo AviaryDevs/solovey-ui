@@ -3,6 +3,7 @@ package privilegedbroker
 import (
 	"encoding/json"
 	"errors"
+	"github.com/AviaryDevs/solovey-platform/brokerframe"
 	"slices"
 )
 
@@ -22,7 +23,7 @@ type ProcdInstanceEvidence struct {
 type procdInstanceEvidence = ProcdInstanceEvidence
 
 func parseProcdInstanceEvidence(raw []byte, expected ClientManifest) (procdInstanceEvidence, error) {
-	if len(raw) == 0 || len(raw) > maxProcdEvidenceBytes || validateJSON(raw) != nil {
+	if len(raw) == 0 || len(raw) > maxProcdEvidenceBytes || brokerframe.ValidateJSON(raw) != nil {
 		return procdInstanceEvidence{}, errors.New("procd service evidence is malformed")
 	}
 	var services map[string]json.RawMessage
@@ -70,7 +71,7 @@ func parseProcdInstanceEvidence(raw []byte, expected ClientManifest) (procdInsta
 }
 
 func parseProcdAncestorEvidence(raw []byte, expected ClientManifest, descends func(int) bool) (procdInstanceEvidence, error) {
-	if len(raw) == 0 || len(raw) > maxProcdEvidenceBytes || validateJSON(raw) != nil || descends == nil {
+	if len(raw) == 0 || len(raw) > maxProcdEvidenceBytes || brokerframe.ValidateJSON(raw) != nil || descends == nil {
 		return procdInstanceEvidence{}, errors.New("procd ancestor evidence is malformed")
 	}
 	var services map[string]json.RawMessage

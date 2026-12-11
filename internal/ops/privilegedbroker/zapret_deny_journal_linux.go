@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"github.com/AviaryDevs/solovey-platform/brokerframe"
 	"net/netip"
 
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
@@ -88,7 +89,7 @@ func (j *FileJournal) currentZapretDenyLocked(ctx context.Context, namespace uin
 		return r, nil
 	}
 	if row.Receipt == nil || row.Response == nil || !row.Response.OK || validateJournalRow(row) != nil ||
-		decodeStrict(row.Payload, &r) != nil || !r.valid() || r.BootID != row.Receipt.BrokerBootID || r.Generation != row.Receipt.RequestID {
+		brokerframe.DecodeStrict(row.Payload, &r) != nil || !r.valid() || r.BootID != row.Receipt.BrokerBootID || r.Generation != row.Receipt.RequestID {
 		return zapretDenyRecord{}, Failure(CodeRecoveryRequired, "retained Zapret deny journal checkpoint is invalid")
 	}
 	if r.BootID != bootID {
