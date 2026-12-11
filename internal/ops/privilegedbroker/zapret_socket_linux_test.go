@@ -13,6 +13,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-host/hostref"
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	platform "github.com/AviaryDevs/solovey-ui/internal/deployment"
@@ -47,7 +48,7 @@ func TestZapretSocketWireIsOneRequestOneDescriptor(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = listener.Close() })
-			if err := preparePeerListener(listener); err != nil {
+			if err := brokertransport.PrepareListener(listener); err != nil {
 				t.Fatal(err)
 			}
 			client, err := net.DialUnix("unix", nil, addr)

@@ -3,15 +3,11 @@
 package privilegedbroker
 
 import (
-	"github.com/AviaryDevs/solovey-platform/brokerframe"
 	"net"
 
+	"github.com/AviaryDevs/solovey-platform/brokerframe"
 	"github.com/AviaryDevs/solovey-platform/brokertransport"
 )
-
-func preparePeerListener(listener *net.UnixListener) error {
-	return brokertransport.PrepareListener(listener)
-}
 
 func preparePeerConnection(connection *net.UnixConn) error {
 	return brokertransport.PrepareConnection(connection)
