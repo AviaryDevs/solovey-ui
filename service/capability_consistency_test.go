@@ -8,11 +8,11 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/credentials"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/composition"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
@@ -73,7 +73,7 @@ func TestCapabilityConsumersAgreeForEveryAuthoritativeEntityFact(t *testing.T) {
 		if fact.Category == "outbounds" && fact.Type == "core-failover" {
 			options = json.RawMessage(`{"outbounds":["capability-seed"]}`)
 		}
-		if fact.Category == "inbounds" && composition.IsGroup(fact.Type) {
+		if fact.Category == "inbounds" && groupcomposition.IsGroup(fact.Type) {
 			memberTag := tag + "-member"
 			if err := db.Create(&model.Inbound{Type: "socks", Tag: memberTag, Options: json.RawMessage(`{"listen":"127.0.0.1","listen_port":0}`)}).Error; err != nil {
 				t.Fatal(err)

@@ -11,13 +11,13 @@ import (
 	"github.com/AviaryDevs/solovey-backend/realtime"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	corebox "github.com/AviaryDevs/solovey-runtime/core/box"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"github.com/AviaryDevs/solovey-runtime/core/inboundidentity"
 	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/sessionidentity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
@@ -35,7 +35,7 @@ type ConfigService struct {
 	ServicesService
 	EndpointService
 	Runtime              *Runtime
-	coreObjectApplier    singboxapply.ObjectApplier
+	coreObjectApplier    entityapply.ObjectApplier
 	coreLifecycle        configCoreLifecycle
 	coreInboundControlMu sync.Mutex
 	coreInboundControl   *coreinboundcontrol.Service

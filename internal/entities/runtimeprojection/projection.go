@@ -7,9 +7,10 @@ import (
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/composition"
-	outboundcomposition "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds/composition"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"gorm.io/gorm"
 )
@@ -22,8 +23,8 @@ type Entity struct {
 	Capability entitycapabilities.Fact `json:"capability"`
 }
 type ReferenceIssue struct {
-	Entity     Entity                 `json:"entity"`
-	References []tagrefs.TagReference `json:"references"`
+	Entity     Entity                     `json:"entity"`
+	References []runtimerefs.TagReference `json:"references"`
 }
 type Report struct {
 	Omitted    []Entity         `json:"omitted"`
@@ -44,7 +45,7 @@ func Included(category, panelType string) bool {
 // unit. An unavailable provider/capability cannot expose its children as
 // independent listeners, or silently assemble a partial transport bundle.
 func InboundEligibility(rows []model.Inbound) (map[string]entitycapabilities.Fact, error) {
-	index, err := composition.Build(rows)
+	index, err := groupbindings.BuildInbounds(rows)
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +54,7 @@ func InboundEligibility(rows []model.Inbound) (map[string]entitycapabilities.Fac
 		facts[row.Tag] = entitycapabilities.ResolveResource("inbounds", row.Type, row.Options)
 	}
 	for _, row := range rows {
-		if !composition.IsGroup(row.Type) || !facts[row.Tag].Available {
+		if !groupcomposition.IsGroup(row.Type) || !facts[row.Tag].Available {
 			continue
 		}
 		for _, member := range index.Members(row.Tag) {
@@ -137,7 +138,7 @@ func Stored(db *gorm.DB) ([]Entity, error) {
 // Outbound members remain independently usable. Only the native group which
 // embeds an unavailable member is omitted, including transitive native groups.
 func OutboundEligibility(rows []model.Outbound) (map[string]entitycapabilities.Fact, error) {
-	index, err := outboundcomposition.Build(rows)
+	index, err := groupbindings.BuildOutbounds(rows)
 	if err != nil {
 		return nil, err
 	}
@@ -219,8 +220,9 @@ func ValidateReferences(db *gorm.DB, base []byte) (Report, error) {
 			return report, err
 		}
 	}
+	configuration := projected.Runtime()
 	for _, omitted := range report.Omitted {
-		refs, err := tagrefs.ProjectedReferences(base, projected, omitted.Category, omitted.Tag)
+		refs, err := runtimerefs.ProjectedReferences(base, configuration, omitted.Category, omitted.Tag)
 		if err != nil {
 			return report, err
 		}

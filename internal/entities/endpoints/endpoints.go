@@ -7,6 +7,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
@@ -185,7 +186,7 @@ func saveCandidate(tx *gorm.DB, act string, endpoint model.Endpoint, warp WarpHo
 			return nil, err
 		}
 		if len(refs) > 0 {
-			return nil, tagrefs.FormatError("endpoint", oldTag, refs)
+			return nil, runtimerefs.FormatError("endpoint", oldTag, refs)
 		}
 	}
 
@@ -201,7 +202,7 @@ func saveCandidate(tx *gorm.DB, act string, endpoint model.Endpoint, warp WarpHo
 	if err != nil {
 		return nil, err
 	}
-	if eager := tagrefs.Eager(refs); len(eager) > 0 {
+	if eager := runtimerefs.Eager(refs); len(eager) > 0 {
 		return &singboxapply.Change{
 			NeedsRestart:  true,
 			RestartReason: fmt.Sprintf("endpoint %q is captured at construction by %s", endpoint.Tag, eager[0].Locator),
@@ -240,7 +241,7 @@ func saveDelete(tx *gorm.DB, data json.RawMessage) (*singboxapply.Change, error)
 		return nil, err
 	}
 	if len(refs) > 0 {
-		return nil, tagrefs.FormatError("endpoint", tag, refs)
+		return nil, runtimerefs.FormatError("endpoint", tag, refs)
 	}
 	if err := tx.Where("tag = ?", tag).Delete(model.Endpoint{}).Error; err != nil {
 		return nil, err
@@ -280,8 +281,8 @@ func Restart(tx *gorm.DB, ids []uint, core Core) error {
 		if err != nil {
 			return err
 		}
-		if eager := tagrefs.Eager(refs); len(eager) > 0 {
-			return &tagrefs.ReloadRejection{Tag: row.Tag, References: eager}
+		if eager := runtimerefs.Eager(refs); len(eager) > 0 {
+			return &runtimerefs.ReloadRejection{Tag: row.Tag, References: eager}
 		}
 		config, err := marshalEndpointRuntime(tx, *row)
 		if err != nil {

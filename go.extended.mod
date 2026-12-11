@@ -274,7 +274,7 @@ require (
 	github.com/AviaryDevs/solovey-contracts v1.0.2
 	github.com/AviaryDevs/solovey-host v0.12.12
 	github.com/AviaryDevs/solovey-platform v0.3.1
-	github.com/AviaryDevs/solovey-runtime v0.3.1
+	github.com/AviaryDevs/solovey-runtime v0.3.3
 )
 
 require github.com/pion/transport/v5 v5.0.0 // indirect

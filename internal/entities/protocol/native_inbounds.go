@@ -9,8 +9,8 @@ import (
 
 	entitytypes "github.com/AviaryDevs/solovey-backend/entityidentity"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	"github.com/AviaryDevs/solovey-runtime/core/registry"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/composition"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	sbjson "github.com/sagernet/sing/common/json"
 )
@@ -43,8 +43,8 @@ func nativeInboundOptionsFindings(kind, side, path string, source json.RawMessag
 	if kind == "sudoku" {
 		delete(fields, "master_key")
 	}
-	if composition.IsGroup(kind) && !resolvedGroup {
-		if _, err := composition.Members(kind, source); err != nil {
+	if groupcomposition.IsGroup(kind) && !resolvedGroup {
+		if _, err := groupcomposition.InboundMembers(kind, source); err != nil {
 			return bad(".inbounds", "INBOUND_GROUP_MEMBERS_INVALID", "Select canonical inbound tags for the native group.")
 		}
 		// Storage uses canonical tag references. The owner resolves them into
@@ -65,14 +65,14 @@ func nativeInboundOptionsFindings(kind, side, path string, source json.RawMessag
 	if !registered || sbjson.UnmarshalContextDisallowUnknownFields(registry.Context(context.Background()), raw, consumer) != nil {
 		return bad("", "NATIVE_OPTIONS_INVALID", "Native protocol fields are rejected by the pinned serving schema.")
 	}
-	if composition.IsGroup(kind) && resolvedGroup {
+	if groupcomposition.IsGroup(kind) && resolvedGroup {
 		members, err := registry.InboundMembers(runtimeKind, consumer)
 		if err != nil {
 			return bad(".inbounds", "INBOUND_GROUP_MEMBERS_INVALID", "The resolved native group must contain its owned members.")
 		}
 		var result []diagnostics.Finding
 		for i, member := range members {
-			if composition.IsGroup(entitytypes.CanonicalType("inbounds", member.Type)) {
+			if groupcomposition.IsGroup(entitytypes.CanonicalType("inbounds", member.Type)) {
 				return bad(".inbounds", "INBOUND_GROUP_NESTING_INVALID", "Native groups cannot contain another group.")
 			}
 			child, err := member.MarshalJSONContext(registry.Context(context.Background()))

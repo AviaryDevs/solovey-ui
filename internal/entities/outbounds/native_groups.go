@@ -6,9 +6,11 @@ import (
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds/composition"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"gorm.io/gorm"
@@ -28,7 +30,7 @@ func validateNativeGroupCandidate(db *gorm.DB, candidate model.Outbound) error {
 	if !replaced {
 		rows = append(rows, candidate)
 	}
-	if composition.IsLimiter(candidate.Type) {
+	if hostoutbounds.IsLimiter(candidate.Type) {
 		var fields struct {
 			Strategy string
 			Route    struct{ Final string }
@@ -54,7 +56,7 @@ func validateNativeGroupCandidate(db *gorm.DB, candidate model.Outbound) error {
 				names[user.Name] = true
 			}
 		}
-		refs, err := composition.LimiterReferences(candidate.Options)
+		refs, err := hostoutbounds.LimiterReferences(candidate.Options)
 		if err != nil {
 			return err
 		}
@@ -75,14 +77,14 @@ func validateNativeGroupCandidate(db *gorm.DB, candidate model.Outbound) error {
 			}
 		}
 	}
-	if _, err := composition.Build(rows); err != nil {
+	if _, err := groupbindings.BuildOutbounds(rows); err != nil {
 		return err
 	}
 	return tagrefs.ValidateNativeOutboundGroups(rows)
 }
 
 type runtimeOutboundView struct {
-	groups    composition.Index
+	groups    groupcomposition.OutboundIndex
 	facts     map[string]entitycapabilities.Fact
 	directTag string
 }
@@ -94,7 +96,7 @@ func loadRuntimeOutboundView(db *gorm.DB) (runtimeOutboundView, error) {
 		return view, err
 	}
 	var err error
-	view.groups, err = composition.Build(rows)
+	view.groups, err = groupbindings.BuildOutbounds(rows)
 	if err != nil {
 		return view, err
 	}

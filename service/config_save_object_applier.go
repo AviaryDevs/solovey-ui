@@ -1,19 +1,20 @@
 package service
 
 import (
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"gorm.io/gorm"
 )
 
 type configServiceCoreObjectApplier struct {
 	service *ConfigService
+	db      *gorm.DB
 }
 
-func (s *ConfigService) configCoreObjectApplier() singboxapply.ObjectApplier {
+func (s *ConfigService) configCoreObjectApplier(db *gorm.DB) entityapply.ObjectApplier {
 	if s.coreObjectApplier != nil {
 		return s.coreObjectApplier
 	}
-	return configServiceCoreObjectApplier{service: s}
+	return configServiceCoreObjectApplier{service: s, db: db}
 }
 
 func (a configServiceCoreObjectApplier) RemoveOutbounds(tags []string) error {
@@ -32,18 +33,18 @@ func (a configServiceCoreObjectApplier) RemoveServices(tags []string) error {
 	return a.service.ServicesService.RemoveServicesFromCore(tags)
 }
 
-func (a configServiceCoreObjectApplier) RestartOutbounds(tx *gorm.DB, ids []uint) error {
-	return a.service.OutboundService.RestartOutbounds(tx, ids)
+func (a configServiceCoreObjectApplier) RestartOutbounds(ids []uint) error {
+	return a.service.OutboundService.RestartOutbounds(a.db, ids)
 }
 
-func (a configServiceCoreObjectApplier) RestartEndpoints(tx *gorm.DB, ids []uint) error {
-	return a.service.EndpointService.RestartEndpoints(tx, ids)
+func (a configServiceCoreObjectApplier) RestartEndpoints(ids []uint) error {
+	return a.service.EndpointService.RestartEndpoints(a.db, ids)
 }
 
-func (a configServiceCoreObjectApplier) RestartInbounds(tx *gorm.DB, ids []uint) error {
-	return a.service.InboundService.RestartInbounds(tx, ids)
+func (a configServiceCoreObjectApplier) RestartInbounds(ids []uint) error {
+	return a.service.InboundService.RestartInbounds(a.db, ids)
 }
 
-func (a configServiceCoreObjectApplier) RestartServices(tx *gorm.DB, ids []uint) error {
-	return a.service.ServicesService.RestartServices(tx, ids)
+func (a configServiceCoreObjectApplier) RestartServices(ids []uint) error {
+	return a.service.ServicesService.RestartServices(a.db, ids)
 }

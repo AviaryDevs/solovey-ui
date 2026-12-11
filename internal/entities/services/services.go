@@ -8,6 +8,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
@@ -231,7 +232,7 @@ func rejectReferencedService(tx *gorm.DB, tag string) error {
 		return err
 	}
 	if len(refs) > 0 {
-		return tagrefs.FormatError("service", tag, refs)
+		return runtimerefs.FormatError("service", tag, refs)
 	}
 	return nil
 }

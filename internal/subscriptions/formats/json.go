@@ -8,9 +8,10 @@ import (
 	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
+	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds/composition"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 )
@@ -104,13 +105,13 @@ func jsonRuntimeOutbounds(outbounds []map[string]interface{}) ([]map[string]inte
 			return nil, err
 		}
 		kind := asString(outbound["type"])
-		native = native || composition.IsGroup(kind)
+		native = native || groupcomposition.IsGroup(kind)
 		rows = append(rows, model.Outbound{Type: kind, Tag: asString(outbound["tag"]), Options: raw})
 	}
-	var groups composition.Index
+	var groups groupcomposition.OutboundIndex
 	if native {
 		var err error
-		groups, err = composition.Build(rows)
+		groups, err = groupbindings.BuildOutbounds(rows)
 		if err != nil {
 			return nil, err
 		}
@@ -119,7 +120,7 @@ func jsonRuntimeOutbounds(outbounds []map[string]interface{}) ([]map[string]inte
 		if outbound == nil {
 			continue
 		}
-		if composition.IsGroup(rows[position].Type) {
+		if groupcomposition.IsGroup(rows[position].Type) {
 			raw, err := groups.Render(rows[position].Type, rows[position].Tag, rows[position].Options)
 			if err != nil {
 				return nil, err

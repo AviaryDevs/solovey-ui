@@ -224,7 +224,7 @@ require (
 	github.com/AviaryDevs/solovey-contracts v1.0.2
 	github.com/AviaryDevs/solovey-host v0.12.12
 	github.com/AviaryDevs/solovey-platform v0.3.1
-	github.com/AviaryDevs/solovey-runtime v0.3.1
+	github.com/AviaryDevs/solovey-runtime v0.3.3
 	github.com/pion/dtls/v3 v3.1.5 // indirect
 	github.com/pion/logging v0.2.4 // indirect
 	github.com/pion/stun/v3 v3.1.5 // indirect

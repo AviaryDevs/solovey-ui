@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
-	"gorm.io/gorm"
 )
 
 type recordingConfigCoreObjectApplier struct {
@@ -40,19 +39,19 @@ func (r *recordingConfigCoreObjectApplier) RemoveServices(tags []string) error {
 	return r.record("remove services:" + stringsForTest(tags))
 }
 
-func (r *recordingConfigCoreObjectApplier) RestartOutbounds(_ *gorm.DB, ids []uint) error {
+func (r *recordingConfigCoreObjectApplier) RestartOutbounds(ids []uint) error {
 	return r.record("restart outbounds:" + uintsForTest(ids))
 }
 
-func (r *recordingConfigCoreObjectApplier) RestartEndpoints(_ *gorm.DB, ids []uint) error {
+func (r *recordingConfigCoreObjectApplier) RestartEndpoints(ids []uint) error {
 	return r.record("restart endpoints:" + uintsForTest(ids))
 }
 
-func (r *recordingConfigCoreObjectApplier) RestartInbounds(_ *gorm.DB, ids []uint) error {
+func (r *recordingConfigCoreObjectApplier) RestartInbounds(ids []uint) error {
 	return r.record("restart inbounds:" + uintsForTest(ids))
 }
 
-func (r *recordingConfigCoreObjectApplier) RestartServices(_ *gorm.DB, ids []uint) error {
+func (r *recordingConfigCoreObjectApplier) RestartServices(ids []uint) error {
 	return r.record("restart services:" + uintsForTest(ids))
 }
 
