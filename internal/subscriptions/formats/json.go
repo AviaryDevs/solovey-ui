@@ -2,6 +2,7 @@ package formats
 
 import (
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
@@ -83,7 +84,7 @@ func RenderJSON(outbounds []map[string]interface{}, options JSONOptions) (string
 	if _, err := singboxconfig.ValidateHTTPConfig(result); err != nil {
 		return "", err
 	}
-	if _, err := singboxconfig.ValidateDNSConfig(result); err != nil {
+	if _, err := compatibility.ValidateDNSConfig(result); err != nil {
 		return "", err
 	}
 	if err := diagnostics.FirstError(entityinbounds.TUNDNSFindings(result)); err != nil {
@@ -309,14 +310,14 @@ func directRuleSets() []interface{} {
 			"type":        "remote",
 			"format":      "binary",
 			"url":         "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geosite/private.srs",
-			"http_client": json.RawMessage(singboxconfig.ExplicitDirectHTTPClient()),
+			"http_client": json.RawMessage(compatibility.ExplicitDirectHTTPClient()),
 		},
 		map[string]interface{}{
 			"tag":         "geoip-private",
 			"type":        "remote",
 			"format":      "binary",
 			"url":         "https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/private.srs",
-			"http_client": json.RawMessage(singboxconfig.ExplicitDirectHTTPClient()),
+			"http_client": json.RawMessage(compatibility.ExplicitDirectHTTPClient()),
 		},
 	}
 }

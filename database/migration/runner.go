@@ -2,6 +2,7 @@ package migration
 
 import (
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"strings"
 
 	backendmigration "github.com/AviaryDevs/solovey-backend/storage/migration"
@@ -13,7 +14,6 @@ import (
 	"github.com/AviaryDevs/solovey-ui/database/migration/integrity"
 	"github.com/AviaryDevs/solovey-ui/database/migration/steps"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 
 	"gorm.io/gorm"
 )
@@ -80,7 +80,7 @@ func validateStoredRules(database *gorm.DB) error {
 	if strings.TrimSpace(value) == "" {
 		return nil
 	}
-	base, err := singboxconfig.PrepareBaseOptionsUpgrade([]byte(value))
+	base, err := compatibility.PrepareBaseOptionsUpgrade([]byte(value))
 	if err != nil {
 		return err
 	}

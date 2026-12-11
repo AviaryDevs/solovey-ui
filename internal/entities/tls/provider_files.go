@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"os"
 	"path"
 	"path/filepath"
@@ -40,7 +41,7 @@ func ProviderFileInventory(ctx context.Context, definition ProviderDefinition) (
 	if json.Unmarshal(definition.Options, &options) != nil {
 		return ProviderFiles{}, errors.New("TLS_PROVIDER_FILE_OPTIONS_INVALID")
 	}
-	authority, err := ACMEAuthority(options.Provider)
+	authority, err := compatibility.ACMEAuthority(options.Provider)
 	if err != nil {
 		return ProviderFiles{}, err
 	}

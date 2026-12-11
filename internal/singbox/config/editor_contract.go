@@ -2,6 +2,7 @@ package singboxconfig
 
 import (
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/util/jsonfields"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
@@ -55,11 +56,11 @@ func EditorContract() CoreEditorContract {
 	version, _ := httpType.FieldByName("Version")
 	base := jsonFields(httpType)
 	httpFields := map[string][]string{"1": base, "2": append(append([]string{}, base...), jsonFields(reflect.TypeFor[option.HTTP2Options]())...), "3": append(append([]string{}, base...), jsonFields(reflect.TypeFor[option.QUICOptions]())...)}
-	catalogue := BaseCompatibilityCatalogue()
+	catalogue := compatibility.BaseCompatibilityCatalogue()
 	for _, facts := range [][]diagnostics.CompatibilityFact{entitytls.CompatibilityCatalogue(), entityprotocol.CompatibilityCatalogue()} {
 		catalogue = append(catalogue, facts...)
 	}
-	return CoreEditorContract{CompatibilityCatalogue: catalogue, TLS: entitytls.EditorContract(), Protocol: entityprotocol.EditorContract(), DNSActions: actions, DNSConditions: jsonFields(reflect.TypeFor[option.DefaultDNSRule]()), DNSCacheFields: jsonFields(reflect.TypeFor[option.CacheFileOptions]()), TUNDNSModes: strings.Split(dnsMode.Tag.Get("enum"), ","), MaxRuleDepth: rulepolicy.MaxDepth, MaxRuleNodes: rulepolicy.MaxNodes, HTTPClientFields: httpFields, HTTPEngines: strings.Split(engine.Tag.Get("enum"), ","), HTTPVersions: strings.Split(version.Tag.Get("enum"), ","), HTTPUnavailableEngines: HTTPUnavailableEngines(), HTTPUnavailableVersions: HTTPUnavailableVersions(), DirectHTTPClient: ExplicitDirectHTTPClient()}
+	return CoreEditorContract{CompatibilityCatalogue: catalogue, TLS: entitytls.EditorContract(), Protocol: entityprotocol.EditorContract(), DNSActions: actions, DNSConditions: jsonFields(reflect.TypeFor[option.DefaultDNSRule]()), DNSCacheFields: jsonFields(reflect.TypeFor[option.CacheFileOptions]()), TUNDNSModes: strings.Split(dnsMode.Tag.Get("enum"), ","), MaxRuleDepth: rulepolicy.MaxDepth, MaxRuleNodes: rulepolicy.MaxNodes, HTTPClientFields: httpFields, HTTPEngines: strings.Split(engine.Tag.Get("enum"), ","), HTTPVersions: strings.Split(version.Tag.Get("enum"), ","), HTTPUnavailableEngines: compatibility.HTTPUnavailableEngines(), HTTPUnavailableVersions: compatibility.HTTPUnavailableVersions(), DirectHTTPClient: compatibility.ExplicitDirectHTTPClient()}
 }
 
 func jsonFields(t reflect.Type) []string {

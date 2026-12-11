@@ -3,6 +3,7 @@ package service
 import (
 	"encoding/json"
 	"errors"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
@@ -51,16 +52,16 @@ func (s SingBoxBaseConfigStore) save(tx *gorm.DB, config json.RawMessage) error 
 	if err := tx.Where("key = ?", "config").Limit(1).Find(&previous).Error; err != nil {
 		return err
 	}
-	if err := singboxconfig.ValidateDNSCapabilityEdits([]byte(previous.Value), config); err != nil {
+	if err := compatibility.ValidateDNSCapabilityEdits([]byte(previous.Value), config); err != nil {
 		return err
 	}
-	if singboxconfig.HasSelectedDNSTransport(config) {
+	if compatibility.HasSelectedDNSTransport(config) {
 		projection, err := NewSingBoxConfigBuilder(nil).BuildCandidateProjectionFromDB(tx, string(config), false)
 		if err != nil {
 			return err
 		}
 		validate := singboxvalidation.ValidateConfigShape
-		if singboxconfig.HasNativeDNSTransport(projection.Config) {
+		if compatibility.HasNativeDNSTransport(projection.Config) {
 			validate = singboxvalidation.ValidateConfig
 		}
 		if err := validate(projection.Config); err != nil {
@@ -140,7 +141,7 @@ func normalizeSingBoxBaseConfig(config json.RawMessage) (string, error) {
 	for _, finding := range findings {
 		logger.Warningf("config rule validation: %s [%s]: %s", finding.Path, finding.Code, finding.Message)
 	}
-	canonical, err := singboxconfig.CanonicalDNSConfig(config)
+	canonical, err := compatibility.CanonicalDNSConfig(config)
 	if err != nil {
 		return "", err
 	}

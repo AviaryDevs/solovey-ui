@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,13 +17,12 @@ import (
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 )
 
 // This test adapter orders the real semantic owners over exact stable captured
 // config bytes. It is not a production upgrader or fabricated old fixture.
 func replayCatalogue(source []byte) ([]byte, []diagnostics.Finding, error) {
-	base, err := singboxconfig.PrepareBaseOptionsUpgrade(source)
+	base, err := compatibility.PrepareBaseOptionsUpgrade(source)
 	findings := base.Findings
 	if err != nil {
 		return source, findings, err
@@ -174,7 +174,7 @@ func TestNegativeCapabilitiesShareOwnerDiagnostics(t *testing.T) {
 
 func TestCatalogueTypedSentinelsAndAliasConflict(t *testing.T) {
 	for _, source := range []string{`{"experimental":{"clash_api":{"cache_file":false}}}`, `{"experimental":{"clash_api":{"store_fakeip":""}}}`, `{"route":{"rules":[{"geoip":false,"action":"reject"}]}}`, `{"route":{"rules":[{"rule_set_ipcidr_match_source":true,"rule_set_ip_cidr_match_source":false,"action":"reject"}]}}`} {
-		prepared, err := singboxconfig.PrepareBaseOptionsUpgrade([]byte(source))
+		prepared, err := compatibility.PrepareBaseOptionsUpgrade([]byte(source))
 		if err == nil || !bytes.Equal(prepared.Candidate, []byte(source)) {
 			t.Fatal("wrong type or divergent alias silently cleaned up")
 		}

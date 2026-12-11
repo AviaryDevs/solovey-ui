@@ -3,6 +3,7 @@ package validation
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
@@ -11,13 +12,12 @@ import (
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/ssmcache"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 )
 
 // OwnerOptionsFindings orders owner facts, without interpreting their fields.
 // Save, Doctor, import, migration and the pinned dry build share this result.
 func OwnerOptionsFindings(source []byte) []diagnostics.Finding {
-	result := singboxconfig.BaseOptionsFindings(source)
+	result := compatibility.BaseOptionsFindings(source)
 	result = append(result, entityendpoints.HostConfigFindings(source)...)
 	result = append(result, ssmcache.ConfigFindings(source)...)
 	var root map[string]json.RawMessage

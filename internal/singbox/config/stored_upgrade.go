@@ -3,6 +3,7 @@ package singboxconfig
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"reflect"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
@@ -73,7 +74,7 @@ func StageBaseOptionsUpgrade(tx *gorm.DB) ([]diagnostics.Finding, error) {
 	if result.Error != nil || result.RowsAffected == 0 || setting.Value == "" {
 		return nil, result.Error
 	}
-	prepared, err := PrepareBaseOptionsUpgrade([]byte(setting.Value))
+	prepared, err := compatibility.PrepareBaseOptionsUpgrade([]byte(setting.Value))
 	if err != nil {
 		return prepared.Findings, err
 	}
