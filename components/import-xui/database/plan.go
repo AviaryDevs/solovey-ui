@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/AviaryDevs/solovey-component-import-xui/application"
 	"sync"
 
 	"github.com/AviaryDevs/solovey-backend/operations/coordination"
@@ -34,7 +35,7 @@ const (
 )
 
 var (
-	ErrPlanStale = errors.New("plan_stale")
+	ErrPlanStale = application.ErrPlanStale
 	ErrBusy      = errors.New("panel_import_busy")
 	applyMu      sync.Mutex
 )

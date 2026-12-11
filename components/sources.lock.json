@@ -560,10 +560,10 @@
     {
       "id": "import-xui",
       "module": "github.com/AviaryDevs/solovey-component-import-xui",
-      "version": "v0.1.6",
-      "sourceCommit": "b8c936167426d91cc3b71989cbda6d09f484febc",
-      "sourceTree": "64eb29b9605db9ad09800640fa2ea39594f6f782",
-      "moduleChecksum": "h1:4qSJc7Gzu4n2q9HWd3nvIdFForyFgRwNx63ssbQFNYs=",
+      "version": "v0.1.7",
+      "sourceCommit": "a45e39125b651ba059b7ed0de622bae1427a9937",
+      "sourceTree": "55b0c967c67df092e27ee3e28c48c1423074b7de",
+      "moduleChecksum": "h1:wis3MzPu6asa7aKcJ1Opqn5wT14ax5by3rX7EhW8irg=",
       "goModChecksum": "h1:vE6BAJZBaK9sqC9jp/5IA38Bp7tYPhcf+5A2I9MSRtU=",
       "manifestSHA256": "bd5e201609371ad36ee1bd6ae78efbb86adf082d678774162b3218275c64d6a3",
       "frontendSHA256": "135bd19b72a914fe819516fa38462274ef70557a4802e5fe184b4220b9842a6d",
@@ -571,8 +571,11 @@
         "HOST_UI_PIN.json": "3cc36b614ca66b16a7c91e96637a26052e48c346fa947927cb6d525a6010ba5e",
         "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
         "NOTICE": "f2f376868887d8dd4b9f02b8f878eaec7a696cad8d0c8ce6ecbf771cf4551c63",
-        "README.md": "8f50f4482e61c873691faab86d5e9dc887b0a73f581f982e2ee128fb00cb7c32",
+        "README.md": "c09a72972f8b9424fa66ba1e1147aeb68e315fef4b63995c234cdeea1736f889",
         "SOURCE_PROVENANCE.json": "726b5f46dbfc15d0589762f402d1ed7ecfcee41f652c258136af85011102ca1f",
+        "application/plan_history.go": "f430ce7d6a3bc7be9214cd6c70e03967c32c66f0f27ec044ff5e8dbbdaed22f9",
+        "application/plan_validation.go": "70e4fbabfd235d5f6348bd7810c4fd7b2a5fc934f51549cb139bda501dc45106",
+        "application/plan_validation_test.go": "74d785ad35736cb47f984617f7e94c9a4cd721fce06a213c83aec3f02562be16",
         "component.json": "bd5e201609371ad36ee1bd6ae78efbb86adf082d678774162b3218275c64d6a3",
         "frontend/BackupImportActions.vue": "ff7c5cb594fc13c997bcd69918f89520d4bd24883efff38b0f73ab2a7dd3355d",
         "frontend/components/MigrationResultStep.vue": "1ddd5964382e5ba0a88bc00df558226a9a1d0ae1e3af5cfaeb43f043847f9c51",
@@ -629,7 +632,9 @@
         "source/dialect_columns.go": "24e8ca42bdcbb2fe908edf639f0d97f3fcf25c570b9242ac15426b394aa6d0a9",
         "source/doc.go": "800bc2fe2d576a9d44172c2da2b73c70d9408381b642c68f96b91cad4113aec1",
         "source/mapping_columns.go": "21c2f9ba8f7eebcb93e8d705d72a50585b2bb7fe03e6b902741af600342ed25e",
-        "tools/normalize-zapretgui-dns.py": "0c29a71f25c3c2b00b992100699ba585e9f34724664a372660f2c958791a8c64"
+        "tools/normalize-zapretgui-dns.py": "0c29a71f25c3c2b00b992100699ba585e9f34724664a372660f2c958791a8c64",
+        "tools/source-inputs.mjs": "4639f6533f7ed5ca04749fcac8c5fadd347af7c9833d6f7cbd64bb9dc2f40332",
+        "tools/source-inputs.test.mjs": "70c74a161ade63bd24be80af75930638fdf51cdccd95af22600f58601cdbffd3"
       }
     },
     {

@@ -4,9 +4,9 @@ package importxui
 
 import (
 	"context"
+	"github.com/AviaryDevs/solovey-component-import-xui/application"
 	"time"
 
-	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-component-import-xui/preview"
 	"github.com/AviaryDevs/solovey-component-import-xui/source"
 	"github.com/AviaryDevs/solovey-ui/service"
@@ -33,36 +33,9 @@ func (s *applyState) applyHistorical(ctx context.Context, tx *gorm.DB, src *sour
 	if opts.Now != nil {
 		now = opts.Now()
 	}
-	var stats []model.Stats
-	clients, err := src.Clients()
+	stats, err := application.HistoricalObservations(src, now)
 	if err != nil {
 		return err
-	}
-	for _, row := range clients {
-		if row.Email == "" {
-			continue
-		}
-		if row.Up > 0 {
-			stats = append(stats, model.Stats{DateTime: now, Resource: "client", Tag: row.Email, Direction: true, Traffic: row.Up})
-		}
-		if row.Down > 0 {
-			stats = append(stats, model.Stats{DateTime: now, Resource: "client", Tag: row.Email, Direction: false, Traffic: row.Down})
-		}
-	}
-	outbounds, err := src.OutboundTraffics()
-	if err != nil {
-		return err
-	}
-	for _, row := range outbounds {
-		if row.Tag == "" {
-			continue
-		}
-		if row.Up > 0 {
-			stats = append(stats, model.Stats{DateTime: now, Resource: "outbound", Tag: row.Tag, Direction: true, Traffic: row.Up})
-		}
-		if row.Down > 0 {
-			stats = append(stats, model.Stats{DateTime: now, Resource: "outbound", Tag: row.Tag, Direction: false, Traffic: row.Down})
-		}
 	}
 	if err := (&service.StatsService{}).ImportHistoricalObservations(tx, stats); err != nil {
 		return err
