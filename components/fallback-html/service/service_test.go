@@ -1277,7 +1277,7 @@ func TestRemoteTemplateFilesystemRestoresWhenDatabaseTransactionFails(t *testing
 	if _, err := service.InstallRemoteTemplate(context.Background(), "atomic-template", "tester"); err != nil {
 		t.Fatalf("initial InstallRemoteTemplate: %v", err)
 	}
-	originalPath := filepath.Join(templateRoot("atomic-template"), "pages", "index.html")
+	originalPath := filepath.Join(configstorage.CachePath(filepath.Join("fallback-html", "templates")), "atomic-template", "pages", "index.html")
 	original, err := os.ReadFile(originalPath)
 	if err != nil {
 		t.Fatalf("read original template: %v", err)
