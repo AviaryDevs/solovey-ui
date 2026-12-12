@@ -20,7 +20,7 @@ var handlerContributors = struct {
 // broker-owned transports. Semantic handlers remain in their component; the
 // privileged executable resolves registered contributions without naming it.
 func RegisterHandlerContributor(owner string, contributor HandlerContributor) {
-	if !identifierPattern.MatchString(owner) || contributor == nil {
+	if !safeIdentifier(owner) || contributor == nil {
 		panic("invalid privileged broker handler contributor")
 	}
 	handlerContributors.Lock()

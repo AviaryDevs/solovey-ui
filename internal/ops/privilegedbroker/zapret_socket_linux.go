@@ -49,8 +49,8 @@ func (s *Server) serveZapretSockets(ctx context.Context, endpoint *standaloneSoc
 		return errZapretSocket
 	}
 	defer func() { failure = errors.Join(failure, endpoint.close()) }()
-	if s == nil || fence == nil || publish == nil || !grant.Scope.Valid() || !digestPattern.MatchString(grant.Generation) ||
-		!digestPattern.MatchString(grant.PeerRevision) || !grant.current() || (grant.managedEndpoint != "") != (grant.peerExecutable != nil) {
+	if s == nil || fence == nil || publish == nil || !grant.Scope.Valid() || !validDigest(grant.Generation) ||
+		!validDigest(grant.PeerRevision) || !grant.current() || (grant.managedEndpoint != "") != (grant.peerExecutable != nil) {
 		return errZapretSocket
 	}
 	listener := endpoint.listener

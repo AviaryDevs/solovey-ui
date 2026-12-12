@@ -233,7 +233,7 @@ func (p *installedZapretPath) checkReadiness(ctx context.Context) error {
 func (z *installedZapret) confirmManaged(ctx context.Context, call Request, peer PeerIdentity) (any, error) {
 	var expected zapretactivation.ManagedCommit
 	if !z.layout.procd() || !zapretPanelPeer(peer, true) || DecodePayload(call.Payload, &expected) != nil ||
-		!digestPattern.MatchString(expected.BatchID) || !digestPattern.MatchString(expected.Generation) {
+		!validDigest(expected.BatchID) || !validDigest(expected.Generation) {
 		return nil, Failure(CodeValidation, "invalid managed Zapret confirmation")
 	}
 	path := z.active

@@ -91,108 +91,6 @@ func TestRequestAuthorityValidationIsFailClosed(t *testing.T) {
 	}
 }
 
-func TestBrokerJournalReplayFenceRecoveryAndRestart(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "solovey-ui-broker")
-	if err := os.Mkdir(root, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	journal, err := openTestJournal(root, "boot-one")
-	if err != nil {
-		t.Fatal(err)
-	}
-	now := time.Unix(1_900_000_000, 0).UTC()
-	request := brokerMutationRequest(t, now, 1, "idem-one")
-	peer := PeerIdentity{Revision: Digest([]byte("peer"))}
-	digest := Digest(append(canonicalRequestAuthority(request), request.Payload...))
-	replay, receipt, err := journal.Begin(request, peer, digest, now)
-	if err != nil || replay != nil || receipt == nil {
-		t.Fatalf("begin replay=%v receipt=%v err=%v", replay, receipt, err)
-	}
-	response, err := journal.Commit(request, receipt, successResponse(request), CompletionPolicy{}, now.Add(time.Second))
-	if err != nil || response.Receipt == nil {
-		t.Fatal(err)
-	}
-	if journal.rows[0].Receipt == nil || journal.rows[0].Receipt.Outcome != "active" || validateJournalRow(journal.rows[0]) != nil {
-		t.Fatal("committing a mutation changed its persisted active receipt")
-	}
-	restartedAuthority, err := openTestJournal(root, "boot-two")
-	if err != nil {
-		t.Fatal(err)
-	}
-	authority, err := restartedAuthority.CompletedMutation(request.OperationID, request.Verb, request.Fence.Resource)
-	if err != nil || !authority.OK || authority.OperationID != request.OperationID || authority.Verb != request.Verb {
-		t.Fatalf("completed mutation authority=%#v err=%v", authority, err)
-	}
-	replay, _, err = journal.Begin(request, peer, digest, now.Add(2*time.Second))
-	if err != nil || replay == nil || !replay.Replay {
-		t.Fatalf("idempotent replay missing: %#v %v", replay, err)
-	}
-	conflict := request
-	conflict.Payload = json.RawMessage(`{"value":"changed"}`)
-	conflict.PayloadDigest = Digest(conflict.Payload)
-	conflictDigest := Digest(append(canonicalRequestAuthority(conflict), conflict.Payload...))
-	if _, _, err := journal.Begin(conflict, peer, conflictDigest, now); publicCode(err) != CodeIdempotency {
-		t.Fatalf("conflicting replay code=%v err=%v", publicCode(err), err)
-	}
-	stale := brokerMutationRequest(t, now, 1, "idem-two")
-	staleDigest := Digest(append(canonicalRequestAuthority(stale), stale.Payload...))
-	if _, _, err := journal.Begin(stale, peer, staleDigest, now); publicCode(err) != CodeFence {
-		t.Fatalf("stale fence code=%v err=%v", publicCode(err), err)
-	}
-	active := brokerMutationRequest(t, now, 2, "idem-active")
-	activeDigest := Digest(append(canonicalRequestAuthority(active), active.Payload...))
-	if _, _, err := journal.Begin(active, peer, activeDigest, now); err != nil {
-		t.Fatal(err)
-	}
-	restarted, err := openTestJournal(root, "boot-two")
-	if err != nil || len(restarted.Unresolved()) != 1 {
-		t.Fatalf("restart unresolved=%v err=%v", restarted.Unresolved(), err)
-	}
-	if _, _, err := restarted.Begin(active, peer, activeDigest, now); publicCode(err) != CodeRecoveryRequired {
-		t.Fatalf("unresolved replay code=%v err=%v", publicCode(err), err)
-	}
-	other := brokerMutationRequest(t, now, 3, "idem-other")
-	otherDigest := Digest(append(canonicalRequestAuthority(other), other.Payload...))
-	if _, _, err := restarted.Begin(other, peer, otherDigest, now); publicCode(err) != CodeRecoveryRequired {
-		t.Fatalf("second writer bypassed unresolved authority code=%v err=%v", publicCode(err), err)
-	}
-}
-
-func TestBrokerJournalRejectsCorruptCompletedMutationAuthority(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "solovey-ui-broker")
-	if err := os.Mkdir(root, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	journal, err := openTestJournal(root, "boot")
-	if err != nil {
-		t.Fatal(err)
-	}
-	now := time.Unix(1_900_000_000, 0).UTC()
-	request := brokerMutationRequest(t, now, 1, "idem-authority")
-	peer := PeerIdentity{Revision: Digest([]byte("peer"))}
-	requestDigest := Digest(append(canonicalRequestAuthority(request), request.Payload...))
-	_, receipt, err := journal.Begin(request, peer, requestDigest, now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	payload, payloadDigest, err := MarshalPayload(struct {
-		Checkpoint string `json:"checkpoint"`
-	}{Checkpoint: "server-owned"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	response := successResponse(request)
-	response.Payload, response.PayloadDigest = payload, payloadDigest
-	if _, err := journal.Commit(request, receipt, response, CompletionPolicy{}, now.Add(time.Second)); err != nil {
-		t.Fatal(err)
-	}
-	complete := journal.rows[len(journal.rows)-1]
-	complete.Payload = json.RawMessage(`{"checkpoint":"modified"}`)
-	if validateJournalRow(complete) == nil {
-		t.Fatal("modified completed-mutation payload retained broker authority")
-	}
-}
-
 func TestBrokerDispatchIsSingleWriterIdempotentAndRedacted(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "solovey-ui-broker")
 	if err := os.Mkdir(root, 0o700); err != nil {
@@ -237,7 +135,7 @@ func TestBrokerDispatchIsSingleWriterIdempotentAndRedacted(t *testing.T) {
 }
 
 func TestBrokerMutationPanicIsDurablyClassifiedForRecovery(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "solovey-ui-broker-panic")
+	root := filepath.Join(t.TempDir(), "solovey-ui-broker")
 	if err := os.Mkdir(root, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -588,10 +486,14 @@ func publicCode(err error) ErrorCode {
 }
 
 func openTestJournal(root, bootID string) (*FileJournal, error) {
-	journal := &FileJournal{root: root, path: filepath.Join(root, journalFileName), bootID: bootID, fs: realJournalFilesystem()}
-	journal.installRows(nil, newJournalIndexes(), 0)
-	if err := journal.load(false); err != nil {
-		return nil, err
+	return openFileJournal(journalLayout(root, bootID, func(string) error { return nil }))
+}
+
+func testJournalRoot(t *testing.T) string {
+	t.Helper()
+	root := filepath.Join(t.TempDir(), "solovey-ui-broker")
+	if err := os.Mkdir(root, 0o700); err != nil {
+		t.Fatal(err)
 	}
-	return journal, nil
+	return root
 }

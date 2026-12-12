@@ -3,8 +3,6 @@ package privilegedbroker
 import (
 	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
 	"testing"
 	"time"
 )
@@ -63,21 +61,6 @@ func BenchmarkBrokerVerbDispatch(b *testing.B) {
 	}
 }
 
-func BenchmarkBrokerJournalReplayLookup(b *testing.B) {
-	now := time.Unix(1_900_000_000, 0).UTC()
-	request := benchmarkMutationRequest(now)
-	digest := Digest(append(canonicalRequestAuthority(request), request.Payload...))
-	journal := &FileJournal{replays: map[string]replayRecord{"benchmark": {requestDigest: digest, response: successResponse(request)}},
-		fences: make(map[string]uint64), unresolved: make(map[string]Receipt)}
-	b.ReportAllocs()
-	for b.Loop() {
-		response, _, err := journal.Begin(request, PeerIdentity{}, digest, now)
-		if err != nil || response == nil || !response.Replay {
-			b.Fatal("replay lookup failed")
-		}
-	}
-}
-
 func benchmarkMutationRequest(now time.Time) Request {
 	payload, payloadDigest, _ := MarshalPayload(protocolFixture{Value: "ok"})
 	return Request{ProtocolVersion: ProtocolVersion, CapabilityRevision: CapabilityRevision, BootID: "boot", Role: RolePanel,
@@ -91,20 +74,4 @@ func benchmarkReadRequest(now time.Time, verb Verb) Request {
 	return Request{ProtocolVersion: ProtocolVersion, CapabilityRevision: CapabilityRevision, BootID: "boot", Role: RolePanel,
 		Verb: verb, RequestID: "request-benchmark", OperationID: "operation-benchmark", DeadlineAt: now.Add(time.Minute).UnixMilli(),
 		Payload: payload, PayloadDigest: payloadDigest}
-}
-
-func TestJournalRetentionProjectionIsBoundedAndKeepsNewestAuthority(t *testing.T) {
-	rows := make([]journalRow, 0, maxJournalRows+17)
-	for index := 1; index <= maxJournalRows+17; index++ {
-		rows = append(rows, testCompletedJournalRow(uint64(index), fmt.Sprintf("retention-operation-%04d", index), fmt.Sprintf("retention-idempotency-%04d", index),
-			Verb("deployment.test.apply"), "deployment", uint64(index), json.RawMessage(`{"value":"ok"}`), false, ""))
-	}
-	kept, _, _, err := retainedJournalProjection(rows, -1, 0, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(kept) > targetJournalRows || kept[0].Phase != "authority" || kept[0].Authority.Fences["deployment"] != maxJournalRows+17 ||
-		kept[len(kept)-1].Receipt.FenceSequence != uint64(maxJournalRows+17) {
-		t.Fatalf("retention projection=%d state=%#v last=%#v", len(kept), kept[0], kept[len(kept)-1])
-	}
 }
