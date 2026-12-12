@@ -14,7 +14,6 @@ func TestProcessIdentityConsumersDependOnTheSingleNeutralEvidenceProvider(t *tes
 	root := moduleRoot(t)
 	providerImport := "github.com/AviaryDevs/solovey-platform/processevidence"
 	consumers := []string{
-		"components/server-protection/service/hostsurface/platform_linux.go",
 		"components/server-protection/service/helper/listener_owner_systemd_linux.go",
 		"components/server-protection/service/helper/listener_owner_procd_linux.go",
 		"internal/ops/privilegedbroker/peer_linux.go",
@@ -65,6 +64,40 @@ func TestProcessIdentityConsumersDependOnTheSingleNeutralEvidenceProvider(t *tes
 	if len(violations) > 0 {
 		t.Fatalf("semantic consumers reopen process metadata outside processevidence:\n%s", strings.Join(violations, "\n"))
 	}
+}
+
+func TestProtectionHostSurfaceUsesThePlatformInventory(t *testing.T) {
+	root := filepath.Join(moduleRoot(t), "components", "server-protection", "service", "hostsurface")
+	path := filepath.Join(root, "provider.go")
+	if imports := fileImports(t, path); !containsImport(imports, "github.com/AviaryDevs/solovey-platform/listenerevidence") {
+		t.Fatal("the Panel host-surface provider must use Platform's bounded inventory")
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"NewProvider", "Observe"} {
+		fn := findFunction(file, name)
+		if fn == nil {
+			t.Fatalf("host-surface binding %s is absent", name)
+		}
+		found := false
+		ast.Inspect(fn.Body, func(node ast.Node) bool {
+			if selector, ok := node.(*ast.SelectorExpr); ok && selector.Sel.Name == "ObserveInventory" {
+				ident, ok := selector.X.(*ast.Ident)
+				found = found || ok && ident.Name == "listenerevidence"
+			}
+			return true
+		})
+		if !found {
+			t.Errorf("host-surface binding %s bypasses Platform's inventory", name)
+		}
+	}
+	walkGoFiles(t, root, func(path string) {
+		if !strings.HasSuffix(path, "_test.go") && containsImport(fileImports(t, path), "os") {
+			t.Errorf("Panel host-surface interpretation must not reopen raw host files: %s", filepath.Base(path))
+		}
+	})
 }
 
 func TestSSHClassificationConsumesOnlyTheTypedSemanticProjection(t *testing.T) {

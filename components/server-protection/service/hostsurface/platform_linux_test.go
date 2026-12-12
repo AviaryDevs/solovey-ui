@@ -6,7 +6,6 @@ import (
 	"context"
 	"net"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -15,19 +14,7 @@ import (
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 )
 
-func TestParseProcNetExcludesConnectedUDPClientPorts(t *testing.T) {
-	data := []byte(strings.Join([]string{
-		"sl local_address rem_address st tx_queue rx_queue tr tm->when retrnsmt uid timeout inode",
-		"0: 00000000:C001 0100007F:0035 01 0:0 0:0 0 1000 0 101",
-		"1: 00000000:14E9 00000000:0000 07 0:0 0:0 0 1000 0 102",
-	}, "\n"))
-	rows := parseProcNet(data, hostfacts.NetworkUDP, hostfacts.FamilyIPv4)
-	if len(rows) != 1 || rows[0].Port != 5353 || rows[0].Inode != "102" {
-		t.Fatalf("UDP listener rows = %#v", rows)
-	}
-}
-
-func TestObservePlatformProjectsRealProcSocketProcessEvidence(t *testing.T) {
+func TestPanelHostSurfaceNormalizesPlatformSocketProcessEvidence(t *testing.T) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -35,7 +22,7 @@ func TestObservePlatformProjectsRealProcSocketProcessEvidence(t *testing.T) {
 	defer listener.Close()
 	port := uint16(listener.Addr().(*net.TCPAddr).Port)
 
-	snapshot, err := observePlatform(context.Background(), hostfacts.DefaultLimits())
+	snapshot, err := NewProvider().ObservePlatform(context.Background(), hostfacts.DefaultLimits())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -225,10 +225,10 @@ jobs:
       - name: Native lifecycle, management and semantic boundary race regressions
         shell: bash
         run: go test -race -count=1 -timeout=10m -tags "$EXTENDED_TAGS" github.com/sagernet/sing-box/adapter ./core/... ./internal/entities/capabilities ./internal/entities/capabilityview ./internal/singbox/apply ./service/coreinboundcontrol github.com/AviaryDevs/solovey-component-server-protection/service/nativefallback ./service/update ./app ./internal/singbox/validation ./cmd/internal/corecheck ./internal/release ./cmd/solovey-artifact-info
-      - name: External Fallback workflows and Core lifecycle regressions
+      - name: External Fallback and Telegram workflows and Core lifecycle regressions
         shell: bash
         run: |
-          go test -race -count=1 -timeout=5m -tags "$EXTENDED_TAGS" ./components/fallback-html/...
+          go test -race -p 1 -count=1 -timeout=5m -tags "$EXTENDED_TAGS" ./components/fallback-html/... ./components/telegram/... ./componentkit/telegram
           go test -race -p 1 -count=1 -timeout=5m -tags "$EXTENDED_TAGS,minimal" ./internal/components/... ./api ./app ./web
 
       - name: Protection policy, Planner and broker boundary regressions

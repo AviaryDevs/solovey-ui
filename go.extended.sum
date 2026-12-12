@@ -83,6 +83,8 @@ github.com/AviaryDevs/solovey-component-server-protection v0.1.2 h1:eH4pUhUKEFYJ
 github.com/AviaryDevs/solovey-component-server-protection v0.1.2/go.mod h1:yDZlbTLaWzSKxDbZg3vU3DulqyHBf91zipWhmnMTG+o=
 github.com/AviaryDevs/solovey-component-telegram v0.1.1 h1:DWjHtOg4yhghSKIl3CDW//rEMROaQyGrJ7o0K0IJ/qA=
 github.com/AviaryDevs/solovey-component-telegram v0.1.1/go.mod h1:Bd4h3lSiNff0vAueHKuwk6PLpQAUW82nwuUCywVfQDQ=
+github.com/AviaryDevs/solovey-component-telegram v0.1.2 h1:oN5xOqXy9LCrG//1vvBiIPyDJne51iOb8cVfStDTenY=
+github.com/AviaryDevs/solovey-component-telegram v0.1.2/go.mod h1:Bd4h3lSiNff0vAueHKuwk6PLpQAUW82nwuUCywVfQDQ=
 github.com/AviaryDevs/solovey-component-zapret v0.1.40 h1:YFBynU9UQWC/GDEZuA9dpn5e8OjAPd0dxlunHWQafkM=
 github.com/AviaryDevs/solovey-component-zapret v0.1.40/go.mod h1:3ag6mGiU5fv2h50iwfnZrgH+s8j/5sJo+nb77yvn3MY=
 github.com/AviaryDevs/solovey-component-zapret v0.1.41 h1:YHHGUg4skoGDC5GS9KymO6TpgTV7tr26L+zKxHGUYrA=
@@ -113,6 +115,8 @@ github.com/AviaryDevs/solovey-platform v0.3.2 h1:el/7VdXLi1RdYUDpQB5eUi2QVKGWgB7
 github.com/AviaryDevs/solovey-platform v0.3.2/go.mod h1:XrZ+v/d5/yycCGf/ORv8LyamdPRLDJq7gah8yu0yV3Y=
 github.com/AviaryDevs/solovey-platform v0.3.3 h1:CiK2KOKain9GN7AR26xaIYVSxhQU1HUvpP30l7MU2EQ=
 github.com/AviaryDevs/solovey-platform v0.3.3/go.mod h1:XrZ+v/d5/yycCGf/ORv8LyamdPRLDJq7gah8yu0yV3Y=
+github.com/AviaryDevs/solovey-platform v0.3.4 h1:1BOQn5myjjyoWh5s4Axylcz3RmDK6rf1p68Ni6N0LI8=
+github.com/AviaryDevs/solovey-platform v0.3.4/go.mod h1:SqNOxm2VFVK+tIqr130h24FH7qweVPcUEPcYHCtDfEE=
 github.com/AviaryDevs/solovey-runtime v0.1.0 h1:Ux2TDoszkpH1WQE4Zxt04yNJSJwgVPNrjR7YJ3/LQik=
 github.com/AviaryDevs/solovey-runtime v0.1.0/go.mod h1:nD4v/IIXpc2hWbhY+FRulZhD7sMCjnbaR0VglvyaA1A=
 github.com/AviaryDevs/solovey-runtime v0.2.1 h1:BJw6TtZWJ1exkn4tYM1eLuR8yWxnGZhOQB5cF+1/N1Y=
