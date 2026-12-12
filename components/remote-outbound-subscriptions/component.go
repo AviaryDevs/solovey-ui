@@ -7,17 +7,17 @@ import (
 	"errors"
 	"sync"
 
-	subscriptionsource "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions"
-
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	subscriptionsource "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions"
+	remotesettings "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/settings"
 	subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/lifecycle"
 	"github.com/AviaryDevs/solovey-ui/componenthost/registry"
 	remotesubhttp "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/api"
 	remotesub "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/domain"
-	remotesettings "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/internal/settings"
+	settingsreader "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/internal/settings"
 	remotesubservice "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/service"
 	dbbackup "github.com/AviaryDevs/solovey-ui/database/backup"
 	"github.com/AviaryDevs/solovey-ui/internal/components/manifest"
@@ -171,7 +171,7 @@ func appendClientRemoteOutbounds(ctx localsub.ClientOutboundContributionContext,
 }
 
 func remoteClientConversionOptions(target string) subconversion.ClientConversionOptions {
-	settings := remotesettings.Reader{}
+	settings := settingsreader.Reader{}
 	groupAdaptation := ""
 	rawPolicy := ""
 	if value, err := settings.GetRemoteGroupAdaptation(); err == nil {

@@ -8,19 +8,20 @@ package fallbackhtml
 import (
 	"context"
 	"errors"
+	fallbackrepo "github.com/AviaryDevs/solovey-component-fallback-html/repository"
 	"sync"
 	"time"
 
 	dbhooks "github.com/AviaryDevs/solovey-backend/storage/hooks"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/durable"
 	neutralfallback "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	fallbackapi "github.com/AviaryDevs/solovey-ui/components/fallback-html/api"
-	"github.com/AviaryDevs/solovey-ui/components/fallback-html/authority"
 	fallbackdomain "github.com/AviaryDevs/solovey-ui/components/fallback-html/domain"
 	fallbackservice "github.com/AviaryDevs/solovey-ui/components/fallback-html/service"
 	dbbackup "github.com/AviaryDevs/solovey-ui/database/backup"
@@ -40,7 +41,7 @@ func backendMigrate(ctx context.Context, db *gorm.DB) error {
 	if db == nil {
 		return errors.New("fallback-html database is unavailable")
 	}
-	if err := fallbackdomain.EnsureSchema(db); err != nil {
+	if err := fallbackrepo.EnsureSchema(db); err != nil {
 		return err
 	}
 	if err := authority.EnsureSchema(db); err != nil {
@@ -84,7 +85,7 @@ func backendDrop(ctx context.Context, db *gorm.DB) error {
 		if db != nil && db.Migrator().HasTable(&model.InboundDraft{}) {
 			joined = errors.Join(joined, db.Where("source LIKE ?", "fallback-html:%").Delete(&model.InboundDraft{}).Error)
 		}
-		joined = errors.Join(joined, fallbackdomain.DropSchema(db))
+		joined = errors.Join(joined, fallbackrepo.DropSchema(db))
 		joined = errors.Join(joined, authority.DropSchema(db))
 		joined = errors.Join(joined, fallbackservice.RemoveStorage())
 		return joined

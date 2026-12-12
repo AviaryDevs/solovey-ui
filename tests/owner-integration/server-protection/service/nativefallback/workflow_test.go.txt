@@ -13,11 +13,11 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-component-server-protection/domain"
+	protectionartifacts "github.com/AviaryDevs/solovey-component-server-protection/service/artifacts"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	"github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	neutralfallback "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	"github.com/AviaryDevs/solovey-ui/components/server-protection/backendcore"
-	protectionartifacts "github.com/AviaryDevs/solovey-ui/components/server-protection/service/artifacts"
-	"github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

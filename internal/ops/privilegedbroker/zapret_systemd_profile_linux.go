@@ -19,6 +19,7 @@ import (
 	"strings"
 	"syscall"
 
+	packetfilter "github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-host/hostref"
 	"github.com/AviaryDevs/solovey-host/network/intent"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
@@ -26,7 +27,6 @@ import (
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	platform "github.com/AviaryDevs/solovey-ui/internal/deployment"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
-	packetfilter "github.com/AviaryDevs/solovey-ui/network/nftables"
 	"github.com/google/nftables"
 	"golang.org/x/sys/unix"
 )
@@ -255,7 +255,7 @@ func readInstalledZapretProfile(layout installedZapretLayout) (installedZapretPr
 		data, err = readZapretAsset(zapretProfilePath, 32<<10)
 	}
 	if err != nil || brokerframe.DecodeStrict(data, &profile) != nil || profile.Schema != layout.profileSchema ||
-		!digestPattern.MatchString(profile.EngineDigest) {
+		!validDigest(profile.EngineDigest) {
 		if layout.procd() {
 			return installedZapretProfile{}, errZapretProcdProfile
 		}

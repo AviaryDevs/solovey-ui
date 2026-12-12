@@ -16,12 +16,12 @@ import (
 	"github.com/AviaryDevs/solovey-component-server-protection/service/durable"
 	firewall "github.com/AviaryDevs/solovey-component-server-protection/service/firewall"
 	operations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	repository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	"github.com/AviaryDevs/solovey-ui/componenthost/lifecycle"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/components/server-protection/backendstore"
 	helper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
-	repository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 )
 

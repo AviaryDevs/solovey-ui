@@ -201,7 +201,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: AviaryDevs/.github
-          ref: a6ad2df816de63f42d0ba488f63a6fcd3e2cc9aa
+          ref: e621ee9ab6ffd66b5ff3c049a7b1c046e9ccbd49
           path: .tmp/source-registry
           persist-credentials: false
       - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
@@ -225,10 +225,10 @@ jobs:
       - name: Native lifecycle, management and semantic boundary race regressions
         shell: bash
         run: go test -race -count=1 -timeout=10m -tags "$EXTENDED_TAGS" github.com/sagernet/sing-box/adapter ./core/... ./internal/entities/capabilities ./internal/entities/capabilityview ./internal/singbox/apply ./service/coreinboundcontrol github.com/AviaryDevs/solovey-component-server-protection/service/nativefallback ./service/update ./app ./internal/singbox/validation ./cmd/internal/corecheck ./internal/release ./cmd/solovey-artifact-info
-      - name: External Fallback workflows and Core lifecycle regressions
+      - name: External Fallback and Telegram workflows and Core lifecycle regressions
         shell: bash
         run: |
-          go test -race -count=1 -timeout=5m -tags "$EXTENDED_TAGS" ./components/fallback-html/...
+          go test -race -p 1 -count=1 -timeout=5m -tags "$EXTENDED_TAGS" ./components/fallback-html/... ./components/telegram/... ./componentkit/telegram
           go test -race -p 1 -count=1 -timeout=5m -tags "$EXTENDED_TAGS,minimal" ./internal/components/... ./api ./app ./web
 
       - name: Protection policy, Planner and broker boundary regressions
@@ -624,7 +624,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: AviaryDevs/.github
-          ref: a6ad2df816de63f42d0ba488f63a6fcd3e2cc9aa
+          ref: e621ee9ab6ffd66b5ff3c049a7b1c046e9ccbd49
           path: .tmp/source-registry
           persist-credentials: false
       - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6

@@ -263,17 +263,17 @@ require (
 require (
 	github.com/AviaryDevs/solovey-backend v0.1.6
 	github.com/AviaryDevs/solovey-component-blockcheck v0.1.25
-	github.com/AviaryDevs/solovey-component-fallback-html v0.1.1
+	github.com/AviaryDevs/solovey-component-fallback-html v0.1.3
 	github.com/AviaryDevs/solovey-component-import-xui v0.1.7
 	github.com/AviaryDevs/solovey-component-observability-extra v0.1.2
-	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.8
-	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1
-	github.com/AviaryDevs/solovey-component-server-protection v0.1.1
-	github.com/AviaryDevs/solovey-component-telegram v0.1.1
-	github.com/AviaryDevs/solovey-component-zapret v0.1.41
+	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.9
+	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.2
+	github.com/AviaryDevs/solovey-component-server-protection v0.1.4
+	github.com/AviaryDevs/solovey-component-telegram v0.1.2
+	github.com/AviaryDevs/solovey-component-zapret v0.1.42
 	github.com/AviaryDevs/solovey-contracts v1.0.2
-	github.com/AviaryDevs/solovey-host v0.12.12
-	github.com/AviaryDevs/solovey-platform v0.3.3
+	github.com/AviaryDevs/solovey-host v0.12.13
+	github.com/AviaryDevs/solovey-platform v0.3.5
 	github.com/AviaryDevs/solovey-runtime v0.3.4
 )
 

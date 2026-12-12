@@ -1,8 +1,4 @@
-github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1 h1:ugrA0PYuL/M6iNqDI+Ji7XuAfCaBFcIRY72pj720Jvw=
-github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.1/go.mod h1:xLVpRtsaaRynJGIpyd/osPPkJOUhDz5mL5R4EJtdBik=
-github.com/AviaryDevs/solovey-host v0.12.11 h1:suyWYsjCXJUEO9GVr4rEAvyVdz0D9DD8yRMO4ASJj4k=
-github.com/AviaryDevs/solovey-host v0.12.11/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
-github.com/AviaryDevs/solovey-host v0.12.12 h1:3xU45i8yj6I3iVGkKx8asmStcF9Eo2DMT6mJCW/RI1U=
-github.com/AviaryDevs/solovey-host v0.12.12/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
-github.com/robfig/cron/v3 v3.0.1 h1:WdRxkvbJztn8LMz/QEvLN5sBU+xKpSqwwUO1Pjr4qDs=
-github.com/robfig/cron/v3 v3.0.1/go.mod h1:eQICP3HwyT7UooqI/z+Ov+PtYAWygg1TEWWzGIFLtro=
+github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.2 h1:s1mlGLDdu8vWpH4Tv2teYhPSnfgnMULqez8/b1nNDs8=
+github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.2/go.mod h1:xLVpRtsaaRynJGIpyd/osPPkJOUhDz5mL5R4EJtdBik=
+github.com/AviaryDevs/solovey-host v0.12.13 h1:9iodb3GW+DE7FEQL4heNvD8Shvh3xTBRQy8WnV04+Rg=
+github.com/AviaryDevs/solovey-host v0.12.13/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=

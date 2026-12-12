@@ -7,8 +7,8 @@ import (
 	"errors"
 	"github.com/AviaryDevs/solovey-platform/brokerframe"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 )
 
 // These records are local to the privileged owner, not framed broker verbs.
@@ -30,15 +30,10 @@ type zapretPathRecord struct {
 	State zapretPathState `json:"state,omitempty"`
 }
 
-func zapretPathKey() string {
-	return completedMutationKey(zapretPathResource, zapretPathCommit, zapretPathResource)
-}
-
-func readZapretPath(row journalRow) (zapretPathRecord, bool) {
+func readZapretPath(row Response) (zapretPathRecord, bool) {
 	var record zapretPathRecord
-	valid := row.Receipt != nil && row.Response != nil && row.Response.OK && validateJournalRow(row) == nil &&
-		brokerframe.DecodeStrict(row.Payload, &record) == nil && record.Generation == row.Receipt.RequestID &&
-		digestPattern.MatchString(record.Generation) && digestPattern.MatchString(record.PlanRevision)
+	valid := row.Receipt != nil && row.OK && brokerframe.DecodeStrict(row.Payload, &record) == nil && record.Generation == row.Receipt.RequestID &&
+		validDigest(record.Generation) && validDigest(record.PlanRevision)
 	return record, valid
 }
 
@@ -60,92 +55,98 @@ func (j *FileJournal) recordZapretPath(ctx context.Context, checkpoint nftables.
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if !digestPattern.MatchString(peerRevision) || !digestPattern.MatchString(checkpoint.Generation) || !digestPattern.MatchString(checkpoint.PlanRevision) {
+	if !validDigest(peerRevision) || !validDigest(checkpoint.Generation) || !validDigest(checkpoint.PlanRevision) {
 		return errZapretSocket
 	}
-	j.mu.Lock()
-	defer j.mu.Unlock()
-	if prior, retained := j.liveCompleted[zapretPathKey()]; retained {
-		// This broker's boot ID is read from procfs at native startup. A
-		// different kernel boot destroys the old sockets, tables and BPF
-		// links. A broker restart or Panel revision change does not.
-		boot, err := currentBootID()
-		old, valid := readZapretPath(prior)
-		if err != nil || boot != j.bootID || !zapretKernelBootID.MatchString(boot) || !valid ||
-			!zapretKernelBootID.MatchString(prior.Receipt.BrokerBootID) || old.Generation == checkpoint.Generation {
+	return j.withLocalRecords(zapretPathResource, func(records *localRecords) error {
+		prior, retained, err := records.Retained(zapretPathCommit)
+		if err != nil {
 			return Failure(CodeRecoveryRequired, "previous Zapret egress generation requires guarded recovery")
 		}
-		if prior.Receipt.BrokerBootID == boot && (old.State != zapretPathPrepared || !checkpoint.ExcludesPriorRegistration(old.ZapretPathCheckpoint)) {
-			return Failure(CodeRecoveryRequired, "previous Zapret egress generation requires guarded recovery")
+		if retained {
+			// This broker's boot ID is read from procfs at native startup. A
+			// different kernel boot destroys the old sockets, tables and BPF
+			// links. A broker restart or Panel revision change does not.
+			boot, err := currentBootID()
+			old, valid := readZapretPath(prior)
+			if err != nil || boot != j.bootID || !zapretKernelBootID.MatchString(boot) || !valid ||
+				!zapretKernelBootID.MatchString(prior.Receipt.BrokerBootID) || old.Generation == checkpoint.Generation {
+				return Failure(CodeRecoveryRequired, "previous Zapret egress generation requires guarded recovery")
+			}
+			if prior.Receipt.BrokerBootID == boot && (old.State != zapretPathPrepared || !checkpoint.ExcludesPriorRegistration(old.ZapretPathCheckpoint)) {
+				return Failure(CodeRecoveryRequired, "previous Zapret egress generation requires guarded recovery")
+			}
+			// In the same boot, only a newly verified registration at the same
+			// exclusive table and hook slots can replace a prepared generation.
 		}
-		// In the same boot, only a newly verified registration at the same
-		// exclusive table and hook slots can replace a prepared generation.
-	}
-	return j.writeZapretPathRecordLocked(ctx, zapretPathRecord{checkpoint, zapretPathPrepared}, zapretPathCommit, "zapret-commit-", checkpoint.Generation, peerRevision,
-		CompletionPolicy{RetainUntilRelease: true})
+		return j.writeZapretPathRecordLocked(ctx, records, zapretPathRecord{checkpoint, zapretPathPrepared}, zapretPathCommit, "zapret-commit-", checkpoint.Generation, peerRevision,
+			CompletionPolicy{RetainUntilRelease: true})
+	})
 }
 
 // recordFirstZapretLease replaces the retained prepared record atomically.
 // It is called under the live path lock, before the guard can pass packets.
 func (j *FileJournal) recordFirstZapretLease(ctx context.Context, checkpoint nftables.ZapretPathCheckpoint, peerRevision string) error {
-	j.mu.Lock()
-	defer j.mu.Unlock()
-	retained := j.liveCompleted[zapretPathKey()]
-	record, valid := readZapretPath(retained)
-	if !valid || record.State != zapretPathPrepared || record.ZapretPathCheckpoint != checkpoint ||
-		retained.Receipt.BrokerBootID != j.bootID || retained.Receipt.PeerRevision != peerRevision {
-		return Failure(CodeRecoveryRequired, "first Zapret lease does not match the prepared generation")
-	}
-	record.State = zapretPathMayLease
-	return j.writeZapretPathRecordLocked(ctx, record, zapretPathCommit, "zapret-lease-", checkpoint.Generation, peerRevision,
-		CompletionPolicy{RetainUntilRelease: true})
+	return j.withLocalRecords(zapretPathResource, func(records *localRecords) error {
+		retained, _, err := records.Retained(zapretPathCommit)
+		record, valid := readZapretPath(retained)
+		if err != nil || !valid || record.State != zapretPathPrepared || record.ZapretPathCheckpoint != checkpoint ||
+			retained.Receipt.BrokerBootID != j.bootID || retained.Receipt.PeerRevision != peerRevision {
+			return Failure(CodeRecoveryRequired, "first Zapret lease does not match the prepared generation")
+		}
+		record.State = zapretPathMayLease
+		return j.writeZapretPathRecordLocked(ctx, records, record, zapretPathCommit, "zapret-lease-", checkpoint.Generation, peerRevision,
+			CompletionPolicy{RetainUntilRelease: true})
+	})
 }
 
 // RetireZapretUnleased releases a retained checkpoint only when its live
 // owner can prove it never opened a lease and cleanly retired its resources.
 func (j *FileJournal) RetireZapretUnleased(ctx context.Context, path *nftables.ZapretNativePath, peerRevision string) error {
-	if j == nil || path == nil || !digestPattern.MatchString(peerRevision) {
+	if j == nil || path == nil || !validDigest(peerRevision) {
 		return errZapretSocket
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	key := zapretPathKey()
-	j.mu.Lock()
-	retained := j.liveCompleted[key]
-	j.mu.Unlock()
+	var retained Response
+	err := j.withLocalRecords(zapretPathResource, func(records *localRecords) error {
+		var err error
+		retained, _, err = records.Retained(zapretPathCommit)
+		return err
+	})
 	generation := path.Generation()
 	record, valid := readZapretPath(retained)
-	if !valid || record.State != zapretPathPrepared || retained.Receipt.BrokerBootID != j.bootID ||
+	if err != nil || !valid || record.State != zapretPathPrepared || retained.Receipt.BrokerBootID != j.bootID ||
 		retained.Receipt.PeerRevision != peerRevision || record.Generation != generation {
 		return Failure(CodeRecoveryRequired, "live Zapret generation does not match the retained receipt")
 	}
 	if err := path.AbortUnleased(generation); err != nil {
 		return errors.Join(Failure(CodeRecoveryRequired, "Zapret generation requires guarded recovery"), err)
 	}
-	j.mu.Lock()
-	defer j.mu.Unlock()
-	if current := j.liveCompleted[key]; current.Receipt == nil || current.Receipt.ReceiptDigest != retained.Receipt.ReceiptDigest {
-		return Failure(CodeRecoveryRequired, "retained Zapret egress generation changed during retirement")
-	}
-	retirement := struct{ Generation, CommitReceipt string }{generation, retained.Receipt.ReceiptDigest}
-	return j.writeZapretPathRecordLocked(ctx, retirement, zapretPathRetire, "zapret-retire-", generation, peerRevision,
-		CompletionPolicy{ReleasesVerb: zapretPathCommit})
+	return j.withLocalRecords(zapretPathResource, func(records *localRecords) error {
+		if current, _, err := records.Retained(zapretPathCommit); err != nil || current.Receipt == nil || current.Receipt.ReceiptDigest != retained.Receipt.ReceiptDigest {
+			return Failure(CodeRecoveryRequired, "retained Zapret egress generation changed during retirement")
+		}
+		retirement := struct{ Generation, CommitReceipt string }{generation, retained.Receipt.ReceiptDigest}
+		return j.writeZapretPathRecordLocked(ctx, records, retirement, zapretPathRetire, "zapret-retire-", generation, peerRevision,
+			CompletionPolicy{ReleasesVerb: zapretPathCommit})
+	})
 }
 
-func (j *FileJournal) writeZapretPathRecordLocked(ctx context.Context, value any, verb Verb, prefix, generation, peerRevision string, policy CompletionPolicy) error {
-	return j.writeLocalZapretRecordLocked(ctx, zapretPathResource, value, verb, prefix, generation, peerRevision, policy)
+func (j *FileJournal) writeZapretPathRecordLocked(ctx context.Context, records *localRecords, value any, verb Verb, prefix, generation, peerRevision string, policy CompletionPolicy) error {
+	return j.writeLocalZapretRecordLocked(ctx, records, zapretPathResource, value, verb, prefix, generation, peerRevision, policy)
 }
 
 func (j *FileJournal) checkZapretPath(grant ZapretSocketGrant) error {
-	j.mu.Lock()
-	defer j.mu.Unlock()
-	retained := j.liveCompleted[zapretPathKey()]
-	checkpoint, valid := readZapretPath(retained)
-	if !valid || checkpoint.State != zapretPathMayLease || retained.Receipt.BrokerBootID != j.bootID ||
-		retained.Receipt.PeerRevision != grant.PeerRevision || checkpoint.Generation != grant.Generation ||
-		checkpoint.PlanRevision != grant.Scope.PlanRevision() || checkpoint.SocketMark != grant.Scope.Mark() || checkpoint.Egress != grant.Scope.Egress() {
-		return errZapretSocket
-	}
-	return nil
+	return j.withLocalRecords(zapretPathResource, func(records *localRecords) error {
+		retained, _, err := records.Retained(zapretPathCommit)
+		checkpoint, valid := readZapretPath(retained)
+		if err != nil || !valid || checkpoint.State != zapretPathMayLease || retained.Receipt.BrokerBootID != j.bootID ||
+			retained.Receipt.PeerRevision != grant.PeerRevision || checkpoint.Generation != grant.Generation ||
+			checkpoint.PlanRevision != grant.Scope.PlanRevision() || checkpoint.SocketMark != grant.Scope.Mark() || checkpoint.Egress != grant.Scope.Egress() {
+			return errZapretSocket
+		}
+		return nil
+	})
 }

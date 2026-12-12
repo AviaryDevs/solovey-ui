@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/sagernet/sing-box/common/listener"
 	"github.com/sagernet/sing/common/control"
 	"golang.org/x/sys/unix"
@@ -226,7 +226,7 @@ func TestSystemdZapretSocketProvider(t *testing.T) {
 		t.Log("SYSTEMD_CAPLESS_PROVIDER_SETNS=DENIED_BEFORE_SOCKET_CREATION")
 	}
 	generation := os.Getenv("SOLOVEY_TEST_ZAPRET_GENERATION")
-	if !digestPattern.MatchString(generation) {
+	if !validDigest(generation) {
 		t.Fatal("missing fixture generation")
 	}
 	path := zapretSocketPath(root, generation)

@@ -15,10 +15,10 @@ import (
 	protectionnativefallback "github.com/AviaryDevs/solovey-component-server-protection/service/nativefallback"
 	protectionobservation "github.com/AviaryDevs/solovey-component-server-protection/service/observation"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionudpguard "github.com/AviaryDevs/solovey-component-server-protection/service/udpguard"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
 	"github.com/gin-gonic/gin"
 )

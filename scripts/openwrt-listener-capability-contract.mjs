@@ -13,6 +13,7 @@ import { enumerateSourcePaths } from './openwrt-package-source-fingerprint.mjs'
 const schema = 'solovey-ui/openwrt-listener-capability-contract/v1'
 const pinnedOpenWrtRevision = 'f0a60eee2fe051741c643ea6118718aae1ef17fb'
 const platformModule = 'github.com/AviaryDevs/solovey-platform'
+const zapretModule = 'github.com/AviaryDevs/solovey-component-zapret'
 
 try {
   const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -51,7 +52,8 @@ try {
   assert.match(dropbearInit, /procd_append_param command -p "\$\{Port\}"/)
   assert.match(dropbearInit, /config_foreach validate_section_dropbear dropbear dropbear_instance/)
 
-  const platform = resolvePlatformSource(sourceRoot)
+  const platform = resolveSourceModule(sourceRoot, platformModule)
+  const zapret = resolveSourceModule(sourceRoot, zapretModule)
   const listenerSource = readRelative(platform.Dir, 'listenerevidence/listeners_linux.go')
   const descriptorSource = readRelative(platform.Dir, 'processevidence/descriptors_linux.go')
   assert.match(listenerSource, /pidfdOpen:\s+unix\.PidfdOpen/, 'production listener proof lacks its process liveness fence binding')
@@ -74,13 +76,14 @@ try {
   const getfdOwners = [
     ...capabilityOwners(sourceRoot, enumerateSourcePaths(sourceRoot)),
     ...capabilityOwners(platform.Dir, moduleSourcePaths(platform.Dir)).map(file => `${platformModule}/${file}`),
+    ...capabilityOwners(zapret.Dir, moduleSourcePaths(zapret.Dir)).map(file => `${zapretModule}/${file}`),
   ]
   // The two installed Zapret paths require exact socket identity. They do
   // not participate in the optional listener enrichment checked here.
   assert.deepEqual(getfdOwners, [
     'internal/ops/privilegedbroker/zapret_systemd_drain_linux.go',
-    'network/nftables/zapret_queue_linux.go',
     `${platformModule}/listenerevidence/listeners_linux.go`,
+    `${zapretModule}/binding/nftables/zapret_queue_linux.go`,
   ], 'unexpected pidfd_getfd use outside the checked listener and installed Zapret paths')
 
   const recipe = readRelative(sourceRoot, 'deploy/openwrt/package/solovey-ui/Makefile')
@@ -116,6 +119,7 @@ try {
     packaging: { dependencies: dependencyLine },
     productionGetfdOwners: getfdOwners,
     platformSource: { module: platformModule, version: platform.Version, sum: platform.Sum },
+    zapretSource: { module: zapretModule, version: zapret.Version, sum: zapret.Sum },
     physicalClaim: 'NOT_PHYSICAL_TARGET_VERIFIED',
   }
   const proof = { ...material, contractIdentity: sha256(canonical(material)) }
@@ -156,27 +160,27 @@ function gitTreeMatchesHead(root) {
   }
 }
 
-function resolvePlatformSource(root) {
+function resolveSourceModule(root, moduleName) {
   const go = process.env.SOLOVEY_GO_PROGRAM ?? 'go'
   const options = { cwd: root, encoding: 'utf8', env: { ...process.env, GOWORK: 'off', GOFLAGS: '-mod=readonly' } }
-  const selected = JSON.parse(execFileSync(go, ['list', '-m', '-json', platformModule], options))
-  assert.equal(selected.Path, platformModule)
+  const selected = JSON.parse(execFileSync(go, ['list', '-m', '-json', moduleName], options))
+  assert.equal(selected.Path, moduleName)
   assert.ok(selected.Version && selected.Sum && selected.GoModSum && !selected.Replace,
-    'the Platform source must come from a versioned, checksummed module without replacements')
-  const downloaded = JSON.parse(execFileSync(go, ['mod', 'download', '-json', platformModule], options))
-  assert.equal(downloaded.Path, platformModule)
+    `${moduleName} must come from a versioned, checksummed module without replacements`)
+  const downloaded = JSON.parse(execFileSync(go, ['mod', 'download', '-json', moduleName], options))
+  assert.equal(downloaded.Path, moduleName)
   assert.equal(downloaded.Version, selected.Version)
   assert.equal(downloaded.Sum, selected.Sum)
   assert.equal(downloaded.GoModSum, selected.GoModSum)
-  assert.ok(downloaded.Dir, 'resolved Platform source is not available')
+  assert.ok(downloaded.Dir, `${moduleName} source is not available`)
   // Check the downloaded module's extracted files against the verified ZIP.
   // The entire Panel module graph is not an input to this source contract.
-  const verifyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'solovey-platform-source-'))
+  const verifyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'solovey-module-source-'))
   try {
     fs.writeFileSync(path.join(verifyRoot, 'go.mod'),
-      `module platform-source-check\n\ngo ${selected.GoVersion}\n\nrequire ${platformModule} ${selected.Version}\n`)
+      `module solovey-module-source-check\n\ngo ${selected.GoVersion}\n\nrequire ${moduleName} ${selected.Version}\n`)
     fs.writeFileSync(path.join(verifyRoot, 'go.sum'),
-      `${platformModule} ${selected.Version} ${selected.Sum}\n${platformModule} ${selected.Version}/go.mod ${selected.GoModSum}\n`)
+      `${moduleName} ${selected.Version} ${selected.Sum}\n${moduleName} ${selected.Version}/go.mod ${selected.GoModSum}\n`)
     execFileSync(go, ['mod', 'verify'], { ...options, cwd: verifyRoot })
   } finally {
     for (const file of ['go.mod', 'go.sum']) {

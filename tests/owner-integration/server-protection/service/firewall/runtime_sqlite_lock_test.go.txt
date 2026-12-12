@@ -1,6 +1,6 @@
 package firewall
 
-import protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
+import protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 
 import (
 	"database/sql"

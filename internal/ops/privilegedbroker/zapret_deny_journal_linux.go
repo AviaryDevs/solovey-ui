@@ -10,8 +10,8 @@ import (
 	"github.com/AviaryDevs/solovey-platform/brokerframe"
 	"net/netip"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 )
 
 // Broker-local receipts, never registered as RPC verbs. The create intent
@@ -61,34 +61,36 @@ func (r zapretDenyRecord) matchesScope(tun *routeevidence.ZapretTUNScope, replie
 }
 
 func (r zapretDenyRecord) valid() bool {
-	if !zapretKernelBootID.MatchString(r.BootID) || r.Namespace == 0 || !digestPattern.MatchString(r.Generation) || r.TUN == nil && r.LocalTCP.IsValid() {
+	if !zapretKernelBootID.MatchString(r.BootID) || r.Namespace == 0 || !validDigest(r.Generation) || r.TUN == nil && r.LocalTCP.IsValid() {
 		return false
 	}
 	switch r.State {
 	case zapretDenyCreating:
 		return r.Handle == 0 && r.RulesSHA == ""
 	case zapretDenyHeld, zapretDenyRetiring:
-		return r.Handle != 0 && digestPattern.MatchString(r.RulesSHA)
+		return r.Handle != 0 && validDigest(r.RulesSHA)
 	default:
 		return false
 	}
 }
 
-func (j *FileJournal) currentZapretDenyLocked(ctx context.Context, namespace uint64, peerRevision string) (zapretDenyRecord, error) {
+func (j *FileJournal) currentZapretDenyLocked(ctx context.Context, records *localRecords, namespace uint64, peerRevision string) (zapretDenyRecord, error) {
 	var r zapretDenyRecord
 	if err := ctx.Err(); err != nil {
 		return r, err
 	}
 	bootID, err := currentBootID()
-	if err != nil || bootID != j.bootID || !zapretKernelBootID.MatchString(bootID) || namespace == 0 || !digestPattern.MatchString(peerRevision) {
+	if err != nil || bootID != j.bootID || !zapretKernelBootID.MatchString(bootID) || namespace == 0 || !validDigest(peerRevision) {
 		return r, Failure(CodeRecoveryRequired, "retained Zapret deny requires an observed boot, namespace and peer")
 	}
-	key := completedMutationKey(zapretDenyJournalResource, zapretDenyJournalRetain, zapretDenyJournalResource)
-	row, exists := j.liveCompleted[key]
+	row, exists, err := records.Retained(zapretDenyJournalRetain)
+	if err != nil {
+		return r, Failure(CodeRecoveryRequired, "retained Zapret deny journal checkpoint is invalid")
+	}
 	if !exists {
 		return r, nil
 	}
-	if row.Receipt == nil || row.Response == nil || !row.Response.OK || validateJournalRow(row) != nil ||
+	if row.Receipt == nil || !row.OK ||
 		brokerframe.DecodeStrict(row.Payload, &r) != nil || !r.valid() || r.BootID != row.Receipt.BrokerBootID || r.Generation != row.Receipt.RequestID {
 		return zapretDenyRecord{}, Failure(CodeRecoveryRequired, "retained Zapret deny journal checkpoint is invalid")
 	}
@@ -101,24 +103,32 @@ func (j *FileJournal) currentZapretDenyLocked(ctx context.Context, namespace uin
 	return r, nil
 }
 
-func (j *FileJournal) retainZapretDenyLocked(ctx context.Context, r zapretDenyRecord, peerRevision string) error {
+func (j *FileJournal) retainZapretDenyLocked(ctx context.Context, records *localRecords, r zapretDenyRecord, peerRevision string) error {
 	if !r.valid() || r.BootID != j.bootID {
 		return Failure(CodeRecoveryRequired, "invalid new Zapret deny checkpoint")
 	}
-	return j.writeLocalZapretRecordLocked(ctx, zapretDenyJournalResource, r, zapretDenyJournalRetain, "zapret-deny-"+r.State+"-", r.Generation, peerRevision,
+	return j.writeLocalZapretRecordLocked(ctx, records, zapretDenyJournalResource, r, zapretDenyJournalRetain, "zapret-deny-"+r.State+"-", r.Generation, peerRevision,
 		CompletionPolicy{RetainUntilRelease: true})
 }
 
-func (j *FileJournal) releaseZapretDenyLocked(ctx context.Context, r zapretDenyRecord, peerRevision string) error {
+func (j *FileJournal) releaseZapretDenyLocked(ctx context.Context, records *localRecords, r zapretDenyRecord, peerRevision string) error {
 	// A short tombstone releases only this owner, not other broker receipts.
-	return j.writeLocalZapretRecordLocked(ctx, zapretDenyJournalResource, r.ZapretDenyCheckpoint, zapretDenyJournalRelease, "zapret-deny-release-",
+	return j.writeLocalZapretRecordLocked(ctx, records, zapretDenyJournalResource, r.ZapretDenyCheckpoint, zapretDenyJournalRelease, "zapret-deny-release-",
 		r.Generation, peerRevision, CompletionPolicy{ReleasesVerb: zapretDenyJournalRetain})
 }
 
 func (j *FileJournal) openPersistentZapretDeny(ctx context.Context, namespace uint64, peerRevision string, tun *routeevidence.ZapretTUNScope, replies bool) (*nftables.PersistentZapretDeny, error) {
-	j.mu.Lock()
-	defer j.mu.Unlock()
-	r, err := j.currentZapretDenyLocked(ctx, namespace, peerRevision)
+	var deny *nftables.PersistentZapretDeny
+	err := j.withLocalRecords(zapretDenyJournalResource, func(records *localRecords) error {
+		var err error
+		deny, err = j.openPersistentZapretDenyLocked(ctx, records, namespace, peerRevision, tun, replies)
+		return err
+	})
+	return deny, err
+}
+
+func (j *FileJournal) openPersistentZapretDenyLocked(ctx context.Context, records *localRecords, namespace uint64, peerRevision string, tun *routeevidence.ZapretTUNScope, replies bool) (*nftables.PersistentZapretDeny, error) {
+	r, err := j.currentZapretDenyLocked(ctx, records, namespace, peerRevision)
 	if err != nil {
 		return nil, err
 	}
@@ -132,14 +142,14 @@ func (j *FileJournal) openPersistentZapretDeny(ctx context.Context, namespace ui
 		if err := nftables.DiscardUncommittedZapretDeny(ctx, namespace, j.bootID, r.Generation, r.scope(), r.Replies); err != nil {
 			return nil, err
 		}
-		if err := j.releaseZapretDenyLocked(ctx, r, peerRevision); err != nil {
+		if err := j.releaseZapretDenyLocked(ctx, records, r, peerRevision); err != nil {
 			return nil, err
 		}
 	case zapretDenyRetiring:
 		return nil, Failure(CodeRecoveryRequired, "previous Zapret deny retirement must finish before admission")
 	}
 	r = newZapretDenyRecord(j.bootID, namespace, tun, replies)
-	if err := j.retainZapretDenyLocked(ctx, r, peerRevision); err != nil {
+	if err := j.retainZapretDenyLocked(ctx, records, r, peerRevision); err != nil {
 		return nil, err
 	}
 	deny, err := nftables.CreatePersistentZapretDeny(ctx, namespace, j.bootID, r.Generation, r.scope(), r.Replies)
@@ -147,7 +157,7 @@ func (j *FileJournal) openPersistentZapretDeny(ctx context.Context, namespace ui
 		return nil, err // The prepared receipt owns recovery after an uncertain ACK.
 	}
 	r.ZapretDenyCheckpoint, r.State = deny.Checkpoint(), zapretDenyHeld
-	if err := j.retainZapretDenyLocked(ctx, r, peerRevision); err != nil {
+	if err := j.retainZapretDenyLocked(ctx, records, r, peerRevision); err != nil {
 		return nil, errors.Join(err, deny.Close())
 	}
 	return deny, nil
@@ -157,65 +167,65 @@ func (j *FileJournal) openPersistentZapretDeny(ctx context.Context, namespace ui
 // may be called again after restart; it must verify both the Panel and the
 // kernel inventory while the exact retained deny still holds.
 func (j *FileJournal) retirePersistentZapretDeny(ctx context.Context, namespace uint64, peerRevision string, deny *nftables.PersistentZapretDeny, drain func(context.Context) error) error {
-	j.mu.Lock()
-	defer j.mu.Unlock()
-	r, err := j.currentZapretDenyLocked(ctx, namespace, peerRevision)
-	if err != nil {
-		return err
-	}
-	if deny != nil && (r.State == zapretDenyCreating || r.ZapretDenyCheckpoint != deny.Checkpoint()) {
-		return Failure(CodeRecoveryRequired, "live Zapret deny is not the journaled generation")
-	}
-	switch r.State {
-	case "":
-		absent, err := nftables.PersistentZapretDenyAbsent(ctx, namespace)
+	return j.withLocalRecords(zapretDenyJournalResource, func(records *localRecords) error {
+		r, err := j.currentZapretDenyLocked(ctx, records, namespace, peerRevision)
 		if err != nil {
 			return err
 		}
-		if !absent {
-			return Failure(CodeRecoveryRequired, "a Zapret deny table exists with no current journal authority")
+		if deny != nil && (r.State == zapretDenyCreating || r.ZapretDenyCheckpoint != deny.Checkpoint()) {
+			return Failure(CodeRecoveryRequired, "live Zapret deny is not the journaled generation")
 		}
-		return nil
-	case zapretDenyCreating:
-		if err := nftables.DiscardUncommittedZapretDeny(ctx, namespace, j.bootID, r.Generation, r.scope(), r.Replies); err != nil {
+		switch r.State {
+		case "":
+			absent, err := nftables.PersistentZapretDenyAbsent(ctx, namespace)
+			if err != nil {
+				return err
+			}
+			if !absent {
+				return Failure(CodeRecoveryRequired, "a Zapret deny table exists with no current journal authority")
+			}
+			return nil
+		case zapretDenyCreating:
+			if err := nftables.DiscardUncommittedZapretDeny(ctx, namespace, j.bootID, r.Generation, r.scope(), r.Replies); err != nil {
+				return err
+			}
+			return j.releaseZapretDenyLocked(ctx, records, r, peerRevision)
+		case zapretDenyRetiring:
+			// Kernel removal may have succeeded before the reply or tombstone.
+			// Only this pre-drained state can accept an absent table as success.
+			absent, err := nftables.PersistentZapretDenyAbsent(ctx, namespace)
+			if err != nil {
+				return err
+			}
+			if absent {
+				return j.releaseZapretDenyLocked(ctx, records, r, peerRevision)
+			}
+		}
+		if deny == nil {
+			deny, err = nftables.ReclaimPersistentZapretDeny(ctx, namespace, j.bootID, r.ZapretDenyCheckpoint, r.scope(), r.Replies)
+			if err != nil {
+				return err
+			}
+			defer deny.Close()
+		}
+		if drain == nil {
+			return Failure(CodeRecoveryRequired, "retained Zapret deny cannot retire without a socket drain proof")
+		}
+		if err := deny.Verify(ctx); err != nil {
 			return err
 		}
-		return j.releaseZapretDenyLocked(ctx, r, peerRevision)
-	case zapretDenyRetiring:
-		// Kernel removal may have succeeded before the reply or tombstone.
-		// Only this pre-drained state can accept an absent table as success.
-		absent, err := nftables.PersistentZapretDenyAbsent(ctx, namespace)
-		if err != nil {
+		if err := drain(ctx); err != nil {
 			return err
 		}
-		if absent {
-			return j.releaseZapretDenyLocked(ctx, r, peerRevision)
+		if r.State != zapretDenyRetiring {
+			r.State = zapretDenyRetiring
+			if err := j.retainZapretDenyLocked(ctx, records, r, peerRevision); err != nil {
+				return err
+			}
 		}
-	}
-	if deny == nil {
-		deny, err = nftables.ReclaimPersistentZapretDeny(ctx, namespace, j.bootID, r.ZapretDenyCheckpoint, r.scope(), r.Replies)
-		if err != nil {
+		if err := deny.Retire(ctx); err != nil {
 			return err
 		}
-		defer deny.Close()
-	}
-	if drain == nil {
-		return Failure(CodeRecoveryRequired, "retained Zapret deny cannot retire without a socket drain proof")
-	}
-	if err := deny.Verify(ctx); err != nil {
-		return err
-	}
-	if err := drain(ctx); err != nil {
-		return err
-	}
-	if r.State != zapretDenyRetiring {
-		r.State = zapretDenyRetiring
-		if err := j.retainZapretDenyLocked(ctx, r, peerRevision); err != nil {
-			return err
-		}
-	}
-	if err := deny.Retire(ctx); err != nil {
-		return err
-	}
-	return j.releaseZapretDenyLocked(ctx, r, peerRevision)
+		return j.releaseZapretDenyLocked(ctx, records, r, peerRevision)
+	})
 }

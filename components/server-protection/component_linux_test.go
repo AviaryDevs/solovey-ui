@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	protectionfirewall "github.com/AviaryDevs/solovey-component-server-protection/service/firewall"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionhelper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 )

@@ -16,40 +16,14 @@ import (
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	protectionhelper "github.com/AviaryDevs/solovey-component-server-protection/service/helpercontract"
 	hostfacts "github.com/AviaryDevs/solovey-host/componenthost/hostsurface"
+	"github.com/AviaryDevs/solovey-platform/listenerevidence"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	domain "github.com/AviaryDevs/solovey-ui/internal/sshmanagement"
 )
 
-type RawProcess struct {
-	PID              int
-	ParentPID        int
-	SessionID        int
-	StartTime        string
-	Executable       string
-	ExeDevice        uint64
-	ExeInode         uint64
-	UID              int
-	GID              int
-	ControlGroup     string
-	EvidenceRevision string
-	ProviderRevision string
-}
-
-type RawSocket struct {
-	Network   hostfacts.Network
-	Family    hostfacts.Family
-	Bind      string
-	Port      uint16
-	Protocol  string
-	Inode     string
-	Processes []RawProcess
-}
-
-type PlatformSnapshot struct {
-	Sockets     []RawSocket
-	Truncated   bool
-	ReasonCodes []string
-}
+type RawProcess = listenerevidence.RawProcess
+type RawSocket = listenerevidence.RawSocket
+type PlatformSnapshot = listenerevidence.PlatformSnapshot
 
 type Provider struct {
 	Now             func() time.Time
@@ -71,7 +45,7 @@ func NewProvider(ownerObservers ...OwnerObserver) *Provider {
 	provider := &Provider{
 		Now:             time.Now,
 		Resources:       func(ctx context.Context) hostresources.ResourceSnapshot { return hostresources.Snapshot(ctx) },
-		ObservePlatform: observePlatform,
+		ObservePlatform: listenerevidence.ObserveInventory,
 		BindingRevision: hostresources.Revision(struct {
 			Source     string
 			Generation uint64
@@ -192,7 +166,7 @@ func (p *Provider) Observe(ctx context.Context, limits hostfacts.Limits) (hostfa
 	}
 	observe := p.ObservePlatform
 	if observe == nil {
-		observe = observePlatform
+		observe = listenerevidence.ObserveInventory
 	}
 	raw, err := observe(ctx, limits)
 	if err != nil {

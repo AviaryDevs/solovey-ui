@@ -17,8 +17,8 @@ import (
 	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
 	paidstore "github.com/AviaryDevs/solovey-component-paid-subscriptions/panelstore"
 	paidprovider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
+	paidsettings "github.com/AviaryDevs/solovey-component-paid-subscriptions/settings"
 	"github.com/AviaryDevs/solovey-component-paid-subscriptions/workflow"
-	paidsettings "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/settings"
 	"github.com/AviaryDevs/solovey-ui/service"
 )
 

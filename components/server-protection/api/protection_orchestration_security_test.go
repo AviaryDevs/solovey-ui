@@ -8,7 +8,7 @@ import (
 	"time"
 
 	protectionfronting "github.com/AviaryDevs/solovey-component-server-protection/service/fronting"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 )
 
 func TestLegacyGraylistCannotBypassDecisionActionMaterialization(t *testing.T) {

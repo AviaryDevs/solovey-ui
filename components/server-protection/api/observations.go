@@ -12,8 +12,8 @@ import (
 
 	clientidentity "github.com/AviaryDevs/solovey-backend/security/clientidentity"
 	protectionpolicy "github.com/AviaryDevs/solovey-component-server-protection/service/policy"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/gin-gonic/gin"
 )
 

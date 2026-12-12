@@ -5,52 +5,18 @@ package paidsubscriptions
 import (
 	"context"
 	"path/filepath"
-	"slices"
-	"sort"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	paidsettings "github.com/AviaryDevs/solovey-component-paid-subscriptions/settings"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/lifecycle"
-	paidsettings "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/settings"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"github.com/robfig/cron/v3"
 )
-
-func TestManifestDurableSettingsMatchRuntimeOwnership(t *testing.T) {
-	wantTables := []string{"paidsub_bindings", "paidsub_invoice_cancellations", "paidsub_provider_cursors", "payment_orders", "tariffs"}
-	if !slices.Equal(componentManifest.Database.Tables, wantTables) {
-		t.Fatalf("manifest tables = %v, runtime ownership = %v", componentManifest.Database.Tables, wantTables)
-	}
-	secrets := paidsettings.EncryptedKeys()
-	wantSecrets := make([]string, 0, len(secrets))
-	for key := range secrets {
-		wantSecrets = append(wantSecrets, key)
-	}
-	wantSettings := make([]string, 0, len(paidsettings.Defaults())-len(secrets))
-	for key := range paidsettings.Defaults() {
-		if _, secret := secrets[key]; !secret {
-			wantSettings = append(wantSettings, key)
-		}
-	}
-	sort.Strings(wantSecrets)
-	sort.Strings(wantSettings)
-	if !slices.Equal(componentManifest.Database.Secrets, wantSecrets) {
-		t.Fatalf("manifest secrets = %v, runtime ownership = %v", componentManifest.Database.Secrets, wantSecrets)
-	}
-	if !slices.Equal(componentManifest.Database.Settings, wantSettings) {
-		t.Fatalf("manifest settings = %v, runtime ownership = %v", componentManifest.Database.Settings, wantSettings)
-	}
-}
-
-func TestPaidSubClientCapCannotDisableAutoRegisterProtection(t *testing.T) {
-	if err := validatePaidSubSettingInput(paidsettings.MaxClientsKey, "0", service.StoredSecretMarker); err == nil {
-		t.Fatal("paidSubMaxClients accepted a disabled client cap")
-	}
-}
 
 type paidTrackingScheduler struct {
 	added   int

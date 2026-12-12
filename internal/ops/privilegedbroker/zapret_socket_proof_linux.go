@@ -7,8 +7,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 )
 
 // ServeZapretSockets is the isolated BPF proof adapter, not the systemd

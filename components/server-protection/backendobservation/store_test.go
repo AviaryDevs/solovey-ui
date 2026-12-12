@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-component-server-protection/service/observationio"
-	"github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
+	"github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

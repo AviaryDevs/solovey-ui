@@ -20,7 +20,7 @@ func TestComponentNetworkAdapterEntrypointsAreBrokerScoped(t *testing.T) {
 		{"components/example/feature.go", "alias", "alias.NewEngineWithExecutor", true},
 		{"components/example/feature.go", "cleanup", "cleanup.RemoveManagedTableForPackageRemoval", true},
 		{"components/example/feature.go", ".", "NewEngine", true},
-		{"components/server-protection/service/helper/engine.go", "n", "n.NewEngine", false},
+		{"components/server-protection/service/helper/engine.go", "n", "n.NewEngine", true},
 		{"components/server-protection/service/helper/network_adapter.go", "n", "n.RemoveManagedTableForPackageRemoval", false},
 		{"components/server-protection/service/firewall/preview.go", "n", "n.RenderCanonicalProtection", false},
 	} {
@@ -32,6 +32,39 @@ func TestComponentNetworkAdapterEntrypointsAreBrokerScoped(t *testing.T) {
 		_, forbidden := inspectFoundationFile(fixture.path, file)
 		if (len(forbidden) != 0) != fixture.blocked {
 			t.Fatalf("%s %s: forbidden=%v", fixture.path, fixture.expression, forbidden)
+		}
+	}
+}
+
+func TestProtectionHelperExecutionStaysBehindTheExistingBroker(t *testing.T) {
+	for _, fixture := range []struct {
+		path, alias string
+		blocked     bool
+	}{
+		{protectionHelperDir + "engine.go", "h", false},
+		{protectionHelperDir + "client.go", "h", true},
+		{protectionHelperDir + "engine.go", ".", true},
+		{"components/server-protection/service/firewall/workflow.go", "h", true},
+		{"web/controller/settings.go", "h", true},
+	} {
+		expression := "h.NewContractEngine"
+		if fixture.alias == "." {
+			expression = "NewContractEngine"
+		}
+		source := "package fixture\nimport " + fixture.alias + " \"" + protectionHelperBinding + "\"\nvar bind = " + expression
+		file, err := parser.ParseFile(token.NewFileSet(), fixture.path, source, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, forbidden := inspectFoundationFile(fixture.path, file)
+		if (len(forbidden) != 0) != fixture.blocked {
+			t.Fatalf("%s (%s): forbidden=%v", fixture.path, fixture.alias, forbidden)
+		}
+	}
+	for _, retired := range []string{"nginx_backend.go", "nginx_listener_linux.go", "nginx_listener_other.go", "nginx_identity_unix.go", "nginx_identity_windows.go"} {
+		path := filepath.Join(moduleRoot(t), filepath.FromSlash(protectionHelperDir), retired)
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("retired nginx implementation returned: %s (%v)", path, err)
 		}
 	}
 }
@@ -71,10 +104,9 @@ func TestComponentsDoNotAllocateOrRenderHostNetworkResources(t *testing.T) {
 
 func TestNetworkPlannerHasNoComponentOrPolicyDependency(t *testing.T) {
 	root := moduleRoot(t)
-	forbidden := []string{
-		modulePath + "/components", modulePath + "/service", modulePath + "/database", protectionSourceModule,
+	if _, err := os.Stat(filepath.Join(root, "network", "nftables")); !os.IsNotExist(err) {
+		t.Fatalf("Product still has an editable nftables binding: %v", err)
 	}
-	assertNoImports(t, root, []string{"network/nftables"}, forbidden, "network mechanism ownership")
 	if _, err := os.Stat(filepath.Join(root, "network", "planner")); !os.IsNotExist(err) {
 		t.Fatalf("Product still has an editable Planner: %v", err)
 	}

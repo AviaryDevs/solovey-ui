@@ -16,10 +16,10 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	remotesettings "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/settings"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/lifecycle"
 	remote "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/domain"
-	remotesettings "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/internal/settings"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
 	dbbackup "github.com/AviaryDevs/solovey-ui/database/backup"
 	"github.com/AviaryDevs/solovey-ui/database/migration"

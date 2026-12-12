@@ -142,5 +142,5 @@ func newBackendService(db *gorm.DB, runtime *Runtime, facts HostFacts, client *h
 	if runtime == nil {
 		runtime = DefaultRuntime
 	}
-	return &Service{Service: feature.New(backendStoreFor(db, runtime), runtime.Runtime, facts, backendContent{}, client, catalog), runtime: runtime}
+	return &Service{Service: feature.New(backendStoreFor(db, runtime), runtime.Runtime, facts, newFileContent(), client, catalog), runtime: runtime}
 }

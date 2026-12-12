@@ -12,12 +12,12 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/componenthost/supervisor"
 	_ "github.com/AviaryDevs/solovey-ui/components/server-protection"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/AviaryDevs/solovey-ui/composition/componentmanagement"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"

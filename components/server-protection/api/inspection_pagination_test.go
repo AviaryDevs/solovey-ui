@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 )
 
 func TestPaginateOwnsEmptyCollectionJSONShape(t *testing.T) {

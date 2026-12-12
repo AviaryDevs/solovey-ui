@@ -14,12 +14,12 @@ import (
 	protectionfirewall "github.com/AviaryDevs/solovey-component-server-protection/service/firewall"
 	protectionobservation "github.com/AviaryDevs/solovey-component-server-protection/service/observation"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionresources "github.com/AviaryDevs/solovey-component-server-protection/service/resources"
 	networkplan "github.com/AviaryDevs/solovey-runtime/network/planner"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	protectionhealth "github.com/AviaryDevs/solovey-ui/components/server-protection/backendhealth"
 	protectionhelper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/gin-gonic/gin"
 )
 
