@@ -23,8 +23,8 @@ type CompletedMutationAuthority interface {
 }
 
 type FileJournal struct {
-	store       *brokerstate.FileJournal
-	bootID      string
+	store  *brokerstate.FileJournal
+	bootID string
 	//lint:ignore U1000 This hook is used by Linux-only local journal code and tests.
 	localCommit func(func() error) error // test seam for the result at the storage boundary
 }
