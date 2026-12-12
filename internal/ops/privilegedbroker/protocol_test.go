@@ -480,20 +480,6 @@ func brokerReadRequest(t *testing.T, now time.Time, verb Verb) Request {
 		Payload: payload, PayloadDigest: payloadDigest}
 }
 
-func publicCode(err error) ErrorCode {
-	code, _ := publicFailure(err)
-	return code
-}
-
 func openTestJournal(root, bootID string) (*FileJournal, error) {
 	return openFileJournal(journalLayout(root, bootID, func(string) error { return nil }))
-}
-
-func testJournalRoot(t *testing.T) string {
-	t.Helper()
-	root := filepath.Join(t.TempDir(), "solovey-ui-broker")
-	if err := os.Mkdir(root, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	return root
 }

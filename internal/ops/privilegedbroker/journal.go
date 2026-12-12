@@ -25,6 +25,7 @@ type CompletedMutationAuthority interface {
 type FileJournal struct {
 	store       *brokerstate.FileJournal
 	bootID      string
+	//lint:ignore U1000 This hook is used by Linux-only local journal code and tests.
 	localCommit func(func() error) error // test seam for the result at the storage boundary
 }
 
@@ -60,20 +61,4 @@ func (j *FileJournal) Unresolved() []Receipt { return j.store.Unresolved() }
 
 func (j *FileJournal) CompletedMutation(operationID string, verb Verb, fenceResource string) (Response, error) {
 	return j.store.CompletedMutation(operationID, verb, fenceResource)
-}
-
-type localRecords = brokerstate.LocalRecords
-
-func (j *FileJournal) withLocalRecords(resource string, use func(*localRecords) error) error {
-	return j.store.WithLocalRecords(resource, use)
-}
-
-func (j *FileJournal) completeLocal(records *localRecords, request Request, peerRevision string, response Response, policy CompletionPolicy, now time.Time) error {
-	commit := func() error {
-		return records.Complete(brokerstate.Request(request), peerRevision, response, policy, now)
-	}
-	if j.localCommit != nil {
-		return j.localCommit(commit)
-	}
-	return commit()
 }
