@@ -218,7 +218,7 @@ require (
 	github.com/AviaryDevs/solovey-component-observability-extra v0.1.2
 	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.9
 	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.2
-	github.com/AviaryDevs/solovey-component-server-protection v0.1.3
+	github.com/AviaryDevs/solovey-component-server-protection v0.1.4
 	github.com/AviaryDevs/solovey-component-telegram v0.1.2
 	github.com/AviaryDevs/solovey-component-zapret v0.1.42
 	github.com/AviaryDevs/solovey-contracts v1.0.2
