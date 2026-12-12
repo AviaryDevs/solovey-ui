@@ -81,6 +81,8 @@ github.com/AviaryDevs/solovey-component-server-protection v0.1.1 h1:Q3PNY+PlDOLE
 github.com/AviaryDevs/solovey-component-server-protection v0.1.1/go.mod h1:65vx8A+gdl8fgBnXX2e5yliE71YQX2X4KAGqCub98eg=
 github.com/AviaryDevs/solovey-component-server-protection v0.1.2 h1:eH4pUhUKEFYJL2yeAkIGkv+wPS7T6qVR8J0WdJ6Y7WQ=
 github.com/AviaryDevs/solovey-component-server-protection v0.1.2/go.mod h1:yDZlbTLaWzSKxDbZg3vU3DulqyHBf91zipWhmnMTG+o=
+github.com/AviaryDevs/solovey-component-server-protection v0.1.3 h1:Di9kjw0nqPO0pKUvWcV6UjpWJHTAzSNE8T9lQUyQ42o=
+github.com/AviaryDevs/solovey-component-server-protection v0.1.3/go.mod h1:yDZlbTLaWzSKxDbZg3vU3DulqyHBf91zipWhmnMTG+o=
 github.com/AviaryDevs/solovey-component-telegram v0.1.1 h1:DWjHtOg4yhghSKIl3CDW//rEMROaQyGrJ7o0K0IJ/qA=
 github.com/AviaryDevs/solovey-component-telegram v0.1.1/go.mod h1:Bd4h3lSiNff0vAueHKuwk6PLpQAUW82nwuUCywVfQDQ=
 github.com/AviaryDevs/solovey-component-telegram v0.1.2 h1:oN5xOqXy9LCrG//1vvBiIPyDJne51iOb8cVfStDTenY=

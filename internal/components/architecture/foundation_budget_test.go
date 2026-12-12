@@ -23,6 +23,8 @@ import (
 // not label every SQL call or worker a defect. R1's lexical observations stay
 // advisory; this inventory uses parsed imports, declarations and expressions.
 const platformNFTAdapter = "github.com/AviaryDevs/solovey-platform/network/nftadapter"
+const protectionHelperBinding = "github.com/AviaryDevs/solovey-component-server-protection/binding/helper"
+const protectionHelperDir = "components/server-protection/service/helper/"
 
 type foundationSite struct {
 	Rule   string `json:"rule"`
@@ -114,6 +116,16 @@ func inspectFoundationFile(path string, file *ast.File) ([]foundationSite, []str
 		if imported == platformNFTAdapter && alias == "." && strings.HasPrefix(path, "components/") {
 			forbidden = append(forbidden, path+": dot import hides privileged network adapter construction")
 		}
+		if imported == protectionHelperBinding {
+			switch path {
+			case protectionHelperDir + "engine.go", protectionHelperDir + "client.go", protectionHelperDir + "protocol.go", protectionHelperDir + "paths.go":
+				if alias == "." || alias == "_" {
+					forbidden = append(forbidden, path+": typed helper binding must remain visible")
+				}
+			default:
+				forbidden = append(forbidden, path+": helper execution binding belongs to the existing broker composition")
+			}
+		}
 		if strings.HasPrefix(imported, modulePath+"/components/") && !componentImportAllowed(path, imported) {
 			forbidden = append(forbidden, path+": foreign component implementation import "+imported)
 		}
@@ -175,8 +187,11 @@ func inspectFoundationDeclaration(path, symbol string, declaration ast.Node, imp
 		switch value := node.(type) {
 		case *ast.SelectorExpr:
 			if qualifier, ok := value.X.(*ast.Ident); ok && component && imports[qualifier.Name] == platformNFTAdapter &&
-				(value.Sel.Name == "NewEngine" || value.Sel.Name == "NewEngineWithExecutor" || value.Sel.Name == "RemoveManagedTableForPackageRemoval") && filepath.ToSlash(filepath.Dir(path)) != "components/server-protection/service/helper" {
-				*forbidden = append(*forbidden, path+":"+symbol+": privileged network adapter entrypoint belongs to the typed broker bridge")
+				(value.Sel.Name == "NewEngine" || value.Sel.Name == "NewEngineWithExecutor" || value.Sel.Name == "RemoveManagedTableForPackageRemoval" && path != protectionHelperDir+"network_adapter.go") {
+				*forbidden = append(*forbidden, path+":"+symbol+": privileged network execution belongs to the typed owner or the package lifecycle")
+			}
+			if qualifier, ok := value.X.(*ast.Ident); ok && imports[qualifier.Name] == protectionHelperBinding && value.Sel.Name == "NewContractEngine" && path != protectionHelperDir+"engine.go" {
+				*forbidden = append(*forbidden, path+":"+symbol+": only the broker composition binds the helper engine")
 			}
 			if typedComponentComposition(path) {
 				qualifier, imported := value.X.(*ast.Ident)

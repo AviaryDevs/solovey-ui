@@ -7,14 +7,6 @@ import (
 	sshbroker "github.com/AviaryDevs/solovey-ui/internal/ops/sshbroker"
 )
 
-// SSHRecoveryExecutor is the helper-protocol projection of the SSH owner's
-// bounded recovery observer. It deliberately has no daemon, configuration,
-// service-control, executable, or log-backend authority.
-type SSHRecoveryExecutor interface {
-	Detect(context.Context) SSHRecoverySupport
-	Observe(context.Context, SSHRecoveryObserveRequest) (*SSHRecoveryResult, error)
-}
-
 type sshRecoveryOwnerAdapter struct {
 	owner sshbroker.RecoveryObserver
 }
