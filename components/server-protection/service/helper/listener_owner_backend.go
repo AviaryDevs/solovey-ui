@@ -15,9 +15,6 @@ func ListenerOwnerResultValid(result *ListenerOwnerObserveResult) bool {
 	return canonical.ListenerOwnerResultValid(result)
 }
 
-func normalizedOwnerReasons(values []string) []string {
-	return canonical.NormalizedOwnerReasons(values)
-}
 func listenerOwnerObserverDigest() string {
 	sum := sha256.Sum256([]byte(ListenerOwnerObserverRevision))
 	return hex.EncodeToString(sum[:])

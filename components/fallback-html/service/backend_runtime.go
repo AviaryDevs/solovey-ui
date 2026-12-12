@@ -98,5 +98,4 @@ func (b backendRequestLimiter) ResetAll() {
 	}
 }
 
-var runtimeTargetKey = feature.RuntimeTargetKey
 var recordEvent = feature.RecordEvent
