@@ -89,7 +89,3 @@ func FinalizeInterceptionLeaseV1(value InterceptionLeaseV1) (InterceptionLeaseV1
 func ValidateInterceptionLeaseTransitionV1(current, next InterceptionLeaseV1, expected string, mutation EndpointLeaseMutation, now time.Time) error {
 	return canonical.ValidateInterceptionLeaseTransitionV1(current, next, expected, mutation, now)
 }
-
-func interceptionToken(value string, limit int) bool {
-	return canonical.InterceptionContractTokenValidV1(value, limit)
-}

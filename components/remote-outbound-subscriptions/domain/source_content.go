@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"strings"
 
+	feature "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
+	"github.com/AviaryDevs/solovey-platform/fileevidence"
 	"github.com/AviaryDevs/solovey-ui/componenthost/secretref"
 	"github.com/AviaryDevs/solovey-ui/internal/secrets/ownerdb"
 	"gorm.io/gorm"
@@ -69,7 +71,7 @@ func FetchSourceContext(ctx context.Context, db *gorm.DB, s RemoteOutboundSubscr
 		ctx = context.Background()
 	}
 	if s.SourceKind() == SourceFile {
-		fetched, err := fetchHostFileSource(ctx, s.SourcePath, options)
+		fetched, err := feature.FetchHostFileSource(ctx, s.SourcePath, sourceFetchOptions(options, false), fileevidence.ReadStableRegularFile)
 		if err != nil {
 			return nil, err
 		}

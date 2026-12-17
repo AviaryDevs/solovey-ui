@@ -187,14 +187,8 @@ func (backendSecurity) PrepareDialerOverride(raw json.RawMessage) (json.RawMessa
 func (backendSecurity) PrepareSourceHealthCheck(raw json.RawMessage) (json.RawMessage, error) {
 	return remotesub.PrepareSourceHealthCheck(raw)
 }
-func (backendSecurity) ParseSourceHealthCheck(raw json.RawMessage) (remotesub.SourceHealthCheck, error) {
-	return remotesub.ParseSourceHealthCheck(raw)
-}
 func (backendSecurity) ValidateSubscriptionURL(raw string) error {
 	return remotesub.ValidateSubscriptionURL(raw)
-}
-func (backendSecurity) ValidateSourceFilePath(raw string) error {
-	return remotesub.ValidateSourceFilePath(raw)
 }
 func (backendSecurity) ApplySourceContent(ctx context.Context, store feature.Store, value *remotesub.RemoteOutboundSubscription, raw json.RawMessage, options remotesub.FetchOptions) error {
 	return remotesub.ApplySourceContent(ctx, store.(*backendStore).db, value, raw, options)

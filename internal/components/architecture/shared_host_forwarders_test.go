@@ -26,6 +26,8 @@ func TestSharedHostCompatibilityPathsOnlyForwardToCanonicalSource(t *testing.T) 
 		"componenthost/resources/local_proxy_contracts.go":  "componenthost/resources",
 		"componenthost/resources/inbound_transport_v2.go":   "componenthost/resources",
 		"componenthost/resources/interception_contracts.go": "componenthost/resources",
+		"componenthost/resources/owner_binding.go":          "componenthost/resources",
+		"componenthost/fallbacktargets/owner_binding.go":    "componenthost/fallbacktargets",
 	} {
 		t.Run(relative, func(t *testing.T) {
 			file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(moduleRoot(t), filepath.FromSlash(relative)), nil, 0)
@@ -58,18 +60,7 @@ func TestSharedHostCompatibilityPathsOnlyForwardToCanonicalSource(t *testing.T) 
 						t.Fatal("compatibility function must only return its canonical call")
 					}
 					call, ok := returned.Results[0].(*ast.CallExpr)
-					canonicalName := declaration.Name.Name
-					if canonical == "componenthost/resources" {
-						switch canonicalName {
-						case "frontingToken":
-							canonicalName = "FrontingContractTokenValidV1"
-						case "boundedToken":
-							canonicalName = "TransportContractTokenValidV2"
-						case "interceptionToken":
-							canonicalName = "InterceptionContractTokenValidV1"
-						}
-					}
-					if !ok || !canonicalSelector(call.Fun, canonicalName) {
+					if !ok || !canonicalSelector(call.Fun, declaration.Name.Name) {
 						t.Fatal("compatibility function replaced its canonical behavior")
 					}
 					for _, argument := range call.Args {

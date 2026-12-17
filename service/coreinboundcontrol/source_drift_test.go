@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/AviaryDevs/solovey-runtime/core/inboundcapability"
 )
 
 func TestCapabilityResolverRevisionMatchesSource(t *testing.T) {
@@ -16,7 +18,7 @@ func TestCapabilityResolverRevisionMatchesSource(t *testing.T) {
 		t.Fatal("caller location unavailable")
 	}
 	hash := sha256.New()
-	for _, name := range []string{"capability.go", "identity.go", "provider_identity.go"} {
+	for _, name := range []string{"identity.go", "provider_identity.go"} {
 		content, err := os.ReadFile(filepath.Join(filepath.Dir(currentFile), name))
 		if err != nil {
 			t.Fatal(err)
@@ -25,8 +27,13 @@ func TestCapabilityResolverRevisionMatchesSource(t *testing.T) {
 		hash.Write([]byte(strings.ReplaceAll(string(content), "\r\n", "\n")))
 	}
 	revision := fmt.Sprintf("%x", hash.Sum(nil))
-	if revision != CapabilityResolverRevisionV1 {
-		t.Fatalf("capability resolver revision = %s, want %s", CapabilityResolverRevisionV1, revision)
+	// The legacy qualification ID binds the reviewed pair below. Relocation
+	// does not invalidate a stored checkpoint, but drift in either owner does.
+	if CapabilityResolverRevisionV1 != "ee299f34b48a339102fdca1f0230b715fc2b82cebf9f9627ec56f553f3ae06e4" ||
+		revision != "2467c68305f104de7a6462172723bc608e9e9c502784b377b805ce165b5a8fd2" ||
+		inboundcapability.ShapeRulesSHA256V1 != "8da0e522be31ae06730dbb1b61c1d6d8469225ce8b13fd9168e41bda07fff041" {
+		t.Fatalf("unreviewed capability resolver: revision=%s panel=%s runtime=%s",
+			CapabilityResolverRevisionV1, revision, inboundcapability.ShapeRulesSHA256V1)
 	}
 }
 

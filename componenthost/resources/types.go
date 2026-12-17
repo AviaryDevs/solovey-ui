@@ -1,7 +1,6 @@
 package resources
 
 import (
-	"context"
 	canonical "github.com/AviaryDevs/solovey-host/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 )
@@ -28,7 +27,4 @@ type ResourceError = canonical.ResourceError
 
 type ResourceSnapshot = canonical.ResourceSnapshot
 
-type ResourceContributor interface {
-	Owner() string
-	ListProtectableResources(context.Context) ([]ProtectableResource, error)
-}
+type ResourceContributor = canonical.ResourceContributor

@@ -380,14 +380,14 @@ func assertCurrentSSHProductionLifecycleWithOperator(t *testing.T, exactHealth b
 	}
 	manager := sshservice.NewManager(sshservice.Repository{}, provider)
 	manager.Now = func() time.Time { return clock }
-	previousResources, previousSurfaces, previousEvidence := hostresources.Default, hostfacts.Default, hostmanagement.DefaultEvidence
-	hostresources.Default, hostfacts.Default, hostmanagement.DefaultEvidence = hostresources.NewRegistry(time.Second), hostfacts.NewRegistry(), hostmanagement.NewEvidenceRegistry()
-	t.Cleanup(func() {
-		hostresources.Default, hostfacts.Default, hostmanagement.DefaultEvidence = previousResources, previousSurfaces, previousEvidence
-	})
-	if _, err := hostresources.Register(sshservice.ProtectionResourceContributor{Reader: manager, Now: manager.Now}); err != nil {
+	// Use the same Host registries as the production adapters. Replacing a
+	// Panel alias does not replace the canonical registry; scope registrations
+	// to this case instead, including when the case fails during setup.
+	stopSSH, err := hostresources.Register(sshservice.ProtectionResourceContributor{Reader: manager, Now: manager.Now})
+	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(stopSSH)
 	surfaceProvider := protectionhostsurface.NewProviderWithSSHProjection(protectionhostsurface.SSHPostureProjectionSource{Reader: manager})
 	surfaceProvider.Now = manager.Now
 	// The separate injected source supplies panel/subscription observations.
@@ -395,9 +395,11 @@ func assertCurrentSSHProductionLifecycleWithOperator(t *testing.T, exactHealth b
 	surfaceProvider.ObservePlatform = func(context.Context, hostfacts.Limits) (protectionhostsurface.PlatformSnapshot, error) {
 		return protectionhostsurface.PlatformSnapshot{Sockets: []protectionhostsurface.RawSocket{{Network: hostfacts.NetworkTCP, Family: hostfacts.FamilyIPv4, Bind: "0.0.0.0", Port: 22, Inode: "22", Protocol: "tcp"}, {Network: hostfacts.NetworkTCP, Family: hostfacts.FamilyIPv6, Bind: "::", Port: 22, Inode: "23", Protocol: "tcp"}}}, nil
 	}
-	if _, err := hostfacts.Register(surfaceProvider); err != nil {
+	stopSurface, err := hostfacts.Register(surfaceProvider)
+	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(stopSurface)
 	var startupDB *gorm.DB
 	dbConfig := workflowDatabaseConfig{Configure: func(db *gorm.DB) { startupDB = db }}
 	if len(bootRecovery) != 0 {
@@ -475,9 +477,11 @@ func assertCurrentSSHProductionLifecycleWithOperator(t *testing.T, exactHealth b
 		VerifiedAt: clock.Add(-time.Minute).Unix(), ExpiresAt: clock.Add(10 * time.Minute).Unix(), IndependenceClass: "independent_reconnect",
 		VerificationState: "verified", SourceRevision: sshmanagement.Revision("ssh-login"), ConfigurationRevision: endpoint.ConfigurationRevision,
 	}}
-	if _, err := hostmanagement.RegisterEvidenceProvider(provider); err != nil {
+	stopEvidence, err := hostmanagement.RegisterEvidenceProvider(provider)
+	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(stopEvidence)
 	ready, err := baseline.Snapshot(context.Background(), true, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -492,12 +496,16 @@ func assertCurrentSSHProductionLifecycleWithOperator(t *testing.T, exactHealth b
 		t.Fatal("SSH keep missing")
 	}
 	managementSource := renewalManagementSource{now: manager.Now, singleFamily: exactHealth}
-	if _, err := hostresources.Register(managementSource); err != nil {
+	stopManagementResources, err := hostresources.Register(managementSource)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := hostfacts.Register(managementSource); err != nil {
+	t.Cleanup(stopManagementResources)
+	stopManagementSurface, err := hostfacts.Register(managementSource)
+	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(stopManagementSurface)
 	ready, err = baseline.Snapshot(context.Background(), true, nil)
 	expectedEndpoints := 6
 	if exactHealth {

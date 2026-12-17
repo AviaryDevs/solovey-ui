@@ -9,12 +9,13 @@ import (
 	"encoding/json"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-component-import-xui/application"
 	"github.com/AviaryDevs/solovey-component-import-xui/mapping"
 	"github.com/AviaryDevs/solovey-component-import-xui/source"
+	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/AviaryDevs/solovey-ui/service"
 	"gorm.io/gorm"
 )
@@ -185,7 +186,7 @@ func mergeRoutingIntoConfig(tx *gorm.DB, mapped map[string]any) error {
 	if err := tx.Model(model.Setting{}).Select("value").Where("key = ?", "config").Scan(&current).Error; err != nil {
 		return err
 	}
-	merged, changed, err := singboxconfig.MergeMappedRouting(current, mapped)
+	merged, changed, err := application.MergeMappedRouting(current, baseconfig.DefaultBaseConfig, mapped)
 	if err != nil {
 		return err
 	}

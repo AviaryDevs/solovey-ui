@@ -6,51 +6,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/http"
 
+	feature "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 	"github.com/AviaryDevs/solovey-ui/componenthost/secretref"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	"github.com/AviaryDevs/solovey-ui/internal/secrets/ownerdb"
 	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
 	"gorm.io/gorm"
 )
-
-var ErrSourceHeadersInvalid = errors.New("SUBSCRIPTION_SOURCE_HEADERS_INVALID")
-
-func parseSourceHeaders(raw []byte) (http.Header, error) {
-	var fields map[string]json.RawMessage
-	if len(raw) > 16<<10 || jsonvalue.StrictObject(raw) != nil || json.Unmarshal(raw, &fields) != nil {
-		return nil, ErrSourceHeadersInvalid
-	}
-	headers := make(http.Header, len(fields))
-	for name, value := range fields {
-		key := http.CanonicalHeaderKey(name)
-		if _, duplicate := headers[key]; duplicate {
-			return nil, ErrSourceHeadersInvalid
-		}
-		var single string
-		var multiple []string
-		if json.Unmarshal(value, &single) == nil && string(value) != "null" {
-			multiple = []string{single}
-		} else {
-			var entries []json.RawMessage
-			if json.Unmarshal(value, &entries) != nil {
-				return nil, ErrSourceHeadersInvalid
-			}
-			for _, entry := range entries {
-				if string(entry) == "null" || json.Unmarshal(entry, &single) != nil {
-					return nil, ErrSourceHeadersInvalid
-				}
-				multiple = append(multiple, single)
-			}
-		}
-		headers[key] = multiple
-	}
-	if err := subexternal.ValidateFetchHeaders(headers); err != nil {
-		return nil, ErrSourceHeadersInvalid
-	}
-	return headers, nil
-}
 
 func projectSourceHeaders(s *RemoteOutboundSubscription) error {
 	if s.SourceKind() != SourceRemote {
@@ -79,7 +41,7 @@ func ApplySourceHeaders(tx *gorm.DB, s *RemoteOutboundSubscription, mutation jso
 		return ErrSourceHeadersInvalid
 	}
 	if intent.Intent == "replace" {
-		if _, err := parseSourceHeaders([]byte(intent.Value)); err != nil {
+		if _, err := feature.ParseSourceHeaders([]byte(intent.Value), subexternal.ValidateFetchHeaders); err != nil {
 			return err
 		}
 	}
@@ -101,7 +63,7 @@ func fetchRemoteSource(ctx context.Context, db *gorm.DB, s RemoteOutboundSubscri
 	}
 	var fetched *FetchedSubscription
 	_, err = ownerdb.Access(ctx, db, secretref.Access{Reference: ref, Actor: secretref.Actor{Component: sourceOwner}, Operation: secretref.UseForOwner, IntentID: "fetch-remote-source"}, s.SourceHeaders, func(raw []byte) error {
-		headers, parseErr := parseSourceHeaders(raw)
+		headers, parseErr := feature.ParseSourceHeaders(raw, subexternal.ValidateFetchHeaders)
 		if parseErr != nil {
 			return parseErr
 		}

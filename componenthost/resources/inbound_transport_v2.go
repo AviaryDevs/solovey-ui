@@ -39,7 +39,3 @@ func FinalizeRuntimeBuildFeatureV1(value RuntimeBuildFeatureV1) RuntimeBuildFeat
 func FinalizeInboundTransportCapabilityV2(value InboundTransportCapabilityV2) InboundTransportCapabilityV2 {
 	return canonical.FinalizeInboundTransportCapabilityV2(value)
 }
-
-func boundedToken(value string, limit int) bool {
-	return canonical.TransportContractTokenValidV2(value, limit)
-}

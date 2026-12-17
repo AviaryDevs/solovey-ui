@@ -2,3 +2,11 @@ github.com/AviaryDevs/solovey-component-server-protection v0.1.4 h1:/F8rARdL8Q2O
 github.com/AviaryDevs/solovey-component-server-protection v0.1.4/go.mod h1:yDZlbTLaWzSKxDbZg3vU3DulqyHBf91zipWhmnMTG+o=
 github.com/AviaryDevs/solovey-host v0.12.13 h1:9iodb3GW+DE7FEQL4heNvD8Shvh3xTBRQy8WnV04+Rg=
 github.com/AviaryDevs/solovey-host v0.12.13/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
+github.com/AviaryDevs/solovey-host v0.12.14 h1:b2oEUJCEo1+Fo9oceRXSXu53gXpFOv6ofKB7ef5qvaM=
+github.com/AviaryDevs/solovey-host v0.12.14/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
+github.com/AviaryDevs/solovey-host v0.12.15 h1:hN2AgBlugtnC/N1av21dQG9vuY0exI9+Er9dDPMrWRs=
+github.com/AviaryDevs/solovey-host v0.12.15/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
+github.com/AviaryDevs/solovey-host v0.12.16 h1:OkH7v5ueU/WriMYDsSc9qUTPddCGqmaqm0lRczs1IOc=
+github.com/AviaryDevs/solovey-host v0.12.16/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
+github.com/AviaryDevs/solovey-host v0.12.17 h1:M4/mqQpQVDqkHlWgGIOh73Naol8yxq/Yb67Uqq7gk1M=
+github.com/AviaryDevs/solovey-host v0.12.17/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=

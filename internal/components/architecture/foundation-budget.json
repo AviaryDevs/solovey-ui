@@ -2602,24 +2602,6 @@
     },
     {
       "rule": "worker-lifetime",
-      "path": "service/coreinboundcontrol/local_proxy_probe.go",
-      "symbol": "newHTTPChallengeSink",
-      "digest": "dad5dc64a3ce8ad6c3c5a52b31591610436057bdfb16ab59fa85026126f04331"
-    },
-    {
-      "rule": "worker-lifetime",
-      "path": "service/coreinboundcontrol/local_proxy_probe.go",
-      "symbol": "newLocalProxyTCPSink",
-      "digest": "099e4aaf644179ebff42396265fb8413208a422b5cfa228bfa67c854b3af17d0"
-    },
-    {
-      "rule": "worker-lifetime",
-      "path": "service/coreinboundcontrol/udp_probe.go",
-      "symbol": "*PlainUDPProbeProviderV1.Probe",
-      "digest": "8501a3a449d0d8540111a8597edadc30e75527b5b2b70c9671e6a4d6ef36c4e0"
-    },
-    {
-      "rule": "worker-lifetime",
       "path": "service/doctor.go",
       "symbol": "*DoctorService.outboundChecksTarget",
       "digest": "c930ca78a87e059acaf1b57c44ce4d8df850ee9b5acd43a09ff913d7ac5a2907"
@@ -2680,12 +2662,6 @@
     },
     {
       "rule": "worker-lifetime",
-      "path": "internal/ops/privilegedbroker/zapret_systemd_engine_stop_linux.go",
-      "symbol": "*installedZapretEngine.stop",
-      "digest": "c3ce1e80060fa12e71875254a3777bb6136acc0b1b99aace243aa123839082e9"
-    },
-    {
-      "rule": "worker-lifetime",
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
       "digest": "9061ff1b11e6b347bfd62d596f30f57458c6b0b8bdda71fb753829690242df35"
@@ -2737,12 +2713,6 @@
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
       "digest": "e8a388ea608ec9cffa4b9c35c9521dca30ae0a89c13724449288d81b14a0ba97"
-    },
-    {
-      "rule": "worker-lifetime",
-      "path": "internal/ops/privilegedbroker/zapret_systemd_engine_stop_linux.go",
-      "symbol": "launchZapretEngineProcess",
-      "digest": "16c182afa6d90a16c4a3ff4fd3c4a13963b8b32de48acbe229712a72691f2bf9"
     },
     {
       "rule": "direct-policy",
@@ -2808,13 +2778,13 @@
       "rule": "worker-lifetime",
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
-      "digest": "954d36b52de8b1a4111f5d73368306cb24be467963c051226636595bfa69f717"
+      "digest": "838fd23f4f33075af00469d712126c6d893f68ecf2cd9609562a40bd6f50f721"
     },
     {
       "rule": "worker-lifetime",
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
-      "digest": "1bbb0fc5596250572a0d61296f8cf6614e11b4fbc03437c9d65d65555e1ec648"
+      "digest": "04aae52647f740ca8a5c59c859e281fcfc5cedaa715635dfaa6e89f69563c600"
     }
   ]
 }

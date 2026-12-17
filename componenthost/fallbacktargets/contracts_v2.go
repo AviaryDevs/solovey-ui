@@ -82,8 +82,3 @@ func EffectiveReadinessV2(health HealthV2, now time.Time) Readiness {
 func EffectiveCapacityStateV2(capacity CapacityV2, now time.Time) CapacityState {
 	return canonical.EffectiveCapacityStateV2(capacity, now)
 }
-
-func validatedCanonicalTargetV2(target FallbackTargetV2) (FallbackTargetV2, error) {
-	return canonical.CanonicalTargetV2(target)
-}
-func validReasonCodesV2(values []string) bool { return canonical.ReasonCodesValidV2(values) }
