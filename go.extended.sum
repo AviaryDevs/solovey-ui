@@ -111,6 +111,8 @@ github.com/AviaryDevs/solovey-host v0.12.12 h1:3xU45i8yj6I3iVGkKx8asmStcF9Eo2DMT
 github.com/AviaryDevs/solovey-host v0.12.12/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
 github.com/AviaryDevs/solovey-host v0.12.13 h1:9iodb3GW+DE7FEQL4heNvD8Shvh3xTBRQy8WnV04+Rg=
 github.com/AviaryDevs/solovey-host v0.12.13/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
+github.com/AviaryDevs/solovey-host v0.12.14 h1:b2oEUJCEo1+Fo9oceRXSXu53gXpFOv6ofKB7ef5qvaM=
+github.com/AviaryDevs/solovey-host v0.12.14/go.mod h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=
 github.com/AviaryDevs/solovey-platform v0.1.0 h1:QY5wnAPcZD8YShdKmNRSrUwIXPUvnOMOpbeYmAfBEAg=
 github.com/AviaryDevs/solovey-platform v0.1.0/go.mod h1:4RMtCE2zKd3PNKOC6wQRumSgFyHUk7u9y6Ut/BJfJ6Q=
 github.com/AviaryDevs/solovey-platform v0.2.0 h1:UmSSqK9M3fa0zJCRxHUfiQ7+5k9gcN5Gb/LuttldGfY=

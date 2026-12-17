@@ -29,7 +29,3 @@ func ListenerSocketIdentityMatchesSurface(value ListenerSocketIdentityV1, inode 
 func OwnerObservationSetRevision(facts []HostSurfaceFactV1, reasons []string) string {
 	return canonical.OwnerObservationSetRevision(facts, reasons)
 }
-
-func validOwnerSocket(value ListenerSocketIdentityV1) bool {
-	return canonical.ValidListenerSocketIdentity(value)
-}
