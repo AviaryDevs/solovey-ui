@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/AviaryDevs/solovey-platform/brokerframe"
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"net"
 	"sync/atomic"
 	"time"
@@ -15,7 +15,7 @@ type DialFunc func(context.Context, string) (net.Conn, error)
 
 // ErrOutcomeUnconfirmed means the request may have reached the broker, but
 // the client did not receive a usable reply. It does not authorize a retry.
-var ErrOutcomeUnconfirmed = errors.New("privileged broker outcome unconfirmed")
+var ErrOutcomeUnconfirmed = brokertransport.ErrOutcomeUnconfirmed
 
 type Client struct {
 	SocketPath string
@@ -82,16 +82,12 @@ func (c *Client) Invoke(ctx context.Context, call Call, target any) (*Receipt, e
 		IdempotencyKey: call.IdempotencyKey, Fence: call.Fence, Expected: call.Expected,
 		DeadlineAt: now.Add(timeout).UnixMilli(), Purpose: call.Purpose, RecoveryRef: call.RecoveryRef,
 		PayloadDigest: payloadDigest, Payload: payload}
-	encoded, err := brokerframe.MarshalFrame(request, MaxRequestBytes)
-	if call.Verb == VerbZapretValidate || call.Verb == VerbZapretAcquire {
-		if err == nil {
-			err = brokerframe.ValidateJSON(encoded)
-		}
-		if err != nil {
+	strictJSON := call.Verb == VerbZapretValidate || call.Verb == VerbZapretAcquire
+	exchange, err := brokertransport.PrepareClientExchange(request, strictJSON)
+	if err != nil {
+		if strictJSON {
 			return nil, fmt.Errorf("selected Zapret bindings exceed or violate the broker request contract: %w", err)
 		}
-	}
-	if err != nil {
 		return nil, fmt.Errorf("encode privileged broker request: %w", err)
 	}
 	dial := c.Dial
@@ -99,53 +95,17 @@ func (c *Client) Invoke(ctx context.Context, call Call, target any) (*Receipt, e
 		dialer := &net.Dialer{Timeout: minDuration(timeout, 5*time.Second)}
 		dial = func(ctx context.Context, path string) (net.Conn, error) { return dialer.DialContext(ctx, "unix", path) }
 	}
-	connection, err := dial(ctx, c.SocketPath)
-	if err != nil {
-		return nil, fmt.Errorf("connect privileged broker: %w", err)
-	}
-	defer connection.Close()
-	// The caller's lifetime also bounds a connected read/write. A dial context
-	// alone leaves shutdown/recovery workers stuck until the RPC's wire timeout.
-	stopCancellation := context.AfterFunc(ctx, func() { _ = connection.Close() })
-	defer stopCancellation()
 	verify := c.Verify
 	if verify == nil && c.Dial == nil {
 		verify = verifyServerConnection
 	}
+	var attest func(net.Conn) error
 	if verify != nil {
-		if err := verify(connection, c.SocketPath); err != nil {
-			return nil, fmt.Errorf("attest privileged broker: %w", err)
-		}
+		attest = func(connection net.Conn) error { return verify(connection, c.SocketPath) }
 	}
-	deadline := now.Add(timeout)
-	_ = connection.SetDeadline(deadline)
-	if err := brokerframe.WriteFrameBytes(connection, encoded); err != nil {
-		return nil, fmt.Errorf("%w: write request: %w", ErrOutcomeUnconfirmed, err)
-	}
-	var response Response
-	if err := ReadFrame(connection, &response, MaxResponseBytes); err != nil {
-		return nil, fmt.Errorf("%w: read response: %w", ErrOutcomeUnconfirmed, err)
-	}
-	if response.ProtocolVersion != ProtocolVersion || response.CapabilityRevision != CapabilityRevision ||
-		response.RequestID != request.RequestID || response.OperationID != request.OperationID || response.Verb != request.Verb {
-		return nil, fmt.Errorf("%w: response identity mismatch", ErrOutcomeUnconfirmed)
-	}
-	if !response.OK {
-		return response.Receipt, &PublicError{Code: response.Code, Safe: response.Message}
-	}
-	if len(response.Payload) > 0 {
-		if response.PayloadDigest != Digest(response.Payload) {
-			return response.Receipt, fmt.Errorf("%w: response digest mismatch", ErrOutcomeUnconfirmed)
-		}
-		if target != nil {
-			if err := DecodePayload(response.Payload, target); err != nil {
-				return response.Receipt, fmt.Errorf("%w: decode payload: %w", ErrOutcomeUnconfirmed, err)
-			}
-		}
-	} else if target != nil {
-		return response.Receipt, fmt.Errorf("%w: response payload is absent", ErrOutcomeUnconfirmed)
-	}
-	return response.Receipt, nil
+	return exchange.Invoke(ctx, now.Add(timeout), func(ctx context.Context) (net.Conn, error) {
+		return dial(ctx, c.SocketPath)
+	}, attest, target)
 }
 
 func DecodeRawPayload(raw json.RawMessage, target any) error { return DecodePayload(raw, target) }
