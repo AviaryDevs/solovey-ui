@@ -9,10 +9,10 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
 	neutral "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	fallbackapi "github.com/AviaryDevs/solovey-ui/components/fallback-html/api"
-	"github.com/AviaryDevs/solovey-ui/components/fallback-html/authority"
 	fallbackservice "github.com/AviaryDevs/solovey-ui/components/fallback-html/service"
 	"gorm.io/gorm"
 )

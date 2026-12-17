@@ -47,7 +47,7 @@ func bindZapretSocketBatch(ctx context.Context, root string, gid uint32, grants 
 // Only create a fresh endpoint; a previous Direct config may still refer to
 // an existing path, including one with no live owner.
 func bindZapretEndpoint(ctx context.Context, root string, gid uint32, prefix, generation string, procd bool) (*standaloneSocket, error) {
-	if gid == 0 || (prefix != "z-" && prefix != "t-" && (prefix != "m-" || !procd)) || !digestPattern.MatchString(generation) || !canonicalStandaloneRoot(root) {
+	if gid == 0 || (prefix != "z-" && prefix != "t-" && (prefix != "m-" || !procd)) || !validDigest(generation) || !canonicalStandaloneRoot(root) {
 		return nil, errZapretSocket
 	}
 	if err := verifyZapretSocketAncestry(root, procd); err != nil {
@@ -135,7 +135,7 @@ func reapManagedZapretEndpoints(root string, gid uint32) error {
 	}
 	for _, entry := range entries {
 		token, managed := strings.CutPrefix(entry.Name(), "m-")
-		if managed && digestPattern.MatchString(token) {
+		if managed && validDigest(token) {
 			if err := prepareStandalonePath(filepath.Join(root, entry.Name()), gid); err != nil {
 				return err
 			}

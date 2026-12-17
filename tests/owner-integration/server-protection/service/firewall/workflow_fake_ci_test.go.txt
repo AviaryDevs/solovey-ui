@@ -14,11 +14,11 @@ import (
 	"time"
 
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/components/server-protection/backendnetwork"
 	protectionhelper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	sptest "github.com/AviaryDevs/solovey-ui/testsupport/serverprotection"
 )
 

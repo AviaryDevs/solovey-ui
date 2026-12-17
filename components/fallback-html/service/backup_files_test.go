@@ -60,7 +60,7 @@ func TestLogicalFileBackupReconstructsFallbackAssets(t *testing.T) {
 	if err := db.First(&asset, 1).Error; err != nil {
 		t.Fatal(err)
 	}
-	restored, err := readOwnedRegularFile(assetRoot(1), asset.FilePath)
+	restored, err := newFileContent().ReadAsset(asset)
 	if err != nil || string(restored) != string(data) {
 		t.Fatalf("restored %v", err)
 	}

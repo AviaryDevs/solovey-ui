@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding"
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-component-zapret/strategy"
 	"github.com/AviaryDevs/solovey-host/hostref"
 	"github.com/AviaryDevs/solovey-host/network/intent"
@@ -30,7 +31,6 @@ import (
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	platform "github.com/AviaryDevs/solovey-ui/internal/deployment"
 	"github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 	"golang.org/x/sys/unix"
 )
 

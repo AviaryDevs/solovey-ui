@@ -65,7 +65,8 @@ func TestFallbackFeatureCompatibilityPathsOnlyAliasTheirSourceOwner(t *testing.T
 func TestFallbackFeatureHasOneEditableSource(t *testing.T) {
 	for _, relative := range []string{
 		"frontend/index.ts", "frontend/usePublicSite.ts", "frontend/publicSiteLogic.ts", "frontend/views/PublicSite.vue", "frontend/locales/en.ts", "frontend/locales/ru.ts",
-		"domain/models.go", "domain/path.go", "service/assets.go", "service/import.go",
+		"domain/models.go", "domain/path.go", "domain/schema.go", "domain/template.go",
+		"authority/store.go", "authority/store_test.go", "service/assets.go", "service/import.go",
 		"service/publish.go", "service/remote_templates.go", "service/reservation_guard.go",
 		"service/runtime.go", "service/service.go", "service/targets.go", "service/health.go",
 		"service/http_host.go", "service/host.go", "service/target_observation.go",

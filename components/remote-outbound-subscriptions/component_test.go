@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	remotesettings "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/settings"
 	"github.com/AviaryDevs/solovey-ui/componenthost/lifecycle"
-	remotesettings "github.com/AviaryDevs/solovey-ui/components/remote-outbound-subscriptions/internal/settings"
 	dbsqlite "github.com/AviaryDevs/solovey-ui/database/sqlite"
 	localsub "github.com/AviaryDevs/solovey-ui/internal/subscriptions/local"
 	"github.com/AviaryDevs/solovey-ui/service"

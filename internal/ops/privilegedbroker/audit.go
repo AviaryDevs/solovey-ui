@@ -35,7 +35,7 @@ func sanitizeAuditOperation(value string) string {
 }
 
 func sanitizeAuditDigest(value string) string {
-	if digestPattern.MatchString(value) {
+	if validDigest(value) {
 		return value
 	}
 	return ""

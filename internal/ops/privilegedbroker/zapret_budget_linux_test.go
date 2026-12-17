@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 )
 
@@ -35,17 +36,23 @@ func TestZapretBindingDescriptorCapacityAccountsForActiveWorkersAndTUN(t *testin
 func TestZapretMarkPreviewDoesNotSpendSerials(t *testing.T) {
 	const left = 5
 	used := uint64(planner.ZapretMaxSerial - left)
-	j := &FileJournal{bootID: "boot", fences: map[string]uint64{zapretSystemdResource: used}, sequence: 23}
-	peer := PeerIdentity{BootID: j.bootID, Revision: strings.Repeat("a", 64)}
+	peer := PeerIdentity{BootID: "boot", Revision: strings.Repeat("a", 64)}
+	status := brokerstate.LocalStatus{FenceSequence: used, Sequence: 23}
 	for range 2 {
-		if got, err := j.previewZapretMarkBatch(peer, left); err != nil || got != uint32(used)+1 {
+		if got, err := previewZapretMarkRange(status, peer.BootID, peer, left); err != nil || got != uint32(used)+1 {
 			t.Fatalf("cannot preview %d remaining marks: %d, %v", left, got, err)
 		}
 	}
-	if _, err := j.previewZapretMarkBatch(peer, left+1); !errors.Is(err, errZapretMarkBudget) {
+	if _, err := previewZapretMarkRange(status, peer.BootID, peer, left+1); !errors.Is(err, errZapretMarkBudget) {
 		t.Fatalf("preview accepted exhausted serial space: %v", err)
 	}
-	if j.fences[zapretSystemdResource] != used || j.sequence != 23 {
-		t.Fatal("read-only validation consumed journal state")
+	j, err := openTestJournal(testJournalRoot(t), peer.BootID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if got, err := j.previewZapretMarkBatch(peer, left); err != nil || got != 1 {
+			t.Fatalf("read-only validation consumed journal state: %d %v", got, err)
+		}
 	}
 }

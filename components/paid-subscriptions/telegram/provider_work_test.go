@@ -13,7 +13,7 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
 	provider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
-	paidsettings "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/settings"
+	paidsettings "github.com/AviaryDevs/solovey-component-paid-subscriptions/settings"
 	"github.com/AviaryDevs/solovey-ui/service"
 )
 

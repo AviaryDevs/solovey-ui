@@ -8,7 +8,6 @@
     "components/server-protection": "real privileged broker process",
     "components/server-protection/cmd/solovey-owner-manifest": "real native identity ownership and atomic publication",
     "components/server-protection/cmd/solovey-openwrt-owner-manifest": "mount namespace and chroot composition",
-    "components/server-protection/service/helper": "root executable and nft authority fixtures",
     "deploy/openwrt": "pinned platform chroot and mount fixtures",
     "internal/deployment": "native root-owned installation fixtures",
     "internal/evidencebundle": "root-owned evidence recording and verification",

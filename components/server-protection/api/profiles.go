@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-component-server-protection/domain"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionresources "github.com/AviaryDevs/solovey-component-server-protection/service/resources"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/gin-gonic/gin"
 )
 

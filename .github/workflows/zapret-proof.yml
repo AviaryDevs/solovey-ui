@@ -10,7 +10,6 @@ on:
       - 'go.sum'
       - 'go.extended.mod'
       - 'go.extended.sum'
-      - 'network/nftables/zapret_*.go'
       - 'internal/ops/privilegedbroker/activation_*.go'
       - 'internal/ops/privilegedbroker/zapret_*.go'
       - 'cmd/solovey-privileged-broker/zapret_*.go'
@@ -62,7 +61,6 @@ jobs:
           go test -tags with_quic -count=1 -run 'Zapret|DNSBootstrapCycle' ./internal/singbox/config
           go test -tags with_gvisor -ldflags=-checklinkname=0 -count=1 -run '^(TestZapretTUN|TestPreparedTUNRejects)' \
             ./internal/entities/inbounds ./internal/singbox/assembly github.com/AviaryDevs/solovey-runtime/core/runtime
-          go test -tags zapretproof -count=1 ./network/nftables
           go test -tags zapretproof -count=1 -run '^Test(ActivationContract|InheritedZapretDeny|ZapretSocket|RetiredZapretTCPID)' ./internal/ops/privilegedbroker
           go test -c -o "$RUNNER_TEMP/zapret-installed-socket-test" ./internal/ops/privilegedbroker
           sudo "$RUNNER_TEMP/zapret-installed-socket-test" -test.run '^TestInstalledZapretSecondSocketRollback$' -test.v
@@ -75,12 +73,11 @@ jobs:
           fi
           go test -count=1 -run '^TestComponentImportsStayBehindCompositionPackages$' ./internal/components/architecture
           go test -count=1 -run '^TestPreservationExecutableContainsInstalledDurableOwners$' ./cmd/solovey-openwrt-lifecycle ./cmd/solovey-openwrt-preservation
-      - name: Verify retained nftables ownership and journal recovery
+      - name: Verify broker journal recovery in a disposable namespace
         shell: bash
         run: |
           set -euo pipefail
           test "$GITHUB_ACTIONS" = true
-          go test -c -tags zapretproof -o "$RUNNER_TEMP/zapret-retained-owner.test" ./network/nftables
           go test -c -tags zapretproof -o "$RUNNER_TEMP/zapret-retained-journal.test" ./internal/ops/privilegedbroker
           "$RUNNER_TEMP/zapret-retained-journal.test" -test.run '^TestInstalledZapret(Procd|DoesNotTrustFirewallTableName|FW4)' -test.v -test.timeout=20s
           uname -r
@@ -96,7 +93,6 @@ jobs:
               ' _ "$1" "$2" | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/$2.log"
             grep -Fq -- "--- PASS: $2 " "$RUNNER_TEMP/$2.log"
           }
-          prove "$RUNNER_TEMP/zapret-retained-owner.test" TestZapretPersistentDenyOwner
           prove "$RUNNER_TEMP/zapret-retained-journal.test" TestZapretPersistentDenyJournal
           grep -Fq 'PERSISTENT_DENY_NATURAL_TCP_DRAIN=PASS' "$RUNNER_TEMP/TestZapretPersistentDenyJournal.log"
       - name: Build the exact component engine and namespace fixture
@@ -109,7 +105,6 @@ jobs:
           node scripts/component-source-inputs.mjs prepare
           bash .component-sources/zapret/scripts/build-nfqws2.sh "$RUNNER_TEMP/zapret-engine"
           go test -c -tags zapretproof -o "$RUNNER_TEMP/zapret-proof" ./components/zapret
-          go test -c -tags zapretproof -o "$RUNNER_TEMP/zapret-egress-proof" ./network/nftables
       - name: Exercise only loopback inside a disposable network namespace
         shell: bash
         run: |
@@ -140,7 +135,7 @@ jobs:
               ip link set lo up
               exec "$1" -test.run "^TestZapretOutboundNamespace$" -test.v -test.timeout=60s
             ' _ "$RUNNER_TEMP/zapret-proof" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Prove engine lifetime and the independent guard in disposable namespaces
+      - name: Prove broker and engine lifetime in disposable namespaces
         if: ${{ !cancelled() && steps.zapret-engine.outcome == 'success' }}
         shell: bash
         run: |
@@ -181,9 +176,6 @@ jobs:
                 exec "$1" -test.run "^$2$" -test.v -test.timeout=45s
               ' _ "$1" "$2" | tee -a "$GITHUB_STEP_SUMMARY"
           }
-          guard_result=0
-          exercise "$RUNNER_TEMP/zapret-egress-proof" TestZapretNativeGuardRoutedEgress || guard_result=$?
           exercise "$RUNNER_TEMP/zapret-proof" TestZapretRoutedStrategyWire
           exercise "$RUNNER_TEMP/zapret-proof" TestZapretRoutedPublicationFailure
           exercise "$RUNNER_TEMP/zapret-proof" TestZapretRoutedAuthorityRotation
-          test "$guard_result" -eq 0

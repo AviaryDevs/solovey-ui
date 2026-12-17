@@ -14,10 +14,10 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
 	neutral "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	"github.com/AviaryDevs/solovey-ui/components/fallback-html/authority"
 	fallbackdomain "github.com/AviaryDevs/solovey-ui/components/fallback-html/domain"
 	fallbackservice "github.com/AviaryDevs/solovey-ui/components/fallback-html/service"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"

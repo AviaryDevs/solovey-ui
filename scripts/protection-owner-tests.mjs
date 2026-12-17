@@ -35,7 +35,12 @@ assert.ok(selected.Dir && fs.statSync(selected.Dir).isDirectory())
 const dependencyJSON = go(['list', '-deps', '-test', '-json', module + '/...'])
 const dependencies = (dependencyJSON.match(/^{[\s\S]*?^}/gm) ?? []).map(JSON.parse)
 assert.ok(dependencies.length > 0)
-const allowed = new Set([module, modules.host, 'golang.org/x/sys'])
+const allowed = new Set([
+  module, modules.host, modules.platform, modules.runtime,
+  'github.com/jinzhu/inflection', 'github.com/jinzhu/now', 'github.com/mattn/go-sqlite3',
+  'github.com/mdlayher/netlink', 'github.com/mdlayher/socket', 'golang.org/x/net', 'golang.org/x/sync',
+  'golang.org/x/sys', 'golang.org/x/text', 'gorm.io/driver/sqlite', 'gorm.io/gorm',
+])
 for (const dependency of dependencies) if (dependency.Module) {
   assert.ok(allowed.has(dependency.Module.Path), 'private or unreviewed producer dependency: ' + dependency.ImportPath)
   assert.ok(!dependency.Module.Replace, 'producer dependency substitution')

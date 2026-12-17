@@ -7,7 +7,6 @@ package telegram
 import (
 	"context"
 	"net/http"
-	"time"
 
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	canonical "github.com/AviaryDevs/solovey-component-telegram/service"
@@ -17,11 +16,7 @@ type Settings interface {
 	GetTelegramEnabled() (bool, error)
 	GetTelegramBotToken(context.Context) (string, error)
 	GetTelegramChatID() (string, error)
-	GetTelegramProxyURL() (string, error)
-	GetTelegramProxyUsername() (string, error)
-	GetTelegramProxyPassword() (string, error)
-	GetTelegramTransportMode() (string, error)
-	GetTelegramOutboundTag() (string, error)
+	canonical.TransportSettings
 }
 
 type BackupSettings interface {
@@ -35,9 +30,7 @@ type BackupSettings interface {
 
 type AuditRecord = canonical.AuditRecord
 
-type RuntimeProvider interface {
-	CoreHTTPClient(tag string, timeout time.Duration) (*http.Client, error)
-}
+type RuntimeProvider = canonical.RuntimeProvider
 
 type Service struct {
 	Settings Settings

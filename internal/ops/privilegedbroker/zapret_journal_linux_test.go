@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 	"golang.org/x/sys/unix"
 )
 
@@ -85,13 +85,7 @@ func TestZapretSocketCommitJournal(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := error(io.ErrShortWrite)
-			if fault == "short-write" {
-				journal.fs = journalFilesystemWithFileFault(journal.fs, journal.path, fault)
-			} else {
-				want = errors.New("injected directory sync failure")
-				journal.fs.syncDirectory = func(string) error { return want }
-			}
+			want := failLocalRecord(journal, fault, "injected directory sync failure")
 			if err := journal.recordZapretPath(t.Context(), checkpoint, grant.PeerRevision); !errors.Is(err, want) {
 				t.Fatalf("failed commit was acknowledged: %v", err)
 			}
@@ -108,7 +102,7 @@ func TestZapretSocketCommitJournal(t *testing.T) {
 			}
 			now := time.Now().UTC()
 			foreign := brokerMutationRequest(t, now, 1, "unrelated-broker-mutation")
-			digest := Digest(append(canonicalRequestAuthority(foreign), foreign.Payload...))
+			digest := requestDigest(foreign)
 			if _, active, err := reopened.Begin(foreign, PeerIdentity{Revision: grant.PeerRevision}, digest, now); err != nil || active == nil {
 				t.Fatalf("Zapret write failure fenced an unrelated broker mutation: %v", err)
 			}
@@ -129,13 +123,7 @@ func TestZapretSocketCommitJournal(t *testing.T) {
 				if err := journal.recordZapretPath(t.Context(), checkpoint, grant.PeerRevision); err != nil {
 					t.Fatal(err)
 				}
-				want := error(io.ErrShortWrite)
-				if fault == "short-write" {
-					journal.fs = journalFilesystemWithFileFault(journal.fs, journal.path, fault)
-				} else {
-					want = errors.New("injected lease directory sync failure")
-					journal.fs.syncDirectory = func(string) error { return want }
-				}
+				want := failLocalRecord(journal, fault, "injected lease directory sync failure")
 				if err := journal.recordFirstZapretLease(t.Context(), checkpoint, grant.PeerRevision); !errors.Is(err, want) {
 					t.Fatalf("journal acknowledged a failed first-lease write: %v", err)
 				}
@@ -143,7 +131,15 @@ func TestZapretSocketCommitJournal(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				record, valid := readZapretPath(reopened.liveCompleted[zapretPathKey()])
+				var record zapretPathRecord
+				var valid bool
+				if err := reopened.withLocalRecords(zapretPathResource, func(records *localRecords) error {
+					retained, _, err := records.Retained(zapretPathCommit)
+					record, valid = readZapretPath(retained)
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
 				expected := zapretPathPrepared
 				if fault == "directory-sync" {
 					expected = zapretPathMayLease // Visible does not imply the adapter started a lease.
@@ -258,8 +254,10 @@ func TestZapretSocketCommitJournal(t *testing.T) {
 		}
 		legacy := checkpoint
 		legacy.Generation = grant.Generation
-		if err := journal.writeZapretPathRecordLocked(t.Context(), legacy, zapretPathCommit, "zapret-commit-", legacy.Generation, grant.PeerRevision,
-			CompletionPolicy{RetainUntilRelease: true}); err != nil {
+		if err := journal.withLocalRecords(zapretPathResource, func(records *localRecords) error {
+			return journal.writeZapretPathRecordLocked(t.Context(), records, legacy, zapretPathCommit, "zapret-commit-", legacy.Generation, grant.PeerRevision,
+				CompletionPolicy{RetainUntilRelease: true})
+		}); err != nil {
 			t.Fatal(err)
 		}
 		if err := journal.checkZapretPath(grant); err == nil {
@@ -269,4 +267,16 @@ func TestZapretSocketCommitJournal(t *testing.T) {
 			t.Fatalf("legacy checkpoint did not fence same-boot replacement: %v", err)
 		}
 	})
+}
+
+// I/O interruption itself is tested in the owner. At this boundary, a
+// checkpoint can have failed before persistence or after publication.
+func failLocalRecord(j *FileJournal, stage, message string) error {
+	if stage == "short-write" {
+		j.localCommit = func(func() error) error { return io.ErrShortWrite }
+		return io.ErrShortWrite
+	}
+	fault := errors.New(message)
+	j.localCommit = func(commit func() error) error { return errors.Join(commit(), fault) }
+	return fault
 }

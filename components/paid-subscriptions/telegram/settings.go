@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
+	paidsettings "github.com/AviaryDevs/solovey-component-paid-subscriptions/settings"
 	integrationtelegram "github.com/AviaryDevs/solovey-ui/componentkit/telegram"
-	paidsettings "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/settings"
 	"github.com/AviaryDevs/solovey-ui/service"
 )
 

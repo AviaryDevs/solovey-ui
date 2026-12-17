@@ -18,9 +18,9 @@ import (
 	"github.com/AviaryDevs/solovey-component-server-protection/domain"
 	protectionnativefallback "github.com/AviaryDevs/solovey-component-server-protection/service/nativefallback"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionresources "github.com/AviaryDevs/solovey-component-server-protection/service/resources"
 	neutralfallback "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
 	"github.com/gin-gonic/gin"
 )

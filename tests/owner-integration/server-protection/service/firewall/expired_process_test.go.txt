@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	artifacts "github.com/AviaryDevs/solovey-component-server-protection/service/artifacts"
 	operations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
-	artifacts "github.com/AviaryDevs/solovey-ui/components/server-protection/service/artifacts"
 	helper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
 	sptest "github.com/AviaryDevs/solovey-ui/testsupport/serverprotection"
 	"gorm.io/gorm"

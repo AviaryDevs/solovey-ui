@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
-	"github.com/AviaryDevs/solovey-ui/network/nftables"
 	knft "github.com/google/nftables"
 	"golang.org/x/sys/unix"
 )
@@ -53,9 +53,12 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 	}
 	record := func(t *testing.T, j *FileJournal, state string) zapretDenyRecord {
 		t.Helper()
-		j.mu.Lock()
-		defer j.mu.Unlock()
-		r, err := j.currentZapretDenyLocked(t.Context(), namespace, peer)
+		var r zapretDenyRecord
+		err := j.withLocalRecords(zapretDenyJournalResource, func(records *localRecords) error {
+			var err error
+			r, err = j.currentZapretDenyLocked(t.Context(), records, namespace, peer)
+			return err
+		})
 		if err != nil || r.State != state {
 			t.Fatalf("journal state: got %q, want %q: %v", r.State, state, err)
 		}
@@ -85,9 +88,12 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 	}
 
 	t.Run("lost create ACK cannot authorize a grant", func(t *testing.T) {
-		j := reopen(t, testJournalRoot(t))
+		root := testJournalRoot(t)
+		j := reopen(t, root)
 		intent := newZapretDenyRecord(boot, namespace, nil, false)
-		if err := j.retainZapretDenyLocked(t.Context(), intent, peer); err != nil {
+		if err := j.withLocalRecords(zapretDenyJournalResource, func(records *localRecords) error {
+			return j.retainZapretDenyLocked(t.Context(), records, intent, peer)
+		}); err != nil {
 			t.Fatal(err)
 		}
 		initial, err := nftables.CreatePersistentZapretDeny(t.Context(), namespace, boot, intent.Generation, nil, false)
@@ -98,7 +104,7 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 		if err := initial.Close(); err != nil {
 			t.Fatal(err)
 		}
-		j = reopen(t, j.root)
+		j = reopen(t, root)
 		record(t, j, zapretDenyCreating)
 		denied := open(t, j)
 		checkpoint := denied.Checkpoint()
@@ -110,19 +116,20 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 	})
 
 	t.Run("torn checkpoint and subsequent owner restart", func(t *testing.T) {
-		j := reopen(t, testJournalRoot(t))
+		root := testJournalRoot(t)
+		j := reopen(t, root)
 		failDenyJournalAppend(j, 2) // The intent is durable; the checkpoint tears.
 		if deny, err := j.openPersistentZapretDeny(t.Context(), namespace, peer, nil, false); deny != nil || !errors.Is(err, io.ErrShortWrite) {
 			t.Fatalf("torn checkpoint authorized a grant: %v", err)
 		}
-		j = reopen(t, j.root)
+		j = reopen(t, root)
 		record(t, j, zapretDenyCreating)
 		deny := open(t, j)
 		checkpoint := deny.Checkpoint()
 		if err := deny.Close(); err != nil {
 			t.Fatal(err)
 		}
-		j = reopen(t, j.root)
+		j = reopen(t, root)
 		if _, err := j.openPersistentZapretDeny(t.Context(), namespace+1, newPeer, nil, false); publicCode(err) != CodeRecoveryRequired {
 			t.Fatalf("namespace mismatch reauthorized the retained deny: %v", err)
 		}
@@ -146,7 +153,7 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 			t.Fatalf("torn retirement completion was acknowledged: %v", err)
 		}
 		assertAbsent(t)
-		j = reopen(t, j.root)
+		j = reopen(t, root)
 		record(t, j, zapretDenyRetiring)
 		if _, err := j.openPersistentZapretDeny(t.Context(), namespace, newPeer, nil, false); publicCode(err) != CodeRecoveryRequired {
 			t.Fatalf("pending retirement permitted admission: %v", err)
@@ -159,9 +166,12 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 	})
 
 	t.Run("same name is not an interrupted create", func(t *testing.T) {
-		j := reopen(t, testJournalRoot(t))
+		root := testJournalRoot(t)
+		j := reopen(t, root)
 		intent := newZapretDenyRecord(boot, namespace, nil, false)
-		if err := j.retainZapretDenyLocked(t.Context(), intent, peer); err != nil {
+		if err := j.withLocalRecords(zapretDenyJournalResource, func(records *localRecords) error {
+			return j.retainZapretDenyLocked(t.Context(), records, intent, peer)
+		}); err != nil {
 			t.Fatal(err)
 		}
 		nft := &knft.Conn{}
@@ -183,7 +193,8 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 	})
 
 	t.Run("a deny table with no journal cannot be retired", func(t *testing.T) {
-		j := reopen(t, testJournalRoot(t))
+		root := testJournalRoot(t)
+		j := reopen(t, root)
 		nft := &knft.Conn{}
 		foreign := &knft.Table{Family: knft.TableFamilyINet, Name: planner.ZapretDenyTable}
 		nft.AddTable(foreign)
@@ -200,7 +211,8 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 	})
 
 	t.Run("natural drain retains the exact deny for orphaned TCP", func(t *testing.T) {
-		j := reopen(t, testJournalRoot(t))
+		root := testJournalRoot(t)
+		j := reopen(t, root)
 		listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
 		if err != nil {
 			t.Fatal(err)
@@ -289,16 +301,14 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 	t.Log("PERSISTENT_DENY_JOURNAL=PASS create_ack_lost=true held_reclaimed=true retirement_ack_lost=true foreign_preserved=true")
 }
 
+// Fail persistence at the exact transition. The storage owner tests torn
+// writes with real files and verifies the same restart prefix.
 func failDenyJournalAppend(j *FileJournal, n int) {
-	open := j.fs.openFile
-	j.fs.openFile = func(path string, flags int, mode os.FileMode) (journalFile, error) {
-		f, err := open(path, flags, mode)
-		if err == nil && path == j.path && flags&os.O_APPEND != 0 {
-			n--
-			if n == 0 {
-				return &faultJournalFile{journalFile: f, fault: "short-write"}, nil
-			}
+	j.localCommit = func(commit func() error) error {
+		n--
+		if n == 0 {
+			return io.ErrShortWrite
 		}
-		return f, err
+		return commit()
 	}
 }

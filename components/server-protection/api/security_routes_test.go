@@ -13,10 +13,10 @@ import (
 	"github.com/AviaryDevs/solovey-component-server-protection/domain"
 	protectionfronting "github.com/AviaryDevs/solovey-component-server-protection/service/fronting"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	hostmanagement "github.com/AviaryDevs/solovey-ui/componenthost/management"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 )
 
 func TestMVPAPIExactScopesAndRedactedAuditPayload(t *testing.T) {

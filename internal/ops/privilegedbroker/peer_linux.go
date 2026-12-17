@@ -245,7 +245,7 @@ func inspectCommonPeerWithPolicy(pid int, uid, gid uint32, manifestRevision stri
 	metadata := executableobject.Identity{Size: evidence.ExeSize, Mode: os.FileMode(evidence.ExeMode),
 		UID: evidence.ExeUID, GID: evidence.ExeGID, Device: evidence.ExeDevice, Inode: evidence.ExeInode}
 	if executableobject.ValidateMetadata(metadata, policy) != nil ||
-		!digestPattern.MatchString(evidence.ExeDigest) || evidence.ExeDevice == 0 || evidence.ExeInode == 0 {
+		!validDigest(evidence.ExeDigest) || evidence.ExeDevice == 0 || evidence.ExeInode == 0 {
 		return identity, attestationFailure(PeerAttestationExecutableMismatch, errors.New("broker peer executable is invalid"))
 	}
 	bootIDBytes, err := os.ReadFile("/proc/sys/kernel/random/boot_id")

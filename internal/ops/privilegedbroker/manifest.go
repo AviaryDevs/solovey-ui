@@ -99,18 +99,18 @@ func LoadManifest(path string) (Manifest, error) {
 	manifest.Revision = ""
 	canonical, _ := json.Marshal(manifest)
 	manifest.Revision = expected
-	if manifest.Schema != ManifestSchemaSystemd && manifest.Schema != ManifestSchemaProcd || !digestPattern.MatchString(expected) || Digest(canonical) != expected || len(manifest.Clients) == 0 || len(manifest.Clients) > 16 {
+	if manifest.Schema != ManifestSchemaSystemd && manifest.Schema != ManifestSchemaProcd || !validDigest(expected) || Digest(canonical) != expected || len(manifest.Clients) == 0 || len(manifest.Clients) > 16 {
 		return Manifest{}, errors.New("broker client manifest revision is invalid")
 	}
 	seen := map[string]bool{}
 	if manifest.Schema == ManifestSchemaSystemd && manifest.ApplicationOwnerRevision != "" ||
-		manifest.Schema == ManifestSchemaProcd && !digestPattern.MatchString(manifest.ApplicationOwnerRevision) {
+		manifest.Schema == ManifestSchemaProcd && !validDigest(manifest.ApplicationOwnerRevision) {
 		return Manifest{}, errors.New("broker client manifest application owner revision is invalid")
 	}
 	for _, client := range manifest.Clients {
 		exactLegacyRoot := client.UID == 0 && client.GID == 0 && !client.AnyNonRootUID && !client.AnyGID && client.CgroupUnit != "" && len(client.Roles) == 1 && client.Roles[0] == RolePanel
 		if !safeIdentifier(client.Name) || seen[client.Name] || !filepath.IsAbs(client.Executable) ||
-			!digestPattern.MatchString(client.ExecutableDigest) || client.Device == 0 || client.Inode == 0 ||
+			!validDigest(client.ExecutableDigest) || client.Device == 0 || client.Inode == 0 ||
 			!client.CgroupPolicy.Valid() || client.CgroupAuthorityRevision != CgroupAuthorityRevisionV1 ||
 			client.GID == 0 && !client.AnyGID && !exactLegacyRoot || len(client.Roles) == 0 || len(client.Roles) > 2 || client.AnyNonRootUID && client.UID != 0 ||
 			client.AnyGID && client.RequiredGroup == 0 {
@@ -164,7 +164,7 @@ func validateProcdManifestIdentity(client ClientManifest) error {
 	} else {
 		if len(client.Roles) != 1 || client.Roles[0] != RoleSSHProof || client.CapabilitiesOnly ||
 			client.ProcdExecutable != client.ProcdCommand[0] || !filepath.IsAbs(client.ProcdExecutable) ||
-			!digestPattern.MatchString(client.ProcdExecutableDigest) || client.ProcdDevice == 0 || client.ProcdInode == 0 {
+			!validDigest(client.ProcdExecutableDigest) || client.ProcdDevice == 0 || client.ProcdInode == 0 {
 			return errors.New("procd ancestor identity requires an authenticated SSH proof proposition")
 		}
 	}

@@ -2,10 +2,10 @@
   "schema": "solovey.host.consumer-pin/v1",
   "canonicalRepository": "AviaryDevs/solovey-host",
   "module": "github.com/AviaryDevs/solovey-host",
-  "version": "v0.12.12",
-  "sourceCommit": "bbc024eff9db6ca7de4351c59d9f6d8f8886536e",
-  "sourceTree": "d2772be136b61bd2126eb9a1d7590a870c4a0623",
-  "moduleChecksum": "h1:3xU45i8yj6I3iVGkKx8asmStcF9Eo2DMT6mJCW/RI1U=",
+  "version": "v0.12.13",
+  "sourceCommit": "d5fa459617bd97d7b2f6af6da0b7fa5cdff79611",
+  "sourceTree": "4232e048abf15d8252174a9fd1b45931b2ed49c5",
+  "moduleChecksum": "h1:9iodb3GW+DE7FEQL4heNvD8Shvh3xTBRQy8WnV04+Rg=",
   "goModChecksum": "h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=",
   "fixturesSHA256": "ff83fc9c0b5a7d64d35d37ede09b530aafa07d3fe420e3e0bd055278c15b8eb3",
   "valuesSHA256": "1d4d7f29ba8c1f3c57fd2c66ee3423ea45efe3947686f5c53de753362b865a0c",
@@ -168,6 +168,8 @@
     "jsonvalue/shape.go": "ff734f21a18b64eac684becacdba557a7084496467c96ceebfad86399f46c5ab",
     "jsonvalue/shape_test.go": "a0b1ddfa4604f9627e262e40938897dc59ba7b2649a0bd186aaf0817042d9f8e",
     "jsonvalue/strict.go": "9a4bd0e063b4054fc027356128025941df2dca42896eeaaa1e70bc62e423318f",
-    "jsonvalue/strict_test.go": "43f933c3737c4ba319e0c6334fb005c1852372cef1686bbb39a4df72d512f8a6"
+    "jsonvalue/strict_test.go": "43f933c3737c4ba319e0c6334fb005c1852372cef1686bbb39a4df72d512f8a6",
+    "componenthost/fallbacktargets/reference_lease_v1.go": "fdefddc07b90783e065df7b01ec90ce7f460493d3c033d2b3cef675289003aa5",
+    "componenthost/fallbacktargets/reference_lease_v1_test.go": "85739fa49896ca5e7ee9da6305fa3a2156aae640916c47e8b47c17f1addebad8"
   }
 }

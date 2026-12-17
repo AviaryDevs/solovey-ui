@@ -213,8 +213,11 @@ executables, and socket ownership for every expected listener. User
 `nginx.conf`, `conf.d`, `sites-enabled`, `sites-available` and arbitrary
 includes are never read, copied or mutated.
 
-Unit coverage uses `MockInvoker`, a fake `NFTExecutor` and a durable fake
-`NginxExecutor`; none can start nft or nginx.
+The Server Protection owner qualifies the semantic operations through its
+typed binding, using a `MockInvoker`, fake `NFTExecutor` and durable fake
+`NginxExecutor`. None of these fixtures can start nft or nginx. Panel tests
+continue to exercise the authenticated broker, installed owner evidence and
+managed-root policy.
 Production exposes this protocol only through the privileged broker; there is
 no standalone helper process adapter or helper executable in the source,
 build, release package, installer, or runtime composition.

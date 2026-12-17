@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
+	protectionartifacts "github.com/AviaryDevs/solovey-component-server-protection/service/artifacts"
 	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"github.com/AviaryDevs/solovey-ui/componenthost/deploymentidentity"
 	protectionruntime "github.com/AviaryDevs/solovey-ui/components/server-protection/runtimecontract"
-	protectionartifacts "github.com/AviaryDevs/solovey-ui/components/server-protection/service/artifacts"
 	protectionhelper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
 )
 

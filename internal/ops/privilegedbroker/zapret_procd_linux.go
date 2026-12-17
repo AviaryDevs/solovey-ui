@@ -39,10 +39,13 @@ func (z *installedZapret) hasRetainedDeny(ctx context.Context, peer PeerIdentity
 	if err != nil {
 		return false, err
 	}
-	z.journal.mu.Lock()
-	defer z.journal.mu.Unlock()
-	r, err := z.journal.currentZapretDenyLocked(ctx, namespace, peer.Revision)
-	return r.State != "", err
+	var retained bool
+	err = z.journal.withLocalRecords(zapretDenyJournalResource, func(records *localRecords) error {
+		r, err := z.journal.currentZapretDenyLocked(ctx, records, namespace, peer.Revision)
+		retained = r.State != ""
+		return err
+	})
+	return retained, err
 }
 
 func (z *installedZapret) retireProcdDeny(ctx context.Context, namespace uint64, peer PeerIdentity) error {

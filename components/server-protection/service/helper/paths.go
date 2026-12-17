@@ -8,12 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	binding "github.com/AviaryDevs/solovey-component-server-protection/binding/helper"
 	protectionruntime "github.com/AviaryDevs/solovey-ui/components/server-protection/runtimecontract"
 )
 
-var (
-	ErrManagedPathForbidden = errors.New("managed path is forbidden")
-)
+var ErrManagedPathForbidden = binding.ErrManagedPathForbidden
+
+var _ binding.ManagedRoot = ManagedRoot{}
 
 type ManagedRoot struct {
 	path      string

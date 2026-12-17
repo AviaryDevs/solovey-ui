@@ -16,11 +16,11 @@ import (
 
 	"github.com/AviaryDevs/solovey-component-server-protection/domain"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
+	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionresources "github.com/AviaryDevs/solovey-component-server-protection/service/resources"
 	hostsurface "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	protectionhelper "github.com/AviaryDevs/solovey-ui/components/server-protection/service/helper"
-	protectionrepository "github.com/AviaryDevs/solovey-ui/components/server-protection/service/repository"
 )
 
 type failingCompositionMarker struct{}

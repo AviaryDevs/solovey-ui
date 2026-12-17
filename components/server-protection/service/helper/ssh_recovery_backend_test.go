@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	binding "github.com/AviaryDevs/solovey-component-server-protection/binding/helper"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	sshbroker "github.com/AviaryDevs/solovey-ui/internal/ops/sshbroker"
 )
@@ -49,6 +50,16 @@ func TestSSHRecoveryAdapterProjectsOnlyTypedOwnerCapabilityAndFacts(t *testing.T
 }
 
 func TestSSHRecoveryCapabilityRequiresCompleteOwnerRevisionProjection(t *testing.T) {
+	request := Request{ProtocolVersion: ProtocolVersion, Correlation: Correlation{OperationID: "capabilities", InstanceID: "instance"}, Operation: OperationCapabilities, Capabilities: &CapabilitiesRequest{}}
+	project := func(t *testing.T, support sshbroker.RecoverySupport) *CapabilitiesResult {
+		t.Helper()
+		engine := binding.NewContractEngine(testManagedRoot(t), nil, newSSHRecoveryExecutorFromOwner(&fakeSSHRecoveryOwner{support: support}))
+		response := engine.Handle(request)
+		if !response.OK || response.Capabilities == nil {
+			t.Fatalf("helper capability negotiation failed: %#v", response)
+		}
+		return response.Capabilities
+	}
 	valid := sshbroker.RecoverySupport{PlatformKnown: true, Linux: true, Available: true, EvidenceKind: sshbroker.LogEvidenceLogread,
 		VerifierRevision: strings.Repeat("a", 64), ObserverRevision: strings.Repeat("b", 64)}
 	for name, mutate := range map[string]func(*sshbroker.RecoverySupport){
@@ -59,15 +70,13 @@ func TestSSHRecoveryCapabilityRequiresCompleteOwnerRevisionProjection(t *testing
 		t.Run(name, func(t *testing.T) {
 			candidate := valid
 			mutate(&candidate)
-			engine := ContractEngine{root: testManagedRoot(t), sshRecoveryExecutor: newSSHRecoveryExecutorFromOwner(&fakeSSHRecoveryOwner{support: candidate})}
-			capabilities := engine.capabilities(context.Background())
+			capabilities := project(t, candidate)
 			if CapabilityAvailable(capabilities, OperationSSHRecoveryObserve) {
 				t.Fatalf("incomplete SSH owner projection was advertised: %#v", capabilities.SSHRecovery)
 			}
 		})
 	}
-	engine := ContractEngine{root: testManagedRoot(t), sshRecoveryExecutor: newSSHRecoveryExecutorFromOwner(&fakeSSHRecoveryOwner{support: valid})}
-	if capabilities := engine.capabilities(context.Background()); !CapabilityAvailable(capabilities, OperationSSHRecoveryObserve) {
+	if capabilities := project(t, valid); !CapabilityAvailable(capabilities, OperationSSHRecoveryObserve) {
 		t.Fatalf("complete SSH owner projection was not advertised: %#v", capabilities.SSHRecovery)
 	}
 }

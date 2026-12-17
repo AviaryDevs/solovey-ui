@@ -18,7 +18,7 @@ import (
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	paid "github.com/AviaryDevs/solovey-component-paid-subscriptions"
 	paidprovider "github.com/AviaryDevs/solovey-component-paid-subscriptions/provider"
-	paidsettings "github.com/AviaryDevs/solovey-ui/components/paid-subscriptions/internal/settings"
+	paidsettings "github.com/AviaryDevs/solovey-component-paid-subscriptions/settings"
 	"github.com/AviaryDevs/solovey-ui/service"
 )
 

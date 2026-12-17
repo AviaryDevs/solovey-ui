@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	fallbackrepo "github.com/AviaryDevs/solovey-component-fallback-html/repository"
 	"net"
 	"os"
 	"path/filepath"
@@ -16,10 +17,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
 	neutral "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	"github.com/AviaryDevs/solovey-ui/components/fallback-html/authority"
 	fallbackdomain "github.com/AviaryDevs/solovey-ui/components/fallback-html/domain"
 	fallbackservice "github.com/AviaryDevs/solovey-ui/components/fallback-html/service"
 	configstorage "github.com/AviaryDevs/solovey-ui/config/storage"
@@ -619,7 +620,7 @@ func openProviderDB(t *testing.T, name string) *gorm.DB {
 	}
 	pool.SetMaxOpenConns(8)
 	t.Cleanup(func() { _ = pool.Close() })
-	if err := fallbackdomain.EnsureSchema(db); err != nil {
+	if err := fallbackrepo.EnsureSchema(db); err != nil {
 		t.Fatalf("domain schema: %v", err)
 	}
 	if err := authority.EnsureSchema(db); err != nil {

@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	fallbackrepo "github.com/AviaryDevs/solovey-component-fallback-html/repository"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -235,7 +236,7 @@ func openFallbackAPITestDB(t *testing.T) *gorm.DB {
 	}
 	t.Cleanup(func() { _ = dbsqlite.Close() })
 	db := dbsqlite.DB()
-	if err := fallbackdomain.EnsureSchema(db); err != nil {
+	if err := fallbackrepo.EnsureSchema(db); err != nil {
 		t.Fatalf("fallback schema: %v", err)
 	}
 	return db
