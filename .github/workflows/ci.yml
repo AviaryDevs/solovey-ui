@@ -358,44 +358,49 @@ jobs:
       - name: Custom Fallback native backend composition
         shell: bash
         run: |
+          set -euo pipefail
+          tags=$EXTENDED_TAGS,without_zapret
           node scripts/generate-component-imports.mjs --profile full --selected-ids fallback-html
-          go list -tags "$EXTENDED_TAGS" -deps main.go > "$RUNNER_TEMP/fallback-custom-deps.txt"
+          go list -tags "$tags" -deps main.go > "$RUNNER_TEMP/fallback-custom-deps.txt"
           grep -Fxq 'github.com/AviaryDevs/solovey-component-fallback-html/service' "$RUNNER_TEMP/fallback-custom-deps.txt"
-          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(import-xui|observability-extra|paid-subscriptions|panel-update-ui|remote-outbound-subscriptions|server-protection|telegram)(/|$)' "$RUNNER_TEMP/fallback-custom-deps.txt"; then
+          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(blockcheck|import-xui|observability-extra|paid-subscriptions|panel-update-ui|remote-outbound-subscriptions|server-protection|telegram|zapret)(/|$)' "$RUNNER_TEMP/fallback-custom-deps.txt"; then
             echo "custom binary depends on unselected components" >&2
             exit 1
           fi
-          go test -race -p 1 -count=1 -timeout=5m -tags "$EXTENDED_TAGS" ./app
-          go build -tags "$EXTENDED_TAGS" -o "$RUNNER_TEMP/solovey-extended-fallback-custom${{ runner.os == 'Windows' && '.exe' || '' }}" main.go
+          go test -race -p 1 -count=1 -timeout=5m -tags "$tags" ./app
+          go build -tags "$tags" -o "$RUNNER_TEMP/solovey-extended-fallback-custom${{ runner.os == 'Windows' && '.exe' || '' }}" main.go
           node scripts/generate-component-imports.mjs --profile full
 
       - name: Custom subscription native backend composition
         shell: bash
         run: |
           set -euo pipefail
+          tags=$EXTENDED_TAGS,without_zapret
           node scripts/generate-component-imports.mjs --profile full --selected-ids remote-outbound-subscriptions
-          go list -tags "$EXTENDED_TAGS" -deps main.go > "$RUNNER_TEMP/subscription-custom-deps.txt"
+          go list -tags "$tags" -deps main.go > "$RUNNER_TEMP/subscription-custom-deps.txt"
           grep -Fxq 'github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/service' "$RUNNER_TEMP/subscription-custom-deps.txt"
-          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(fallback-html|import-xui|observability-extra|paid-subscriptions|panel-update-ui|server-protection|telegram)(/|$)' "$RUNNER_TEMP/subscription-custom-deps.txt"; then
+          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(blockcheck|fallback-html|import-xui|observability-extra|paid-subscriptions|panel-update-ui|server-protection|telegram|zapret)(/|$)' "$RUNNER_TEMP/subscription-custom-deps.txt"; then
             echo "custom binary depends on unselected components" >&2
             exit 1
           fi
-          go test -race -p 1 -count=1 -timeout=5m -tags "$EXTENDED_TAGS" ./app
-          go build -tags "$EXTENDED_TAGS" -o "$RUNNER_TEMP/solovey-extended-subscription-custom${{ runner.os == 'Windows' && '.exe' || '' }}" main.go
+          go test -race -p 1 -count=1 -timeout=5m -tags "$tags" ./app
+          go build -tags "$tags" -o "$RUNNER_TEMP/solovey-extended-subscription-custom${{ runner.os == 'Windows' && '.exe' || '' }}" main.go
           node scripts/generate-component-imports.mjs --profile full
 
       - name: Custom protection native backend composition and removal guard
         shell: bash
         run: |
+          set -euo pipefail
+          tags=$EXTENDED_TAGS,without_zapret
           node scripts/generate-component-imports.mjs --profile full --selected-ids server-protection
-          go list -tags "$EXTENDED_TAGS" -deps main.go > "$RUNNER_TEMP/protection-custom-deps.txt"
+          go list -tags "$tags" -deps main.go > "$RUNNER_TEMP/protection-custom-deps.txt"
           grep -Fxq 'github.com/AviaryDevs/solovey-component-server-protection/service/firewall' "$RUNNER_TEMP/protection-custom-deps.txt"
-          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(fallback-html|import-xui|observability-extra|paid-subscriptions|panel-update-ui|remote-outbound-subscriptions|telegram)(/|$)' "$RUNNER_TEMP/protection-custom-deps.txt"; then
+          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(blockcheck|fallback-html|import-xui|observability-extra|paid-subscriptions|panel-update-ui|remote-outbound-subscriptions|telegram|zapret)(/|$)' "$RUNNER_TEMP/protection-custom-deps.txt"; then
             echo "custom binary depends on unselected components" >&2
             exit 1
           fi
-          go test -race -count=1 -timeout=5m -tags "$EXTENDED_TAGS" -run '^TestRemovalUsesActualProtectionAuthorityInspector$' ./app
-          go build -tags "$EXTENDED_TAGS" -o "$RUNNER_TEMP/solovey-extended-protection-custom${{ runner.os == 'Windows' && '.exe' || '' }}" main.go
+          go test -race -count=1 -timeout=5m -tags "$tags" -run '^TestRemovalUsesActualProtectionAuthorityInspector$' ./app
+          go build -tags "$tags" -o "$RUNNER_TEMP/solovey-extended-protection-custom${{ runner.os == 'Windows' && '.exe' || '' }}" main.go
           node scripts/generate-component-imports.mjs --profile full
 
   docker-native-cronet:
@@ -582,15 +587,18 @@ jobs:
       - name: Custom Fallback backend composition
         shell: bash
         run: |
+          set -euo pipefail
           node scripts/generate-component-imports.mjs --profile full --selected-ids fallback-html
-          go list -deps main.go > "$RUNNER_TEMP/fallback-custom-deps.txt"
+          go list -tags without_zapret -deps main.go > "$RUNNER_TEMP/fallback-custom-deps.txt"
           grep -Fxq 'github.com/AviaryDevs/solovey-component-fallback-html/service' "$RUNNER_TEMP/fallback-custom-deps.txt"
-          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(import-xui|observability-extra|paid-subscriptions|panel-update-ui|remote-outbound-subscriptions|server-protection|telegram)(/|$)' "$RUNNER_TEMP/fallback-custom-deps.txt"; then
+          CGO_ENABLED=0 go list -tags without_zapret -deps ./cmd/solovey-privileged-broker >> "$RUNNER_TEMP/fallback-custom-deps.txt"
+          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(blockcheck|import-xui|observability-extra|paid-subscriptions|panel-update-ui|remote-outbound-subscriptions|server-protection|telegram|zapret)(/|$)' "$RUNNER_TEMP/fallback-custom-deps.txt"; then
             echo "custom binary depends on unselected components" >&2
             exit 1
           fi
-          go test -race -p 1 -count=1 -timeout=5m ./app ./api ./web
-          go build -o "$RUNNER_TEMP/solovey-fallback-custom" main.go
+          go test -race -p 1 -count=1 -timeout=5m -tags without_zapret ./app ./api ./web
+          go build -tags without_zapret -o "$RUNNER_TEMP/solovey-fallback-custom" main.go
+          CGO_ENABLED=0 go build -tags without_zapret -o "$RUNNER_TEMP/solovey-fallback-custom-broker" ./cmd/solovey-privileged-broker
           node scripts/generate-component-imports.mjs --profile full
 
       - name: Custom subscription backend composition
@@ -598,14 +606,33 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/generate-component-imports.mjs --profile full --selected-ids remote-outbound-subscriptions
-          go list -deps main.go > "$RUNNER_TEMP/subscription-custom-deps.txt"
+          go list -tags without_zapret -deps main.go > "$RUNNER_TEMP/subscription-custom-deps.txt"
           grep -Fxq 'github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/service' "$RUNNER_TEMP/subscription-custom-deps.txt"
-          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(fallback-html|import-xui|observability-extra|paid-subscriptions|panel-update-ui|server-protection|telegram)(/|$)' "$RUNNER_TEMP/subscription-custom-deps.txt"; then
+          CGO_ENABLED=0 go list -tags without_zapret -deps ./cmd/solovey-privileged-broker >> "$RUNNER_TEMP/subscription-custom-deps.txt"
+          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(blockcheck|fallback-html|import-xui|observability-extra|paid-subscriptions|panel-update-ui|server-protection|telegram|zapret)(/|$)' "$RUNNER_TEMP/subscription-custom-deps.txt"; then
             echo "custom binary depends on unselected components" >&2
             exit 1
           fi
-          go test -race -p 1 -count=1 -timeout=5m ./app ./api ./web
-          go build -o "$RUNNER_TEMP/solovey-subscription-custom" main.go
+          go test -race -p 1 -count=1 -timeout=5m -tags without_zapret ./app ./api ./web
+          go build -tags without_zapret -o "$RUNNER_TEMP/solovey-subscription-custom" main.go
+          node scripts/generate-component-imports.mjs --profile full
+
+      - name: Custom protection backend and privileged broker composition
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/generate-component-imports.mjs --profile full --selected-ids server-protection
+          go list -tags without_zapret -deps main.go > "$RUNNER_TEMP/protection-custom-deps.txt"
+          CGO_ENABLED=0 go list -tags without_zapret -deps ./cmd/solovey-privileged-broker > "$RUNNER_TEMP/protection-broker-deps.txt"
+          grep -Fxq 'github.com/AviaryDevs/solovey-component-server-protection/service/firewall' "$RUNNER_TEMP/protection-custom-deps.txt"
+          grep -Fxq 'github.com/AviaryDevs/solovey-ui/components/server-protection/brokerplugin' "$RUNNER_TEMP/protection-broker-deps.txt"
+          if grep -E '^github\.com/AviaryDevs/(solovey-ui/components/|solovey-component-)(blockcheck|fallback-html|import-xui|observability-extra|paid-subscriptions|panel-update-ui|remote-outbound-subscriptions|telegram|zapret)(/|$)' "$RUNNER_TEMP/protection-custom-deps.txt" "$RUNNER_TEMP/protection-broker-deps.txt"; then
+            echo "custom binary depends on unselected components" >&2
+            exit 1
+          fi
+          go test -race -count=1 -timeout=5m -tags without_zapret -run '^TestRemovalUsesActualProtectionAuthorityInspector$' ./app
+          go build -tags without_zapret -o "$RUNNER_TEMP/solovey-protection-custom" main.go
+          CGO_ENABLED=0 go build -tags without_zapret -o "$RUNNER_TEMP/solovey-protection-custom-broker" ./cmd/solovey-privileged-broker
           node scripts/generate-component-imports.mjs --profile full
 
   quic-integration:

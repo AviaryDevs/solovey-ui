@@ -36,7 +36,7 @@ ComponentHost admission and product update channel.
 | --- | --- | --- |
 | Generic Linux full | Full optional Go code; core frontend embedded; extracted component frontend in packs | Installer installs all component packs and full inventory |
 | Generic Linux core/minimal | Separate minimal binary omits optional in-process component imports and optional frontend | No optional component packs selected |
-| Generic Linux custom selection | Any selected in-process component requires the full binary, including other compiled optional backend code; no custom public binary per selection | Installer copies selected packs, removes unselected pack directories, and writes selected inventory |
+| Generic Linux custom installation | Any selected in-process component requires the prebuilt full binary, including other compiled optional backend code; no custom public binary per selection | Installer copies selected packs, removes unselected pack directories, and writes selected inventory |
 | OpenWrt APK | Canonical producer builds full backend and core embedded frontend | All component frontend packs and full initial inventory are package-owned under `/usr/lib/solovey-ui`; runtime state does not rewrite APK bytes |
 | FriendlyWrt | Same OpenWrt APK for the appropriate target | Same package plus deployment storage injection; no package fork |
 | Windows full | One full executable per architecture; optional Go backend and full frontend are compiled/embedded | No separately extracted component packs or initial `installed.json` in the ZIP; runtime installed/enabled state gates activation |
@@ -56,12 +56,20 @@ installed, enabled or active. This release audit documents that current behavior
 without changing Windows initialization or component runtime semantics.
 
 The runtime Remove operation does not delete compiled Go code, embedded frontend
-or package-owned pack bytes. Physical omission/deletion is claimed only for an
-actual minimal binary or the generic Linux installer's selected pack file
-operations. Drop Data is a separate explicitly authorized owner operation.
+or package-owned pack bytes. The generic Linux installer can remove unselected
+pack files but does not change the compiled binary. Drop Data is a separate
+explicitly authorized owner operation.
 Panel Update is intrinsic and has no pack or installed/enabled lifecycle state.
 Historical `panel-update-ui` metadata is accepted for compatibility; trying to
 change the old ID through the component management API is rejected.
+
+For a custom build from source, generate imports with
+`node scripts/generate-component-imports.mjs --profile full --selected-ids <ids>`.
+If the selection omits Zapret, add `without_zapret` to the Go build tags for the
+Panel and any matching broker or package helpers. The tag excludes the Zapret
+executor from the shared broker package and must agree with the generated
+selection. Keep the existing provider tags and modfile. Standard Full and Core
+builds still use the default and `minimal` profile tags respectively.
 
 Native systemd deployments explicitly inject `SUI_COMPONENTS_MANAGEMENT=installer`.
 Their pack directory and inventory are one installer-owned generation:
