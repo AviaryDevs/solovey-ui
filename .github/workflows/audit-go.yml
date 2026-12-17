@@ -146,14 +146,12 @@ jobs:
           retention-days: 7
 
   test-go:
-    name: test-go (${{ matrix.os }})
+    name: test-go (ubuntu-latest)
     needs: native-scope
     if: needs.native-scope.outputs.scope != 'docs-only'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest]
+    # Keep the check/artifact names stable; use the same fixed Linux image as
+    # the native CI and release fixtures instead of inheriting ubuntu-latest.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
@@ -187,7 +185,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
-          name: audit-go-test-${{ matrix.os }}
+          name: audit-go-test-ubuntu-latest
           path: |
             tests/baseline/*/*.txt
             tests/baseline/*/*.junit.xml
@@ -272,15 +270,14 @@ jobs:
           retention-days: 7
 
   test-go-race-linux-shard:
-    name: test-go-race-shard (${{ matrix.os }}, ${{ matrix.shard }}/4)
+    name: test-go-race-shard (ubuntu-latest, ${{ matrix.shard }}/4)
     needs: native-scope
     if: needs.native-scope.outputs.scope != 'docs-only'
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         shard: [1, 2, 3, 4]
     env:
       SHARD_INDEX: ${{ matrix.shard }}
@@ -316,7 +313,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
-          name: audit-go-race-${{ matrix.os }}-shard-${{ matrix.shard }}-of-4
+          name: audit-go-race-ubuntu-latest-shard-${{ matrix.shard }}-of-4
           path: |
             tests/baseline/*/*.txt
             tests/baseline/*/*.junit.xml
@@ -430,7 +427,7 @@ jobs:
     # PRs already run the full uninstrumented suite and race shards. Keep
     # statement coverage on main, scheduled, and manually dispatched audits.
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
