@@ -37,12 +37,9 @@ func TestRetainedAuthorityPublicRollbackLifecycle(t *testing.T) {
 		calls++
 		// API's health gate uses the registry and the shared SSH owner. Install
 		// this fixture's same resource providers; retain the real gate itself.
-		oldHealth := componenthealth.Default
-		componenthealth.Default = componenthealth.NewRegistry()
-		defer func() { componenthealth.Default = oldHealth }()
 		inventory := resources.Snapshot(t.Context(), true, hostresources.Default)
 		for _, resource := range inventory.Resources {
-			_, err := componenthealth.Register(publicFixtureHealth{id: resource.ID, check: func(ctx context.Context) componenthealth.Result {
+			stop, err := componenthealth.Register(publicFixtureHealth{id: resource.ID, check: func(ctx context.Context) componenthealth.Result {
 				results := workflow.Health(ctx, []hostresources.ProtectableResource{resource})
 				if len(results) != 1 {
 					return componenthealth.Result{ResourceID: resource.ID, Status: componenthealth.StatusDegraded}
@@ -52,6 +49,7 @@ func TestRetainedAuthorityPublicRollbackLifecycle(t *testing.T) {
 			if err != nil {
 				return firewall.Result{}, err
 			}
+			defer stop()
 		}
 		settings, _, _, err := repo.LoadSettingsRevision(t.Context())
 		if err != nil {
