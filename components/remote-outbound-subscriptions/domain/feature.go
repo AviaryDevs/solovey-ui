@@ -48,6 +48,10 @@ const SourceFile = feature.SourceFile
 const MaxInlineSourceBytes = feature.MaxInlineSourceBytes
 
 var ErrSourceContentInvalid = feature.ErrSourceContentInvalid
+var ErrSourceFilePathInvalid = feature.ErrSourceFilePathInvalid
+var ErrSourceFileRead = feature.ErrSourceFileRead
+var ErrSourceHeadersInvalid = feature.ErrSourceHeadersInvalid
+var ErrSourceHealthCheck = feature.ErrSourceHealthCheck
 
 type FormatResult = feature.FormatResult
 type FetchAttempt = feature.FetchAttempt
