@@ -16,22 +16,31 @@ import (
 func TestProviderMaintenanceResponseSurvivesOrdinaryWriteTimeout(t *testing.T) {
 	for _, protocol := range []string{"http1", "http2"} {
 		t.Run(protocol, func(t *testing.T) {
-			ready, release := make(chan struct{}), make(chan struct{})
+			ready := make(chan error, 1)
+			release := make(chan struct{})
 			router := gin.New()
 			router.POST("/maintain", func(c *gin.Context) {
 				ctx, cancel := context.WithTimeout(c.Request.Context(), providerMaintenanceRequestTimeout)
 				defer cancel()
 				bindProviderMaintenanceResponseDeadline(c, ctx)
-				close(ready)
+				ready <- nil
 				select {
 				case <-release:
 					jsonObj(c, gin.H{"state": "VERIFYING_ACTIVE"}, nil)
 				case <-ctx.Done():
 				}
 			})
-			server := httptest.NewUnstartedServer(router)
 			const ordinaryWindow = 100 * time.Millisecond
-			server.Config.WriteTimeout = ordinaryWindow
+			server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				// An http.Server WriteTimeout this short also caps the TLS
+				// handshake. Arm the same native response deadline only after
+				// the request has arrived, so TLS startup is not under test.
+				if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(ordinaryWindow)); err != nil {
+					ready <- err
+					return
+				}
+				router.ServeHTTP(w, r)
+			}))
 			if protocol == "http2" {
 				server.EnableHTTP2 = true
 				server.StartTLS()
@@ -58,7 +67,12 @@ func TestProviderMaintenanceResponseSurvivesOrdinaryWriteTimeout(t *testing.T) {
 				result <- err
 			}()
 			select {
-			case <-ready:
+			case err := <-ready:
+				if err != nil {
+					t.Fatal("could not arm the native response deadline", err)
+				}
+			case err := <-result:
+				t.Fatal("request ended before the native response path", err)
 			case <-ctx.Done():
 				t.Fatal("maintenance did not reach the native transport")
 			}
