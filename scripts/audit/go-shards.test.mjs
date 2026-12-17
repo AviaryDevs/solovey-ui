@@ -25,14 +25,20 @@ const gates = [
 const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash'
 
 test('only slow suites become four independent runner shards; normal Ubuntu remains single', () => {
-  assert.deepEqual(jobs['test-go'].strategy.matrix.os, ['ubuntu-latest'])
-  assert.equal(jobs['test-go'].strategy.matrix.shard, undefined)
-  assert.equal(jobs['test-go'].name, 'test-go (${{ matrix.os }})')
+  assert.equal(jobs['test-go'].strategy?.matrix, undefined)
+  assert.equal(jobs['test-go'].name, 'test-go (ubuntu-latest)')
+  assert.equal(jobs['test-go']['runs-on'], 'ubuntu-24.04')
   for (const id of shards) {
     const job = jobs[id]
     assert.deepEqual(job.strategy.matrix.shard, [1, 2, 3, 4])
-    assert.deepEqual(job.strategy.matrix.os, [id.includes('linux') ? 'ubuntu-latest' : 'windows-latest'])
-    assert.equal(job['runs-on'], '${{ matrix.os }}')
+    if (id === 'test-go-race-linux-shard') {
+      assert.deepEqual(Object.keys(job.strategy.matrix), ['shard'])
+      assert.equal(job.name, 'test-go-race-shard (ubuntu-latest, ${{ matrix.shard }}/4)')
+      assert.equal(job['runs-on'], 'ubuntu-24.04')
+    } else {
+      assert.deepEqual(job.strategy.matrix.os, ['windows-latest'])
+      assert.equal(job['runs-on'], '${{ matrix.os }}')
+    }
     assert.equal(job.strategy['fail-fast'], false)
     assert.equal(job['continue-on-error'], undefined)
     assert.equal(job.concurrency, undefined)
@@ -58,6 +64,7 @@ test('only docs PRs skip Go audit and coverage remains selected outside PRs', ()
   assert.equal(workflow.on.pull_request, null)
   assert.deepEqual(workflow.on.push.branches, ['main'])
   assert.equal(jobs.coverage.name, 'coverage (ubuntu-latest)')
+  assert.equal(jobs.coverage['runs-on'], 'ubuntu-24.04')
   assert.equal(jobs.coverage.if, "github.event_name != 'pull_request'")
   for (const id of ['build', 'vet', 'test-go', ...shards, 'lint-go', 'staticcheck', 'gosec', 'govulncheck']) {
     assert.equal(jobs[id].if, "needs.native-scope.outputs.scope != 'docs-only'", id)
