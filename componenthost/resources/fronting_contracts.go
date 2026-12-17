@@ -100,7 +100,3 @@ func FinalizeEndpointLeaseV1(value EndpointLeaseV1) (EndpointLeaseV1, error) {
 func ValidateEndpointLeaseTransitionV1(current, next EndpointLeaseV1, cas EndpointLeaseCASV1, mutation EndpointLeaseMutation, now time.Time) error {
 	return canonical.ValidateEndpointLeaseTransitionV1(current, next, cas, mutation, now)
 }
-
-func frontingToken(value string, limit int) bool {
-	return canonical.FrontingContractTokenValidV1(value, limit)
-}

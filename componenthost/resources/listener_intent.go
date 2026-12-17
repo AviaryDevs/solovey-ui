@@ -24,10 +24,6 @@ func ConfiguredListenIntents(resource ProtectableResource) ([]ConfiguredListenIn
 	return canonical.ConfiguredListenIntents(resource)
 }
 
-func normalizeConfiguredListenIntents(resource ProtectableResource) (ConfiguredListenIntentV1, []ConfiguredListenIntentV1, bool) {
-	return canonical.NormalizeConfiguredListenIntents(resource)
-}
-
 func BuildConfiguredListenIntent(resource ProtectableResource) ConfiguredListenIntentV1 {
 	return canonical.BuildConfiguredListenIntent(resource)
 }

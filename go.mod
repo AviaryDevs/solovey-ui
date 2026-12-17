@@ -222,7 +222,7 @@ require (
 	github.com/AviaryDevs/solovey-component-telegram v0.1.2
 	github.com/AviaryDevs/solovey-component-zapret v0.1.42
 	github.com/AviaryDevs/solovey-contracts v1.0.2
-	github.com/AviaryDevs/solovey-host v0.12.16
+	github.com/AviaryDevs/solovey-host v0.12.17
 	github.com/AviaryDevs/solovey-platform v0.3.8
 	github.com/AviaryDevs/solovey-runtime v0.3.5
 	github.com/pion/dtls/v3 v3.1.5 // indirect

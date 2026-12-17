@@ -71,7 +71,3 @@ func ValidateReplayRequest(requestID, previousRequestRevision, replayRequestRevi
 func ValidateReservationCapacity(target FallbackTargetV2, currentReservations uint32, now time.Time) error {
 	return canonical.ValidateReservationCapacity(target, currentReservations, now)
 }
-
-func canonicalReservationV1(value ProviderTargetReservationV1) (ProviderTargetReservationV1, error) {
-	return canonical.CanonicalReservationV1(value)
-}
