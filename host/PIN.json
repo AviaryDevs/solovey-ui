@@ -2,10 +2,10 @@
   "schema": "solovey.host.consumer-pin/v1",
   "canonicalRepository": "AviaryDevs/solovey-host",
   "module": "github.com/AviaryDevs/solovey-host",
-  "version": "v0.12.15",
-  "sourceCommit": "7c86444ad7ca858a57911519b1934e2a7bc853b0",
-  "sourceTree": "0465d016319113dc6940e8f28115b1a93ade8a84",
-  "moduleChecksum": "h1:hN2AgBlugtnC/N1av21dQG9vuY0exI9+Er9dDPMrWRs=",
+  "version": "v0.12.16",
+  "sourceCommit": "8b7e7a1f9eb296f4d18d867e7d9e1157ae97f4fd",
+  "sourceTree": "b388f10f3c0555c58a9d6231a463aea5d4129a44",
+  "moduleChecksum": "h1:OkH7v5ueU/WriMYDsSc9qUTPddCGqmaqm0lRczs1IOc=",
   "goModChecksum": "h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=",
   "fixturesSHA256": "ff83fc9c0b5a7d64d35d37ede09b530aafa07d3fe420e3e0bd055278c15b8eb3",
   "valuesSHA256": "1d4d7f29ba8c1f3c57fd2c66ee3423ea45efe3947686f5c53de753362b865a0c",
@@ -182,6 +182,7 @@
     "componenthost/health/local_proxy_probe_registry.go": "b95672cd0b931464b29cbe2e1b17559b7fb686e7982681cb4fa93d4d628e790b",
     "componenthost/health/local_proxy_probe_registry_test.go": "f73ab25f05e4d5216dbd43cf050cf545913c68123f27ea2dba5a42d81de04f35",
     "componenthost/health/interception_probe_registry.go": "65e3553e37759e53e530f3900efd0f87a67f18e58b1f76f179e5e993e02f0e4b",
-    "componenthost/health/interception_probe_registry_test.go": "d99c6d1ef3e96c1cfb5341a87551413b8ba938a8b63b4df2a5719dee8566d6bb"
+    "componenthost/health/interception_probe_registry_test.go": "d99c6d1ef3e96c1cfb5341a87551413b8ba938a8b63b4df2a5719dee8566d6bb",
+    "componenthost/publicsurface/observation.go": "01c63d8c154fd13d87b2243cb76b558747ef579d145adadb224acfefdb8e919d"
   }
 }

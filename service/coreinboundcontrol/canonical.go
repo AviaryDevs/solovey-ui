@@ -7,12 +7,20 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 )
 
 const maxCanonicalJSONSize = 1 << 20
+
+// exactStrings preserves an empty JSON array and does not mutate the snapshot input.
+func exactStrings(values []string) []string {
+	result := append([]string{}, values...)
+	slices.Sort(result)
+	return slices.Compact(result)
+}
 
 func canonicalJSON(content []byte) ([]byte, error) {
 	if len(content) == 0 || len(content) > maxCanonicalJSONSize {

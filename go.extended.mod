@@ -272,9 +272,9 @@ require (
 	github.com/AviaryDevs/solovey-component-telegram v0.1.2
 	github.com/AviaryDevs/solovey-component-zapret v0.1.42
 	github.com/AviaryDevs/solovey-contracts v1.0.2
-	github.com/AviaryDevs/solovey-host v0.12.15
-	github.com/AviaryDevs/solovey-platform v0.3.7
-	github.com/AviaryDevs/solovey-runtime v0.3.4
+	github.com/AviaryDevs/solovey-host v0.12.16
+	github.com/AviaryDevs/solovey-platform v0.3.8
+	github.com/AviaryDevs/solovey-runtime v0.3.5
 )
 
 require github.com/pion/transport/v5 v5.0.0 // indirect
