@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"net"
 	"sync/atomic"
 	"time"
+
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 )
 
 type DialFunc func(context.Context, string) (net.Conn, error)
@@ -77,7 +79,7 @@ func (c *Client) Invoke(ctx context.Context, call Call, target any) (*Receipt, e
 		timeout = 15 * time.Second
 	}
 	requestID := fmt.Sprintf("req-%d-%d", now.UnixMilli(), c.sequence.Add(1))
-	request := Request{ProtocolVersion: ProtocolVersion, CapabilityRevision: CapabilityRevision,
+	request := brokerstate.Request{ProtocolVersion: ProtocolVersion, CapabilityRevision: CapabilityRevision,
 		BootID: bootID, Role: c.Role, Verb: call.Verb, RequestID: requestID, OperationID: call.OperationID,
 		IdempotencyKey: call.IdempotencyKey, Fence: call.Fence, Expected: call.Expected,
 		DeadlineAt: now.Add(timeout).UnixMilli(), Purpose: call.Purpose, RecoveryRef: call.RecoveryRef,
