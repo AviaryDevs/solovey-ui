@@ -2,10 +2,10 @@
   "schema": "solovey.host.consumer-pin/v1",
   "canonicalRepository": "AviaryDevs/solovey-host",
   "module": "github.com/AviaryDevs/solovey-host",
-  "version": "v0.12.14",
-  "sourceCommit": "0993eb644c34bb3ec4073e2810db6410fadc6a64",
-  "sourceTree": "9ed2287b3fad6c357d09708826b8c00e5d520757",
-  "moduleChecksum": "h1:b2oEUJCEo1+Fo9oceRXSXu53gXpFOv6ofKB7ef5qvaM=",
+  "version": "v0.12.15",
+  "sourceCommit": "7c86444ad7ca858a57911519b1934e2a7bc853b0",
+  "sourceTree": "0465d016319113dc6940e8f28115b1a93ade8a84",
+  "moduleChecksum": "h1:hN2AgBlugtnC/N1av21dQG9vuY0exI9+Er9dDPMrWRs=",
   "goModChecksum": "h1:iT3hTnspkhFPNJ2W3fu41plWmM4UAOcOytUHoytXDpk=",
   "fixturesSHA256": "ff83fc9c0b5a7d64d35d37ede09b530aafa07d3fe420e3e0bd055278c15b8eb3",
   "valuesSHA256": "1d4d7f29ba8c1f3c57fd2c66ee3423ea45efe3947686f5c53de753362b865a0c",
@@ -176,6 +176,12 @@
     "componenthost/health/registry_test.go": "bea8fdf6b2f23a8f2f79e4ae52d300fe7e911d17fc485d445bd319d3eb697bff",
     "componenthost/health/registry_requirement_test.go": "60ade6d3cb78e3e3bccb978933a567a45666e8b2198e21858666e7f0a1ec9b23",
     "componenthost/hostsurface/registry.go": "557513699a422bd7fe96ab0cd1238a8217bdb27506d41e2a07c39bfa874b7518",
-    "componenthost/hostsurface/registry_test.go": "4e0adccf41574c6c1c939ff469a1d9bfbe5a3a258276bf86bcdd616831503db1"
+    "componenthost/hostsurface/registry_test.go": "4e0adccf41574c6c1c939ff469a1d9bfbe5a3a258276bf86bcdd616831503db1",
+    "componenthost/health/protocol_probe_registry.go": "5a96643f433f8cb4b0c8f19877bffe326d230a408d5e96e4c6dbe9bdedd65395",
+    "componenthost/health/protocol_probe_registry_test.go": "f6b526671dc252fc7bbff835e292ea1a7c1193b3658b951c94cf7b139524be7d",
+    "componenthost/health/local_proxy_probe_registry.go": "b95672cd0b931464b29cbe2e1b17559b7fb686e7982681cb4fa93d4d628e790b",
+    "componenthost/health/local_proxy_probe_registry_test.go": "f73ab25f05e4d5216dbd43cf050cf545913c68123f27ea2dba5a42d81de04f35",
+    "componenthost/health/interception_probe_registry.go": "65e3553e37759e53e530f3900efd0f87a67f18e58b1f76f179e5e993e02f0e4b",
+    "componenthost/health/interception_probe_registry_test.go": "d99c6d1ef3e96c1cfb5341a87551413b8ba938a8b63b4df2a5719dee8566d6bb"
   }
 }

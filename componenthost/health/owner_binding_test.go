@@ -43,3 +43,14 @@ func TestPanelHealthUsesHostRegistryWithoutObservingOnRegister(t *testing.T) {
 		t.Fatalf("removed registration remains visible: %+v", got)
 	}
 }
+
+func TestPanelProbeRegistriesAreCanonicalHostInstances(t *testing.T) {
+	if panel.DefaultProtocolProbesV1 != canonical.DefaultProtocolProbesV1 ||
+		panel.DefaultLocalProxyProbesV1 != canonical.DefaultLocalProxyProbesV1 ||
+		panel.DefaultInterceptionProbesV1 != canonical.DefaultInterceptionProbesV1 {
+		t.Fatal("Panel maintains an independent probe registry")
+	}
+	if count := panel.DefaultInterceptionProbesV1.ProviderCount(); count != 0 {
+		t.Fatalf("import registered %d interception probes without composition", count)
+	}
+}
