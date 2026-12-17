@@ -16,6 +16,7 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	"github.com/AviaryDevs/solovey-component-fallback-html/authority"
+	featuretargets "github.com/AviaryDevs/solovey-component-fallback-html/targets"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/durable"
 	neutralfallback "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
@@ -142,21 +143,21 @@ func registerRuntimeHooks() error {
 		})
 	}
 	if runtimeHooks.unregisterResources == nil {
-		unregister, err := hostresources.Register(publicSiteResourceContributor{db: dbsqlite.DB()})
+		unregister, err := hostresources.Register(publicSiteResources(dbsqlite.DB()))
 		if err != nil {
 			return err
 		}
 		runtimeHooks.unregisterResources = unregister
 	}
 	if runtimeHooks.unregisterHealth == nil {
-		unregister, err := componenthealth.Register(fallbackHealthChecker{runtime: fallbackservice.DefaultRuntime})
+		unregister, err := componenthealth.Register(featuretargets.HealthChecker{Runtime: fallbackservice.DefaultRuntime.Runtime, HostFacts: fallbackservice.BackendHostFacts()})
 		if err != nil {
 			return err
 		}
 		runtimeHooks.unregisterHealth = unregister
 	}
 	if runtimeHooks.unregisterTargetsV2 == nil {
-		unregister, err := neutralfallback.Default.RegisterV2(targetProvider{db: dbsqlite.DB(), runtime: fallbackservice.DefaultRuntime, observer: targetResourceObserver{runtime: fallbackservice.DefaultRuntime, health: componenthealth.Default}})
+		unregister, err := neutralfallback.Default.RegisterV2(panelTargetProvider(dbsqlite.DB(), fallbackservice.DefaultRuntime, nil))
 		if err != nil {
 			return err
 		}
@@ -186,12 +187,12 @@ func rebindDatabaseOwners(ctx context.Context) error {
 		runtimeHooks.unregisterTargetsV2()
 		runtimeHooks.unregisterTargetsV2 = nil
 	}
-	unregister, err := hostresources.Register(publicSiteResourceContributor{db: database})
+	unregister, err := hostresources.Register(publicSiteResources(database))
 	if err != nil {
 		return err
 	}
 	runtimeHooks.unregisterResources = unregister
-	unregister, err = neutralfallback.Default.RegisterV2(targetProvider{db: database, runtime: fallbackservice.DefaultRuntime, observer: targetResourceObserver{runtime: fallbackservice.DefaultRuntime, health: componenthealth.Default}})
+	unregister, err = neutralfallback.Default.RegisterV2(panelTargetProvider(database, fallbackservice.DefaultRuntime, nil))
 	if err != nil {
 		return err
 	}
@@ -228,7 +229,8 @@ func fallbackDeps(host componenthost.APIDeps) fallbackapi.Deps {
 	return fallbackapi.Deps{
 		Service: fallbackservice.New(dbsqlite.DB(), fallbackservice.DefaultRuntime),
 		ProviderStatus: func(ctx context.Context, siteID uint) (fallbackapi.ProviderStatusView, error) {
-			return fallbackProviderStatus(ctx, dbsqlite.DB(), fallbackservice.DefaultRuntime, siteID, time.Now().UTC())
+			db := dbsqlite.DB()
+			return fallbackrepo.TargetStatus(ctx, db, panelTargetProvider(db, fallbackservice.DefaultRuntime, nil), siteID, time.Now().UTC())
 		},
 		RequireScope: host.Auth.RequireScope,
 		Actor:        host.Request.Actor,

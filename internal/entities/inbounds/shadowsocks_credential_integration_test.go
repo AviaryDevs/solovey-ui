@@ -3,6 +3,7 @@ package entityinbounds_test
 import (
 	"encoding/base64"
 	"encoding/json"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"strings"
 	"testing"
 
@@ -96,7 +97,7 @@ func TestShadowsocksRenderedCredentialsMatchExportsAndIdentity(t *testing.T) {
 			if err != nil || len(links) != 1 {
 				t.Fatal("URI export unavailable")
 			}
-			parsed, _, err := uri.Parse(links[0], 0)
+			parsed, _, err := shareduri.Parse(links[0], 0)
 			if err != nil || (*parsed)["password"] != want {
 				t.Fatal("URI export disagrees with authenticated runtime credential")
 			}

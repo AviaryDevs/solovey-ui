@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"strings"
 
+	uricodec "github.com/AviaryDevs/solovey-runtime/subscriptions/uri/codec"
 	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
-	uricodec "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri/codec"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 )
 

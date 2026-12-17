@@ -11,9 +11,10 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
+	"github.com/AviaryDevs/solovey-runtime/core/transportshape"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"
@@ -122,7 +123,7 @@ func requireExplicitZapretChange(previous, candidate model.Outbound) error {
 	return nil
 }
 
-func zapretLifecycleChange(allowed bool, rows ...model.Outbound) (*singboxapply.Change, error) {
+func zapretLifecycleChange(allowed bool, rows ...model.Outbound) (*entityapply.Change, error) {
 	for _, row := range rows {
 		_, binding, err := zapretOptions(row)
 		if err != nil {
@@ -132,7 +133,7 @@ func zapretLifecycleChange(allowed bool, rows ...model.Outbound) (*singboxapply.
 			if !allowed {
 				return nil, ErrZapretPacketPathUnqualified
 			}
-			return &singboxapply.Change{NeedsRestart: true, QuiesceCore: true, RestartReason: "Zapret binding changed"}, nil
+			return &entityapply.Change{NeedsRestart: true, QuiesceCore: true, RestartReason: "Zapret binding changed"}, nil
 		}
 	}
 	return nil, nil
@@ -169,6 +170,14 @@ func CheckZapretStartup(db *gorm.DB, ready bool) (bool, error) {
 		found = true
 	}
 	return found, nil
+}
+
+func zapretOuterSocket(row model.Outbound) (transportshape.OuterSocket, error) {
+	socket, err := transportshape.ProjectOutbound(row.Type, row.Options)
+	if err != nil {
+		return socket, fmt.Errorf("%w: %s", ErrZapretPacketPathUnqualified, err)
+	}
+	return socket, nil
 }
 
 func zapretDialBinding(fields map[string]json.RawMessage, defaults zapretRouteDefaults) (zapretactivation.DialBinding, error) {

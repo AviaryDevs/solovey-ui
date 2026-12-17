@@ -15,10 +15,9 @@ on:
       - 'cmd/solovey-privileged-broker/zapret_*.go'
       - 'internal/zapretactivation/**'
       - 'internal/singbox/assembly/**'
-      - 'internal/singbox/config/dns_zapret*.go'
       - 'internal/entities/inbounds/**'
       - 'service/config.go'
-      - 'service/config_zapret.go'
+      - 'service/config_zapret*.go'
       - 'service/runtime.go'
       - 'composition/panelcore/**'
       - 'core/provider/**'
@@ -58,7 +57,9 @@ jobs:
         shell: bash
         run: |
           go test -count=1 ./core/provider ./internal/entities/outbounds ./components/zapret
-          go test -tags with_quic -count=1 -run 'Zapret|DNSBootstrapCycle' ./internal/singbox/config
+          go test -tags with_quic -count=1 -run '^(TestDialedDNSDetourPreflight|TestDNSBootstrapCycleRejectedWithoutChangingCandidate)$' \
+            github.com/AviaryDevs/solovey-runtime/config/compatibility
+          go test -tags minimal -count=1 -run '^TestZapretValidationRejectsAbsentComponent$' ./internal/entities/outbounds
           go test -tags with_gvisor -ldflags=-checklinkname=0 -count=1 -run '^(TestZapretTUN|TestPreparedTUNRejects)' \
             ./internal/entities/inbounds ./internal/singbox/assembly github.com/AviaryDevs/solovey-runtime/core/runtime
           go test -tags zapretproof -count=1 -run '^Test(ActivationContract|InheritedZapretDeny|ZapretSocket|RetiredZapretTCPID)' ./internal/ops/privilegedbroker

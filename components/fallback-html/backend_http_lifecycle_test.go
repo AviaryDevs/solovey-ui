@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -187,8 +188,15 @@ func TestTLSProviderPublicationAndReservationUseOneSQLiteConnection(t *testing.T
 	if !runtime.TLSAcceptsServerName(target.Listen, target.Port, name) {
 		t.Fatal("candidate TLS settings replaced effective facts")
 	}
-	provider := targetProvider{db: db, runtime: runtime, observer: providerObserver(t, runtime)}
-	actionable := onlyActionableTarget(t, provider)
+	provider := panelTargetProvider(db, runtime, nil)
+	inventory, providerErr := provider.InventoryV2(ctx, neutral.InventoryV2Request{Limit: 8})
+	if providerErr != nil || len(inventory.Targets) != 1 {
+		t.Fatalf("inventory: %+v, %v", inventory, providerErr)
+	}
+	actionable := inventory.Targets[0]
+	if actionable.Health.Readiness != neutral.ReadinessReady || actionable.Capacity.State != neutral.CapacityReady {
+		t.Fatalf("target not actionable: %+v", actionable)
+	}
 	reference, err := neutral.ReferenceV2FromTarget(actionable)
 	if err != nil {
 		t.Fatal(err)
@@ -196,4 +204,15 @@ func TestTLSProviderPublicationAndReservationUseOneSQLiteConnection(t *testing.T
 	if _, err := provider.Reserve(ctx, neutral.ReserveRequestV1{RequestID: "tls-one-connection", HolderID: "holder", Purpose: neutral.ReservationPurposeNativeFallback, ExactTargetReference: reference, FreshnessDurationSecs: 60}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func freeProviderPort(t *testing.T) int {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("free port: %v", err)
+	}
+	port := listener.Addr().(*net.TCPAddr).Port
+	_ = listener.Close()
+	return port
 }

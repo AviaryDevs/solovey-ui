@@ -30,12 +30,3 @@ func (s *Supervisor) lifecycleEntries(components []registry.Component) []canonic
 	}
 	return entries
 }
-func componentsFromEntries(entries []canonical.Entry) []registry.Component {
-	components := make([]registry.Component, 0, len(entries))
-	for _, entry := range entries {
-		// The shared loop returns only supplied entries, preserving their
-		// lifecycle value and the actual retained Component instance.
-		components = append(components, entry.Lifecycle.(localLifecycle).component)
-	}
-	return components
-}

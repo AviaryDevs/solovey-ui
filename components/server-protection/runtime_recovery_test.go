@@ -2,7 +2,10 @@
 
 package serverprotection
 
-import "github.com/AviaryDevs/solovey-ui/components/server-protection/backendnetwork"
+import (
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
+	"github.com/AviaryDevs/solovey-ui/components/server-protection/backendnetwork"
+)
 
 import (
 	"context"
@@ -87,7 +90,7 @@ func assertComponentRuntimeExecutionFailureKeepsRecoveryAndSchedules(t *testing.
 	store := &startupAuthorityFailure{Store: backendstore.New(repo), failAt: failAt}
 	unused := startupUnusedDependencies{}
 	health := func(context.Context, []hostresources.ProtectableResource) []componenthealth.Result { return nil }
-	workflow := &firewall.Workflow{Manager: manager, Helper: startupAbsentHelper{}, Contributions: store, Artifacts: unused, Marker: unused, State: unused, Recovery: unused, Health: health, RollbackHealth: health, Codec: backendnetwork.NFTCodec{}, NetworkPlanner: backendnetwork.Planner{}}
+	workflow := &firewall.Workflow{Manager: manager, Helper: startupAbsentHelper{}, Contributions: store, Artifacts: unused, Marker: unused, State: unused, Recovery: unused, Health: health, RollbackHealth: health, Codec: backendnetwork.NFTCodec{}, NetworkPlanner: planner.ProtectionPort{}}
 	hooks.Lock()
 	hooks.operationManager, hooks.firewallWorkflow = manager, workflow
 	hooks.Unlock()

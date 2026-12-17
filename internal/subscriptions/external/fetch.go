@@ -3,6 +3,7 @@ package external
 import (
 	"context"
 	"errors"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"io"
 	"net"
 	"net/http"
@@ -14,9 +15,8 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/security/ssrf"
-	subparser "github.com/AviaryDevs/solovey-ui/internal/subscriptions/parser"
-	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
-	uricodec "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri/codec"
+	subparser "github.com/AviaryDevs/solovey-runtime/subscriptions/parser"
+	uricodec "github.com/AviaryDevs/solovey-runtime/subscriptions/uri/codec"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 )
@@ -250,7 +250,7 @@ func FetchOutbounds(url string) ([]map[string]interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	return subparser.ParseExternalOutbounds(data, suburi.Parse)
+	return (subparser.SourceParser{Warning: logger.Warning}).ParseExternalOutbounds(data, shareduri.Parse)
 }
 
 func ValidateURL(rawURL string) error {

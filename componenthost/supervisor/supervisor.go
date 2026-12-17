@@ -24,19 +24,21 @@ type Supervisor struct {
 	installedComponents func() ([]registry.Component, error)
 	activeComponents    func() ([]registry.Component, error)
 
-	mu           sync.Mutex
-	running      []registry.Component
-	observations state.LifecyclePublisher
+	lifecycle *hostlifecycle.Supervisor
 }
 
 var componentMigrationMu sync.Mutex
 
 func New(host componenthost.Deps) *Supervisor {
+	return newSupervisor(host, state.NewLifecyclePublisher())
+}
+
+func newSupervisor(host componenthost.Deps, publisher hostlifecycle.LifecyclePublisher) *Supervisor {
 	return &Supervisor{
 		host:                host,
 		installedComponents: installedComponents,
 		activeComponents:    activeComponents,
-		observations:        state.NewLifecyclePublisher(),
+		lifecycle:           hostlifecycle.NewSupervisor(publisher, state.InvalidateActiveCache),
 	}
 }
 
@@ -89,9 +91,9 @@ func (s *Supervisor) Migrate(ctx context.Context) error {
 		migrator, ok := component.Lifecycle.(lifecycle.Migrator)
 		var migrationErr error
 		if component.Durable != nil {
-			migrationErr = safeCall(component.Manifest.ID, "migrate", func() error { return component.Durable.Migrate(ctx) })
+			migrationErr = hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error { return component.Durable.Migrate(ctx) })
 		} else if ok {
-			migrationErr = safeCall(component.Manifest.ID, "migrate", func() error {
+			migrationErr = hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error {
 				return migrator.Migrate(ctx, lifecycle.Context{Host: s.host})
 			})
 		}
@@ -133,11 +135,11 @@ func (s *Supervisor) DropData(ctx context.Context, componentID string) error {
 		return fmt.Errorf("component %q declares durable data but has no data-drop lifecycle", componentID)
 	}
 	if component.Durable != nil {
-		if err := safeCall(component.Manifest.ID, "drop data", func() error { return component.Durable.DropData(ctx) }); err != nil {
+		if err := hostlifecycle.CallLifecycle(component.Manifest.ID, "drop data", func() error { return component.Durable.DropData(ctx) }); err != nil {
 			return err
 		}
 	} else if canDrop {
-		if err := safeCall(component.Manifest.ID, "drop data", func() error {
+		if err := hostlifecycle.CallLifecycle(component.Manifest.ID, "drop data", func() error {
 			return dropper.DropData(ctx, lifecycle.Context{Host: s.host})
 		}); err != nil {
 			return err
@@ -164,26 +166,20 @@ func (s *Supervisor) ComponentStarted(id string) bool {
 	if s == nil {
 		return false
 	}
-	result, current := s.observations.Snapshot(id)
-	return current && result.Phase == state.LifecycleStarted
+	return s.lifecycle.ComponentStarted(id)
 }
 
 func (s *Supervisor) Reconcile(ctx context.Context) error {
 	if s == nil {
 		return nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	active, err := s.active()
-	if err != nil {
-		return err
-	}
-
-	next, err := hostlifecycle.Reconcile(ctx, s.lifecycleEntries(s.running), s.lifecycleEntries(active), s.observations)
-	s.running = componentsFromEntries(next)
-	state.InvalidateActiveCache()
-	return err
+	return s.lifecycle.Reconcile(ctx, func() ([]hostlifecycle.Entry, error) {
+		active, err := s.active()
+		if err != nil {
+			return nil, err
+		}
+		return s.lifecycleEntries(active), nil
+	})
 }
 
 func (s *Supervisor) installed() ([]registry.Component, error) {
@@ -245,22 +241,5 @@ func (s *Supervisor) Stop(ctx context.Context) error {
 	if s == nil {
 		return nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	next, err := hostlifecycle.Stop(ctx, s.lifecycleEntries(s.running), s.observations)
-	s.running = componentsFromEntries(next)
-	return err
-}
-
-func safeCall(componentID string, action string, call func() error) (err error) {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			err = fmt.Errorf("component %q %s panic: %v", componentID, action, recovered)
-		}
-	}()
-	if err := call(); err != nil {
-		return fmt.Errorf("component %q %s failed: %w", componentID, action, err)
-	}
-	return nil
+	return s.lifecycle.Stop(ctx)
 }

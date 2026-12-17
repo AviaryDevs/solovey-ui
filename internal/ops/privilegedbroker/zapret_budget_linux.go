@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding/engineexec"
+	"github.com/AviaryDevs/solovey-component-zapret/binding/engineinput"
 	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-host/network/intent"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
@@ -66,7 +67,7 @@ func zapretBindingDescriptorCapacity(limit, open uint64, tun bool) uint64 {
 func zapretCapacityFailure(err error) bool {
 	return errors.Is(err, errZapretDescriptorBudget) || errors.Is(err, errZapretMarkBudget) ||
 		errors.Is(err, ErrZapretEngineBudget) || errors.Is(err, nftables.ErrZapretAtomicBudget) ||
-		errors.Is(err, errZapretMemoryBudget) || errors.Is(err, errZapretMemoryEvidence) || errors.Is(err, errZapretListWorkspace) ||
+		errors.Is(err, engineinput.ErrMemoryBudget) || errors.Is(err, errZapretMemoryEvidence) || errors.Is(err, engineinput.ErrListWorkspace) ||
 		errors.Is(err, engineexec.ErrListStage) || errors.Is(err, engineexec.ErrListStart)
 }
 

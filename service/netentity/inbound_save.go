@@ -3,8 +3,8 @@ package netentity
 import (
 	"encoding/json"
 
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 
 	"gorm.io/gorm"
 )
@@ -17,7 +17,7 @@ type inboundSaveRequest struct {
 	hostname    string
 }
 
-func (s *InboundService) applyInboundSave(req inboundSaveRequest) (*singboxapply.Change, error) {
+func (s *InboundService) applyInboundSave(req inboundSaveRequest) (*entityapply.Change, error) {
 	if err := guardInboundFrontingLease(req.tx, req.action, req.data); err != nil {
 		return nil, err
 	}

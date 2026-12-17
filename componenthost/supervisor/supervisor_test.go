@@ -106,17 +106,20 @@ func TestSupervisorStopRetainsFailedComponentsForRetry(t *testing.T) {
 	lifecycleValue := &retryStopLifecycle{recordingLifecycle: recordingLifecycle{id: "retry", events: &events}, failures: 1}
 	component := registry.Component{Manifest: manifest.Manifest{ID: "retry", Name: "Retry", Version: "1", Delivery: manifest.DeliveryInProcess}, Lifecycle: lifecycleValue}
 	supervisor := New(lifecycleHostForTest())
-	supervisor.running = []registry.Component{component}
+	supervisor.activeComponents = func() ([]registry.Component, error) { return []registry.Component{component}, nil }
+	if err := supervisor.Start(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	if err := supervisor.Stop(context.Background()); err == nil {
 		t.Fatal("failed stop was reported as success")
 	}
-	if len(supervisor.running) != 1 {
+	if !supervisor.lifecycle.Retained("retry") {
 		t.Fatal("failed component was forgotten instead of retained for retry")
 	}
 	if err := supervisor.Stop(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if len(supervisor.running) != 0 {
+	if supervisor.lifecycle.Retained("retry") {
 		t.Fatal("successfully retried component remained running")
 	}
 }

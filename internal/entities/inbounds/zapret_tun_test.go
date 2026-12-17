@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 )
 
 func TestZapretTUNRequestsFullCoreRestart(t *testing.T) {
@@ -17,7 +17,7 @@ func TestZapretTUNRequestsFullCoreRestart(t *testing.T) {
 		{"tun", "ordinary", false},
 		{"mixed", "svzap-tun0", false},
 	} {
-		change := &singboxapply.Change{}
+		change := &entityapply.Change{}
 		applyManagedTUNChange(change, model.Inbound{Type: row.kind, Options: json.RawMessage(`{"interface_name":"` + row.name + `"}`)})
 		if change.NeedsRestart != row.wantRestart {
 			t.Fatalf("incorrect reload for %s/%s: %+v", row.kind, row.name, change)

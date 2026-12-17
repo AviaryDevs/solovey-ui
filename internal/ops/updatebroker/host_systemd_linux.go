@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/AviaryDevs/solovey-platform/durablefs"
 	"io"
 	"os"
 	"os/exec"
@@ -79,7 +80,7 @@ type Host struct {
 	Restart               func(panelPID int)
 	OwnerManifest         func(ctx context.Context, releaseRoot, profile, rollbackSource string) error
 	saveStateFn           func(diskState) error
-	atomicOps             updateAtomicOps
+	atomicOps             durablefs.ReplaceOps
 	generationOps         updateGenerationOps
 	inboxOps              updateInboxOps
 	maintenance           *nativeMaintenanceRuntime
@@ -1330,47 +1331,22 @@ func extractRelease(archive, destination string) ([]extractedReleaseMember, erro
 	}
 }
 
-type releaseMemberFile interface {
-	io.Writer
-	Chmod(os.FileMode) error
-	Sync() error
-	Close() error
-}
+type releaseMemberOps struct{ openFile durablefs.OpenStageFile }
 
-type releaseMemberOps struct {
-	openFile func(string, int, os.FileMode) (releaseMemberFile, error)
-}
-
-var productionReleaseMemberOps = releaseMemberOps{
-	openFile: func(path string, flags int, mode os.FileMode) (releaseMemberFile, error) {
-		return os.OpenFile(path, flags, mode)
-	},
-}
+var productionReleaseMemberOps = releaseMemberOps{openFile: durablefs.OpenLocalStageFile}
 
 func writeExtractedReleaseMember(ops releaseMemberOps, target, relative string, source io.Reader, size int64, mode os.FileMode) (extractedReleaseMember, error) {
 	if ops.openFile == nil || size < 0 || !allowedReleasePath(filepath.ToSlash(relative)) {
 		return extractedReleaseMember{}, errors.New("release member writer contract is unavailable")
 	}
-	output, err := ops.openFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
+	digest, err := durablefs.StageExclusive(ops.openFile, target, source, size, mode)
 	if err != nil {
+		if errors.Is(err, durablefs.ErrStage) {
+			err = errors.Join(err, errors.New("release member size mismatch"))
+		}
 		return extractedReleaseMember{}, err
 	}
-	closed := false
-	defer func() {
-		if !closed {
-			_ = output.Close()
-		}
-	}()
-	hash := sha256.New()
-	written, copyErr := io.Copy(io.MultiWriter(output, hash), io.LimitReader(source, size+1))
-	modeErr := output.Chmod(mode.Perm())
-	syncErr := output.Sync()
-	closeErr := output.Close()
-	closed = true
-	if copyErr != nil || modeErr != nil || syncErr != nil || closeErr != nil || written != size {
-		return extractedReleaseMember{}, errors.Join(copyErr, modeErr, syncErr, closeErr, errors.New("release member size mismatch"))
-	}
-	return extractedReleaseMember{Relative: filepath.ToSlash(relative), Size: written, Digest: hex.EncodeToString(hash.Sum(nil)), Mode: mode.Perm()}, nil
+	return extractedReleaseMember{Relative: filepath.ToSlash(relative), Size: size, Digest: hex.EncodeToString(digest[:]), Mode: mode.Perm()}, nil
 }
 
 func ensureUpdateDirectory(path string, mode os.FileMode) error {
@@ -1491,30 +1467,7 @@ func verifyExtractedReleaseMembers(root string, members []extractedReleaseMember
 	return nil
 }
 
-type updateAtomicFile interface {
-	Name() string
-	Chmod(os.FileMode) error
-	Chown(int, int) error
-	Write([]byte) (int, error)
-	Sync() error
-	Close() error
-}
-
-type updateAtomicOps struct {
-	createTemp    func(string, string) (updateAtomicFile, error)
-	remove        func(string) error
-	rename        func(string, string) error
-	syncDirectory func(string) error
-}
-
-var productionUpdateAtomicOps = updateAtomicOps{
-	createTemp: func(directory, pattern string) (updateAtomicFile, error) {
-		return os.CreateTemp(directory, pattern)
-	},
-	remove:        os.Remove,
-	rename:        os.Rename,
-	syncDirectory: syncDirectory,
-}
+var productionUpdateAtomicOps = durablefs.LocalReplaceOps()
 
 type updateAuthorityPublishedError struct {
 	cause error
@@ -1531,56 +1484,22 @@ func updateAuthorityVisible(err error) bool {
 	return errors.As(err, &published)
 }
 
-func publishUpdateAuthority(ops updateAtomicOps, path string, data []byte, mode os.FileMode, uid, gid int, reopen func() error) error {
-	if ops.createTemp == nil || ops.remove == nil || ops.rename == nil || ops.syncDirectory == nil || reopen == nil {
+func publishUpdateAuthority(ops durablefs.ReplaceOps, path string, data []byte, mode os.FileMode, uid, gid int, reopen func() error) error {
+	if reopen == nil {
 		return errors.New("update atomic publication contract is unavailable")
 	}
-	directory := filepath.Dir(path)
-	info, err := os.Lstat(directory)
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return errors.New("update authority directory is unsafe")
-	}
-	temporary, err := ops.createTemp(directory, ".solovey-update-")
+	visible, err := durablefs.Write(ops, durablefs.Target{Path: path, TempPattern: ".solovey-update-", Mode: mode, UID: uid, GID: gid}, data)
 	if err != nil {
-		return err
-	}
-	name := temporary.Name()
-	closed, published := false, false
-	defer func() {
-		if !closed {
-			_ = temporary.Close()
+		if visible {
+			return &updateAuthorityPublishedError{cause: err}
 		}
-		if !published {
-			_ = ops.remove(name)
+		if errors.Is(err, durablefs.ErrOperations) {
+			return errors.New("update atomic publication contract is unavailable")
 		}
-	}()
-	if err := temporary.Chmod(mode); err != nil {
+		if errors.Is(err, durablefs.ErrDirectory) {
+			return errors.New("update authority directory is unsafe")
+		}
 		return err
-	}
-	if err := temporary.Chown(uid, gid); err != nil {
-		return err
-	}
-	written, err := temporary.Write(data)
-	if err != nil {
-		return err
-	}
-	if written != len(data) {
-		return io.ErrShortWrite
-	}
-	if err := temporary.Sync(); err != nil {
-		return err
-	}
-	if err := temporary.Close(); err != nil {
-		closed = true
-		return err
-	}
-	closed = true
-	if err := ops.rename(name, path); err != nil {
-		return err
-	}
-	published = true
-	if err := ops.syncDirectory(directory); err != nil {
-		return &updateAuthorityPublishedError{cause: err}
 	}
 	if err := reopen(); err != nil {
 		return &updateAuthorityPublishedError{cause: err}
@@ -1879,14 +1798,7 @@ func pathWithin(root, candidate string) bool {
 	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(os.PathSeparator)) && !filepath.IsAbs(relative)
 }
 
-func syncDirectory(path string) error {
-	directory, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer directory.Close()
-	return directory.Sync()
-}
+func syncDirectory(path string) error { return durablefs.SyncDirectory(path) }
 
 func scheduleReleaseRestart(_ int) {
 	go func() {

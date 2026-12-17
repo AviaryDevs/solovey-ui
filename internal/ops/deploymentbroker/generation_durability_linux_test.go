@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/AviaryDevs/solovey-platform/durablefs"
 	"io"
 	"os"
 	"os/exec"
@@ -150,7 +151,7 @@ func TestGenerationMarkerPublicationFaultMatrixReopensOldOrNewAuthority(t *testi
 				t.Fatal(err)
 			}
 			ops := productionDeploymentAtomicOps
-			ops.createTemp = func(directory, pattern string) (deploymentAtomicFile, error) {
+			ops.CreateTemp = func(directory, pattern string) (durablefs.TemporaryFile, error) {
 				if test.faultAt == "create" {
 					return nil, fault
 				}
@@ -161,10 +162,10 @@ func TestGenerationMarkerPublicationFaultMatrixReopensOldOrNewAuthority(t *testi
 				return &checkpointFaultAtomicFile{File: file, faultAt: test.faultAt, fault: fault}, nil
 			}
 			if test.faultAt == "rename" {
-				ops.rename = func(string, string) error { return fault }
+				ops.Rename = func(string, string) error { return fault }
 			}
 			if test.faultAt == "sync-dir" {
-				ops.syncDir = func(string) error { return fault }
+				ops.SyncDirectory = func(string) error { return fault }
 			}
 			if err := atomicWriteWithOps(ops, marker, newData, 0o644, 0, 0); !errors.Is(err, fault) {
 				t.Fatalf("fault result=%v", err)
@@ -186,7 +187,7 @@ func TestGenerationMigrationMarkerAndHardenedRootSyncFaultMatrix(t *testing.T) {
 			root := t.TempDir()
 			marker := filepath.Join(root, ".solovey-migration-"+revision)
 			ops := productionDeploymentAtomicOps
-			ops.createTemp = func(directory, pattern string) (deploymentAtomicFile, error) {
+			ops.CreateTemp = func(directory, pattern string) (durablefs.TemporaryFile, error) {
 				if faultAt == "create" {
 					return nil, fault
 				}
@@ -197,10 +198,10 @@ func TestGenerationMigrationMarkerAndHardenedRootSyncFaultMatrix(t *testing.T) {
 				return &checkpointFaultAtomicFile{File: file, faultAt: faultAt, fault: fault}, nil
 			}
 			if faultAt == "rename" {
-				ops.rename = func(string, string) error { return fault }
+				ops.Rename = func(string, string) error { return fault }
 			}
 			if faultAt == "sync-dir" {
-				ops.syncDir = func(path string) error {
+				ops.SyncDirectory = func(path string) error {
 					if path != root {
 						t.Fatalf("hardened-root sync path=%q want=%q", path, root)
 					}
@@ -332,79 +333,4 @@ func TestGenerationSQLiteGenerationRejectsEveryCopyFaultAndCrossFileChange(t *te
 	if err == nil || !strings.Contains(err.Error(), "generation changed") {
 		t.Fatalf("cross-file generation change result=%v", err)
 	}
-}
-
-func TestGenerationEverySQLiteGenerationFileHasDurableCopyBoundaries(t *testing.T) {
-	requireRootDeploymentBrokerTest(t)
-	fault := errors.New("generation SQLite publication fault")
-	for _, name := range []string{"solovey-ui.db", "solovey-ui.db-wal", "solovey-ui.db-shm"} {
-		for _, faultAt := range []string{"create", "copy", "sync", "close", "rename", "sync-dir"} {
-			t.Run(name+"-"+faultAt, func(t *testing.T) {
-				sourceRoot, targetRoot := t.TempDir(), t.TempDir()
-				source := filepath.Join(sourceRoot, name)
-				target := filepath.Join(targetRoot, name)
-				data := []byte("coherent-" + name)
-				if err := os.WriteFile(source, data, 0o600); err != nil {
-					t.Fatal(err)
-				}
-				ops := productionDeploymentCopyOps
-				copyFaultReached := false
-				ops.createTemp = func(directory, pattern string) (deploymentAtomicFile, error) {
-					if faultAt == "create" {
-						return nil, fault
-					}
-					file, err := os.CreateTemp(directory, pattern)
-					if err != nil {
-						return nil, err
-					}
-					return &generationFaultCopyFile{File: file, faultAt: faultAt, fault: fault}, nil
-				}
-				if faultAt == "copy" {
-					ops.copy = func(io.Writer, io.Reader) (int64, error) {
-						copyFaultReached = true
-						return 0, fault
-					}
-				}
-				if faultAt == "rename" {
-					ops.rename = func(string, string) error { return fault }
-				}
-				if faultAt == "sync-dir" {
-					ops.syncDir = func(string) error { return fault }
-				}
-				err := copyRegularWithOps(ops, source, target, 0o600, 0, 0)
-				if err == nil || faultAt != "copy" && !errors.Is(err, fault) || faultAt == "copy" && !copyFaultReached {
-					t.Fatalf("fault result=%v copyFaultReached=%v", err, copyFaultReached)
-				}
-				reopened, err := os.ReadFile(target)
-				if faultAt == "sync-dir" {
-					if err != nil || string(reopened) != string(data) {
-						t.Fatalf("published nonterminal file=%q err=%v", reopened, err)
-					}
-				} else if !errors.Is(err, os.ErrNotExist) {
-					t.Fatalf("pre-publication fault exposed target: data=%q err=%v", reopened, err)
-				}
-			})
-		}
-	}
-}
-
-type generationFaultCopyFile struct {
-	*os.File
-	faultAt string
-	fault   error
-}
-
-func (f *generationFaultCopyFile) Sync() error {
-	if f.faultAt == "sync" {
-		return f.fault
-	}
-	return f.File.Sync()
-}
-
-func (f *generationFaultCopyFile) Close() error {
-	err := f.File.Close()
-	if f.faultAt == "close" && err == nil {
-		return f.fault
-	}
-	return err
 }

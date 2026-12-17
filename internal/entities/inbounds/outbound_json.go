@@ -4,13 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	clientfacts "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
+
 	"github.com/AviaryDevs/solovey-ui/internal/entities/transportcredentials"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"gorm.io/gorm"
@@ -449,14 +450,14 @@ func tuicOut(out *map[string]interface{}, inbound map[string]interface{}) {
 func vlessOut(out *map[string]interface{}, inbound map[string]interface{}) {
 	delete(*out, "transport")
 	if transport, ok := inbound["transport"]; ok {
-		(*out)["transport"] = entityprotocol.ClientTransportFromInbound(transport)
+		(*out)["transport"] = compatibility.ClientTransportFromInbound(transport)
 	}
 }
 
 func trojanOut(out *map[string]interface{}, inbound map[string]interface{}) {
 	delete(*out, "transport")
 	if transport, ok := inbound["transport"]; ok {
-		(*out)["transport"] = entityprotocol.ClientTransportFromInbound(transport)
+		(*out)["transport"] = compatibility.ClientTransportFromInbound(transport)
 	}
 }
 
@@ -464,6 +465,6 @@ func vmessOut(out *map[string]interface{}, inbound map[string]interface{}) {
 	(*out)["alter_id"] = 0
 	delete(*out, "transport")
 	if transport, ok := inbound["transport"]; ok {
-		(*out)["transport"] = entityprotocol.ClientTransportFromInbound(transport)
+		(*out)["transport"] = compatibility.ClientTransportFromInbound(transport)
 	}
 }

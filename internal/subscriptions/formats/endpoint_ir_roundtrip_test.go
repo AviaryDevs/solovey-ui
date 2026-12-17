@@ -1,14 +1,14 @@
 package formats
 
 import (
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"strings"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 	"github.com/AviaryDevs/solovey-runtime/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/subscriptions/parser"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
-	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/parser"
-	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
 )
 
 func TestEndpointIRNativeGroupsUseCanonicalMembersInClientJSON(t *testing.T) {
@@ -57,7 +57,7 @@ func TestEndpointIRNativeGroupsUseCanonicalMembersInClientJSON(t *testing.T) {
 			if err := validation.ValidateConfig([]byte(body)); err != nil {
 				t.Fatal("selected native parser rejected group JSON", err)
 			}
-			parsed, err := parser.ParseSingBoxOutbounds(body)
+			parsed, err := (parser.SourceParser{}).ParseSingBoxOutbounds(body)
 			if err != nil || len(parsed) != 2 {
 				t.Fatal("native group cannot be imported", err)
 			}
@@ -126,11 +126,11 @@ func TestEndpointIRRepresentativeSemanticRoundTrips(t *testing.T) {
 				}
 			}
 			check(canonical.FormatClash, filtered, err)
-			links, err := uri.RenderEndpoint(want)
+			links, err := shareduri.RenderEndpoint(want)
 			if err != nil || len(links) != 1 {
 				t.Fatalf("URI render failed: %v", err)
 			}
-			outbound, _, err := uri.Parse(links[0], 0)
+			outbound, _, err := shareduri.Parse(links[0], 0)
 			if err != nil || outbound == nil {
 				t.Fatalf("URI parse failed: %v", err)
 			}
@@ -216,11 +216,11 @@ func TestEndpointIRVLESSRealityRoundTrips(t *testing.T) {
 	}
 	nodes, err = parser.ParseXrayOutbounds(xray)
 	check(t, canonical.FormatXray, nodes, err)
-	links, err := uri.RenderEndpoint(before)
+	links, err := shareduri.RenderEndpoint(before)
 	if err != nil || len(links) != 1 {
 		t.Fatalf("Reality URI render: %v", err)
 	}
-	node, _, err := uri.Parse(links[0], 0)
+	node, _, err := shareduri.Parse(links[0], 0)
 	if node == nil {
 		t.Fatalf("Reality URI parse: %v", err)
 	}
@@ -295,11 +295,11 @@ func TestEndpointIRDisabledTLSFeaturesCannotBeActivatedBySerialization(t *testin
 		check(t, canonical.FormatXray, nodes, err)
 	})
 	t.Run("URI", func(t *testing.T) {
-		links, err := uri.RenderEndpoint(before)
+		links, err := shareduri.RenderEndpoint(before)
 		if err != nil || len(links) != 1 {
 			t.Fatalf("URI render: %v", err)
 		}
-		node, _, err := uri.Parse(links[0], 0)
+		node, _, err := shareduri.Parse(links[0], 0)
 		if node == nil {
 			t.Fatalf("URI parse: %v", err)
 		}
@@ -322,7 +322,7 @@ func TestEndpointIRMalformedSOCKSVersionCannotBecomeSOCKS5(t *testing.T) {
 func TestEndpointIRCriticalUnsupportedProjectionIsExplicit(t *testing.T) {
 	raw := map[string]any{"type": "vless", "tag": "fixture", "server": "example.com", "server_port": 443, "uuid": "11111111-1111-4111-8111-111111111111", "transport": map[string]any{"type": "ws", "headers": map[string]any{"X-Critical": "never-expose-this-value"}}}
 	endpoint := canonical.ObserveOutbound(canonical.FormatSingBox, raw, 0)
-	_, err := uri.RenderEndpoint(endpoint)
+	_, err := shareduri.RenderEndpoint(endpoint)
 	if err == nil || !strings.Contains(err.Error(), "UNSUPPORTED") || strings.Contains(err.Error(), "never-expose") {
 		t.Fatal("URI transport loss was accepted or leaked source values")
 	}
@@ -340,7 +340,7 @@ func TestEndpointIRHysteria2RealmPreservesNativeAddressing(t *testing.T) {
 	if err != nil {
 		t.Fatal("native Realm could not be delivered", err)
 	}
-	nodes, err := parser.ParseSingBoxOutbounds(body)
+	nodes, err := (parser.SourceParser{}).ParseSingBoxOutbounds(body)
 	if err != nil || len(nodes) != 1 {
 		t.Fatal("native Realm delivery could not be imported", err)
 	}
@@ -351,7 +351,7 @@ func TestEndpointIRHysteria2RealmPreservesNativeAddressing(t *testing.T) {
 	for _, render := range []func() error{
 		func() error { _, err := RenderClash([]map[string]any{raw}, DefaultClashConfig); return err },
 		func() error { _, err := RenderXray([]map[string]any{raw}); return err },
-		func() error { _, err := uri.RenderEndpoint(before); return err },
+		func() error { _, err := shareduri.RenderEndpoint(before); return err },
 	} {
 		if err := render(); err == nil || strings.Contains(err.Error(), "private-realm-token") {
 			t.Fatal("unsupported target silently lost Realm or disclosed its token")

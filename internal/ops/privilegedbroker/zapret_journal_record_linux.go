@@ -6,6 +6,8 @@ import (
 	"context"
 	"regexp"
 	"time"
+
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
 )
 
 var zapretKernelBootID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
@@ -34,7 +36,7 @@ func (j *FileJournal) writeLocalZapretRecordLocked(ctx context.Context, records 
 		Role: RolePanel, Verb: verb, RequestID: generation, OperationID: resource,
 		IdempotencyKey: idempotency, Fence: Fence{Resource: resource, Sequence: sequence, Token: generation},
 		DeadlineAt: now.Add(30 * time.Second).UnixMilli(), Payload: payload, PayloadDigest: digest}
-	response := successResponse(request)
+	response := brokerstate.SuccessResponse(brokerstate.Request(request), CapabilityRevision)
 	response.Payload, response.PayloadDigest = payload, digest
 	return j.completeLocal(records, request, peerRevision, response, policy, now)
 }

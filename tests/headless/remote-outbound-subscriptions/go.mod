@@ -4,4 +4,4 @@ go 1.26.11
 
 require github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.3
 
-require github.com/AviaryDevs/solovey-host v0.12.17 // indirect
+require github.com/AviaryDevs/solovey-host v0.12.18 // indirect

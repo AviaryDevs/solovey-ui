@@ -8,13 +8,13 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"gorm.io/gorm"
@@ -107,7 +107,7 @@ func ValidateStored(db *gorm.DB) error {
 	return nil
 }
 
-func Save(tx *gorm.DB, act string, data json.RawMessage, warp WarpHooks) (*singboxapply.Change, error) {
+func Save(tx *gorm.DB, act string, data json.RawMessage, warp WarpHooks) (*entityapply.Change, error) {
 	switch act {
 	case "new", "edit":
 		return saveUpsert(tx, act, data, warp)
@@ -118,7 +118,7 @@ func Save(tx *gorm.DB, act string, data json.RawMessage, warp WarpHooks) (*singb
 	}
 }
 
-func saveUpsert(tx *gorm.DB, act string, data json.RawMessage, warp WarpHooks) (*singboxapply.Change, error) {
+func saveUpsert(tx *gorm.DB, act string, data json.RawMessage, warp WarpHooks) (*entityapply.Change, error) {
 	var endpoint model.Endpoint
 	if err := endpoint.UnmarshalJSON(data); err != nil {
 		return nil, err
@@ -126,7 +126,7 @@ func saveUpsert(tx *gorm.DB, act string, data json.RawMessage, warp WarpHooks) (
 	return saveCandidate(tx, act, endpoint, warp, false)
 }
 
-func saveCandidate(tx *gorm.DB, act string, endpoint model.Endpoint, warp WarpHooks, captured bool) (*singboxapply.Change, error) {
+func saveCandidate(tx *gorm.DB, act string, endpoint model.Endpoint, warp WarpHooks, captured bool) (*entityapply.Change, error) {
 	if endpoint.Type == "wireguard" {
 		if _, _, err := peerDeliveryPolicy(endpoint.Ext); err != nil {
 			return nil, common.NewError("invalid WireGuard client delivery policy")
@@ -203,12 +203,12 @@ func saveCandidate(tx *gorm.DB, act string, endpoint model.Endpoint, warp WarpHo
 		return nil, err
 	}
 	if eager := runtimerefs.Eager(refs); len(eager) > 0 {
-		return &singboxapply.Change{
+		return &entityapply.Change{
 			NeedsRestart:  true,
 			RestartReason: fmt.Sprintf("endpoint %q is captured at construction by %s", endpoint.Tag, eager[0].Locator),
 		}, nil
 	}
-	change := &singboxapply.Change{ReloadIDs: []uint{endpoint.Id}}
+	change := &entityapply.Change{ReloadIDs: []uint{endpoint.Id}}
 	if renamed {
 		change.RemoveTags = []string{oldTag}
 	}
@@ -224,7 +224,7 @@ func tagByID(tx *gorm.DB, id uint) (string, error) {
 	return tag, err
 }
 
-func saveDelete(tx *gorm.DB, data json.RawMessage) (*singboxapply.Change, error) {
+func saveDelete(tx *gorm.DB, data json.RawMessage) (*entityapply.Change, error) {
 	var tag string
 	if err := json.Unmarshal(data, &tag); err != nil {
 		return nil, err
@@ -246,7 +246,7 @@ func saveDelete(tx *gorm.DB, data json.RawMessage) (*singboxapply.Change, error)
 	if err := tx.Where("tag = ?", tag).Delete(model.Endpoint{}).Error; err != nil {
 		return nil, err
 	}
-	return &singboxapply.Change{RemoveTags: []string{tag}}, nil
+	return &entityapply.Change{RemoveTags: []string{tag}}, nil
 }
 
 func IDByTag(tx *gorm.DB, tag string) (uint, error) {

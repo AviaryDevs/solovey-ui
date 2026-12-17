@@ -3,6 +3,7 @@ package supervisor
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-ui/componenthost/registry"
@@ -40,16 +41,14 @@ func TestRemovalRetainsFailedLifecycleAuthority(t *testing.T) {
 	}
 }
 
-func TestRemovalFencesStartMigrationAndUnknownIncarnation(t *testing.T) {
+// The Host suite covers lifecycle serialization, failed starts and stale
+// epochs. Panel additionally owns the SQLite migration fence outside Host.
+func TestRemovalAlsoFencesPanelMigration(t *testing.T) {
 	const id = "test-removal-fence"
 	s := New(lifecycleHostForTest())
 	called := false
 	commit := func() error {
 		called = true
-		if s.mu.TryLock() {
-			s.mu.Unlock()
-			t.Error("Start was not excluded")
-		}
 		if componentMigrationMu.TryLock() {
 			componentMigrationMu.Unlock()
 			t.Error("migration was not excluded")
@@ -60,21 +59,11 @@ func TestRemovalFencesStartMigrationAndUnknownIncarnation(t *testing.T) {
 		t.Fatalf("clean current supervisor: %v", err)
 	}
 	called = false
-	s.mu.Lock()
-	err := s.TryAdmitRemoval(t.Context(), id, commit)
-	s.mu.Unlock()
-	if err == nil || called {
-		t.Fatal("busy lifecycle admitted a commit")
-	}
 	componentMigrationMu.Lock()
-	err = s.TryAdmitRemoval(t.Context(), id, commit)
+	err := s.TryAdmitRemoval(t.Context(), id, commit)
 	componentMigrationMu.Unlock()
-	if err == nil || called {
-		t.Fatal("busy migration admitted a commit")
-	}
-	s.observations.RecordStart(id, false)
-	if err := s.TryAdmitRemoval(t.Context(), id, commit); err == nil || called {
-		t.Fatal("unknown failed Start admitted a commit")
+	if err == nil || !strings.Contains(err.Error(), "migration is busy") || called {
+		t.Fatalf("busy migration admitted a commit: %v", err)
 	}
 	_ = state.NewLifecyclePublisher()
 	if err := s.TryAdmitRemoval(t.Context(), id, commit); err == nil || called {

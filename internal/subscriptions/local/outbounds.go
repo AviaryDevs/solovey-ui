@@ -4,17 +4,18 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"strconv"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/subscriptions/uri/codec"
 	clientfacts "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
-	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
-	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri/codec"
 	"github.com/AviaryDevs/solovey-ui/util/secretbox"
 )
 
@@ -150,7 +151,7 @@ func AppendExternalLinkOutbounds(set *OutboundSet, links []string) {
 	}
 	incoming := &OutboundSet{}
 	for index, link := range links {
-		outbound, tag, err := suburi.Parse(link, (index+1)*tagNumEnable)
+		outbound, tag, err := shareduri.Parse(link, (index+1)*tagNumEnable)
 		if err == nil && outbound != nil && tag != "" {
 			incoming.Append(*outbound, tag)
 		}
@@ -206,7 +207,7 @@ func inboundOutboundConfig(configs map[string]interface{}, inbound *model.Inboun
 		serverType, serverTyped := server["type"].(string)
 		clientType, clientTyped := client["type"].(string)
 		if server != nil && client != nil && serverTyped && clientTyped && serverOK && clientOK && serverType == clientType && serverPath == clientPath {
-			derived, _ := entityprotocol.ClientTransportFromInbound(server).(map[string]any)
+			derived, _ := compatibility.ClientTransportFromInbound(server).(map[string]any)
 			if derived != nil {
 				client["path"] = derived["path"]
 			}

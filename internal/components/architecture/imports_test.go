@@ -194,6 +194,18 @@ func TestExternalComponentImportsPreserveSemanticOwnership(t *testing.T) {
 		{"internal/ops/privilegedbroker/server.go", "github.com/AviaryDevs/solovey-component-zapret/binding/nftables", false},
 		{"internal/ops/privilegedbroker/zapret_systemd_linux.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineexec", true},
 		{"internal/ops/privilegedbroker/server.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineexec", false},
+		{"service/config_zapret_lists.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineinput", true},
+		{"service/config_zapret.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineinput", false},
+		{"internal/singbox/assembly/zapret_tun_selected.go", "github.com/AviaryDevs/solovey-component-zapret/binding/tunprofile", true},
+		{"internal/singbox/assembly/zapret_tun_selected_test.go", "github.com/AviaryDevs/solovey-component-zapret/binding/tunprofile", true},
+		{"internal/singbox/assembly/zapret_tun_absent.go", "github.com/AviaryDevs/solovey-component-zapret/binding/tunprofile", false},
+		{"internal/singbox/assembly/zapret_tun.go", "github.com/AviaryDevs/solovey-component-zapret/binding/tunprofile", false},
+		{"internal/ops/privilegedbroker/zapret_systemd_profile_linux.go", "github.com/AviaryDevs/solovey-component-zapret/binding/tunprofile", true},
+		{"internal/ops/privilegedbroker/server.go", "github.com/AviaryDevs/solovey-component-zapret/binding/tunprofile", false},
+		{"internal/entities/outbounds/zapret_catalog.go", "github.com/AviaryDevs/solovey-component-zapret/binding/dnspath", true},
+		{"internal/entities/outbounds/zapret_catalog_absent.go", "github.com/AviaryDevs/solovey-component-zapret/binding/dnspath", false},
+		{"internal/entities/outbounds/zapret_catalog_store.go", "github.com/AviaryDevs/solovey-component-zapret/binding/dnspath", false},
+		{"internal/ops/privilegedbroker/server.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineinput", false},
 		{"components/blockcheck/provider_baseline_linux.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineexec", false},
 		{"internal/ops/privilegedbroker/zapret_managed_linux.go", "github.com/AviaryDevs/solovey-component-zapret/strategy", false},
 		{"components/telegram/service/delivery.go", source + "/service", true},
@@ -267,6 +279,35 @@ func componentImportAllowed(rel, imported string) bool {
 	if imported == modulePath+"/components/zapret/binding/nftables" &&
 		strings.HasPrefix(rel, "internal/ops/privilegedbroker/zapret_") {
 		return true
+	}
+	// These profile-gated edges bind the selected feature to Panel storage and
+	// to the installed broker's wire format.
+	if imported == modulePath+"/components/zapret/binding/dnspath" {
+		return rel == "internal/entities/outbounds/zapret_catalog.go"
+	}
+	if imported == modulePath+"/components/zapret/binding/tunprofile" {
+		switch rel {
+		case "internal/singbox/assembly/zapret_tun_selected.go",
+			"internal/singbox/assembly/zapret_tun_selected_test.go",
+			"internal/ops/privilegedbroker/zapret_systemd_profile_linux.go":
+			return true
+		default:
+			return false
+		}
+	}
+	// Only the selected Panel adapter and installed broker import Zapret's input codec/budget.
+	if imported == modulePath+"/components/zapret/binding/engineinput" {
+		switch rel {
+		case "service/config_zapret_lists.go",
+			"cmd/solovey-privileged-broker/zapret_linux.go",
+			"cmd/solovey-privileged-broker/zapret_lists_linux_test.go",
+			"internal/ops/privilegedbroker/zapret_budget_linux.go",
+			"internal/ops/privilegedbroker/zapret_memory_linux.go",
+			"internal/ops/privilegedbroker/zapret_memory_linux_test.go":
+			return true
+		default:
+			return false
+		}
 	}
 	// Engine execution only comes from the installed Zapret broker adapter.
 	if imported == modulePath+"/components/zapret/binding/engineexec" {

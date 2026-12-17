@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
 	"github.com/AviaryDevs/solovey-platform/brokertransport"
 )
 
@@ -33,7 +34,7 @@ type Server struct {
 	Diagnostic        func(DiagnosticEvent)
 	Now               func() time.Time
 	BootID            string
-	mutation          sync.Mutex
+	dispatcher        brokerstate.Dispatcher
 	transport         *brokertransport.Server
 	auditMu           sync.Mutex
 	denials           map[string]uint64
@@ -279,101 +280,31 @@ func (s *Server) handle(ctx context.Context, request Request, peer PeerIdentity,
 		response = failureResponse(request, CodeUnsupported, "broker verb is not registered")
 		return response
 	}
-	if request.BootID != s.BootID {
-		response = failureResponse(request, CodeCapability, "broker boot identity changed")
-		return response
+	policy := brokerstate.DispatchPolicy{
+		Role: definition.Role, BootID: s.BootID, CapabilityRevision: CapabilityRevision,
+		Mutation: definition.Mutation, SerialLocal: definition.LocalPathAuthority,
+		Completion: CompletionPolicy{RetainUntilRelease: definition.RetainResultUntilRelease, ReleasesVerb: definition.ReleasesRetainedResultVerb},
 	}
-	now := time.Now().UTC()
-	if s.Now != nil {
-		now = s.Now().UTC()
+	outcome := s.dispatcher.Dispatch(ctx, brokerstate.Request(request), policy, s.Now, brokerstate.DispatchHooks{
+		Recheck: gate,
+		Invoke: func(operationContext context.Context) (any, error) {
+			return definition.Handler(operationContext, request, peer)
+		},
+		Begin: func(digest string, started time.Time) (*Response, *Receipt, error) {
+			return s.Journal.Begin(request, peer, digest, started)
+		},
+		Commit: func(receipt *Receipt, reply Response, completion CompletionPolicy, finished time.Time) (Response, error) {
+			return s.Journal.Commit(request, receipt, reply, completion, finished)
+		},
+	})
+	if outcome.GateError != nil {
+		gateClass = peerAttestationClass(outcome.GateError)
 	}
-	if err := request.Validate(now, definition); err != nil {
-		code, message := publicFailure(err)
-		response = failureResponse(request, code, message)
-		return response
+	if outcome.HandlerError != nil {
+		handlerFailure = handlerDiagnosticFromError(outcome.HandlerError)
 	}
-	deadline := time.UnixMilli(request.DeadlineAt)
-	operationContext, cancel := context.WithDeadline(ctx, deadline)
-	defer cancel()
-	requestDigest := requestDigest(request)
-	var receipt *Receipt
-	checkGate := func() bool {
-		if gate == nil {
-			return true
-		}
-		if err := gate(); err != nil {
-			gateClass = peerAttestationClass(err)
-			response = failureResponse(request, CodeUnauthorized, "broker peer identity changed")
-			return false
-		}
-		return true
-	}
-	if definition.LocalPathAuthority {
-		s.mutation.Lock()
-		defer s.mutation.Unlock()
-	}
-	if definition.Mutation {
-		s.mutation.Lock()
-		defer s.mutation.Unlock()
-		if !checkGate() {
-			return response
-		}
-		replay, active, err := s.Journal.Begin(request, peer, requestDigest, now)
-		if err != nil {
-			handlerFailure = handlerDiagnosticFromError(err)
-			code, message := publicFailure(err)
-			response = failureResponse(request, code, message)
-			return response
-		}
-		if replay != nil {
-			response = *replay
-			return response
-		}
-		receipt = active
-	}
-	if checkGate() {
-		result, err := invokeHandler(operationContext, definition, request, peer)
-		response = successResponse(request)
-		if err != nil {
-			handlerFailure = handlerDiagnosticFromError(err)
-			code, message := publicFailure(err)
-			response = failureResponse(request, code, message)
-		} else if result != nil {
-			payload, digest, marshalErr := MarshalPayload(result)
-			if marshalErr != nil || len(payload)+4096 > MaxResponseBytes {
-				response = failureResponse(request, CodeInternal, "broker response exceeds its bounded contract")
-			} else {
-				response.Payload, response.PayloadDigest = payload, digest
-			}
-		}
-	}
-	if definition.Mutation {
-		policy := CompletionPolicy{RetainUntilRelease: definition.RetainResultUntilRelease,
-			ReleasesVerb: definition.ReleasesRetainedResultVerb}
-		committed, commitErr := s.Journal.Commit(request, receipt, response, policy, time.Now().UTC())
-		if commitErr != nil {
-			response = failureResponse(request, CodeRecoveryRequired, "broker receipt persistence requires recovery")
-			return response
-		}
-		response = committed
-	}
+	response = outcome.Response
 	return response
-}
-
-func invokeHandler(ctx context.Context, definition Definition, request Request, peer PeerIdentity) (result any, err error) {
-	defer func() {
-		if recover() != nil {
-			code := CodeInternal
-			message := "broker handler failed"
-			if definition.Mutation {
-				code = CodeRecoveryRequired
-				message = "broker mutation outcome requires recovery"
-			}
-			result = nil
-			err = Failure(code, message)
-		}
-	}()
-	return definition.Handler(ctx, request, peer)
 }
 
 func (s *Server) auditEvent(request Request, peer PeerIdentity, response Response, elapsed time.Duration) AuditEvent {
@@ -565,16 +496,6 @@ func (s *Server) capabilities(_ context.Context, request Request, peer PeerIdent
 	return result, nil
 }
 
-func successResponse(request Request) Response {
-	return Response{ProtocolVersion: ProtocolVersion, CapabilityRevision: CapabilityRevision,
-		RequestID: request.RequestID, OperationID: request.OperationID, Verb: request.Verb, OK: true}
-}
-
 func failureResponse(request Request, code ErrorCode, message string) Response {
-	if len(message) > 160 {
-		message = "broker operation failed"
-	}
-	return Response{ProtocolVersion: ProtocolVersion, CapabilityRevision: CapabilityRevision,
-		RequestID: request.RequestID, OperationID: request.OperationID, Verb: request.Verb,
-		Code: code, Message: message}
+	return brokerstate.FailureResponse(brokerstate.Request(request), CapabilityRevision, code, message)
 }

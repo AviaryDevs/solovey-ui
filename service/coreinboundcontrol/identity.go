@@ -2,7 +2,8 @@ package coreinboundcontrol
 
 import (
 	"runtime/debug"
-	"sort"
+
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 )
 
 func ReadQUICBuildFeatureV1(identity CoreRuntimeIdentityV1) QUICBuildFeatureV1 {
@@ -22,7 +23,7 @@ func ReadQUICBuildFeatureV1(identity CoreRuntimeIdentityV1) QUICBuildFeatureV1 {
 			Schema   string
 			WithQUIC bool
 		}{"solovey-ui/core-quic-build-profile/v1", compiledWithQUIC}),
-		ObservationMethod: "compile_tag_and_debug_build_info", ReasonCodes: normalizedReasons(reasons),
+		ObservationMethod: "compile_tag_and_debug_build_info", ReasonCodes: inboundshape.NormalizeReasons(reasons),
 	}
 	if verified {
 		value.SourceRevision = identity.SingBoxSourceRevision
@@ -116,7 +117,7 @@ func ResolveRuntimeIdentityV1(input RuntimeBuildInputV1) CoreRuntimeIdentityV1 {
 	if input.CapabilityResolverRevision != CapabilityResolverRevisionV1 {
 		reasons = append(reasons, ReasonResolverRevisionMismatch)
 	}
-	reasons = normalizedReasons(reasons)
+	reasons = inboundshape.NormalizeReasons(reasons)
 	state := RuntimeIdentityVerified
 	if len(reasons) != 0 {
 		state = RuntimeIdentityUnknown
@@ -154,7 +155,7 @@ func runtimeIdentityRevision(identity CoreRuntimeIdentityV1) string {
 	}{identity.Schema, identity.State, identity.SingBoxModule, identity.SingBoxVersion, identity.SingBoxModuleSum,
 		identity.SingBoxSourceRevision, identity.UTLSModule, identity.UTLSVersion, identity.UTLSModuleSum,
 		identity.UTLSSourceRevision, identity.WithUTLS, identity.BuildProfileRevision,
-		identity.CapabilityResolverRevision, normalizedReasons(identity.ReasonCodes)})
+		identity.CapabilityResolverRevision, inboundshape.NormalizeReasons(identity.ReasonCodes)})
 }
 
 func expectedBuildProfileRevision(withUTLS bool) string {
@@ -162,24 +163,4 @@ func expectedBuildProfileRevision(withUTLS bool) string {
 		return BuildProfileWithUTLSRevision
 	}
 	return BuildProfileWithoutUTLSRevision
-}
-
-func normalizedReasons(values []ReasonCode) []ReasonCode {
-	seen := make(map[ReasonCode]struct{}, len(values))
-	result := make([]ReasonCode, 0, min(len(values), 32))
-	for _, value := range values {
-		if value == "" {
-			continue
-		}
-		if _, ok := seen[value]; ok {
-			continue
-		}
-		seen[value] = struct{}{}
-		result = append(result, value)
-		if len(result) == 32 {
-			break
-		}
-	}
-	sort.Slice(result, func(i, j int) bool { return result[i] < result[j] })
-	return result
 }

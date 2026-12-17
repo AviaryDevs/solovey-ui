@@ -5,8 +5,9 @@ package remote
 import (
 	"context"
 	feature "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
+	subparser "github.com/AviaryDevs/solovey-runtime/subscriptions/parser"
 	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
-	subparser "github.com/AviaryDevs/solovey-ui/internal/subscriptions/parser"
+	"github.com/AviaryDevs/solovey-ui/logger"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"strings"
 )
@@ -34,7 +35,7 @@ func ValidateSubscriptionURL(rawURL string) error {
 }
 func sourceFetchOptions(options FetchOptions, legacy bool) FetchOptions {
 	if options.Parser == nil {
-		options.Parser = subparser.SourceParser{}
+		options.Parser = subparser.SourceParser{Warning: logger.Warning}
 	}
 	if options.Transport == nil {
 		options.Transport = backendFetchTransport{legacy}

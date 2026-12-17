@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync"
 
+	"github.com/AviaryDevs/solovey-platform/network/localevidence"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	coreservice "github.com/AviaryDevs/solovey-ui/service"
@@ -52,7 +53,7 @@ func RegisterCoreContributors(settings *coreservice.SettingService, db *gorm.DB,
 		unregisterFronting()
 		return nil, errors.Join(errors.New("register core interception provider"), err)
 	}
-	unregisterIngress, err := hostresources.RegisterForwardedIngressScopeProviderV1(NewHostIngressScopeProviderV1())
+	unregisterIngress, err := hostresources.RegisterForwardedIngressScopeProviderV1(localevidence.NewHostIngressScopeProviderV1())
 	if err != nil {
 		unregisterInterception()
 		unregisterLocalProxy()

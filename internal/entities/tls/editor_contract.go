@@ -18,6 +18,10 @@ type EditorFacts struct {
 	Engines              []string            `json:"engines"`
 }
 
+// The Runtime owns admission of this enum. Product only exposes the pinned
+// values in its editor contract; it does not reimplement validation here.
+var clientAuthenticationModes = []string{"no", "request", "require-any", "verify-if-given", "require-and-verify"}
+
 func EditorContract() EditorFacts {
 	facts := EditorFacts{Fields: map[string][]string{"server": jsonfields.Names(reflect.TypeFor[option.InboundTLSOptions](), false), "client": jsonfields.Names(reflect.TypeFor[option.OutboundTLSOptions](), false)}, ProviderFields: map[string][]string{LegacyInlineMode: jsonfields.Names(reflect.TypeFor[option.InboundACMEOptions](), true), NativeProviderMode: jsonfields.Names(reflect.TypeFor[option.ACMECertificateProviderOptions](), false)}, ProviderTypes: []string{}, ProviderUnavailable: map[string]string{"origin_ca": "TLS_PROVIDER_UNAVAILABLE", "tailscale": "TLS_PROVIDER_UNAVAILABLE"}, ProviderModes: []string{LegacyInlineMode, NativeProviderMode}, ClientAuthentication: append([]string(nil), clientAuthenticationModes...), Engines: []string{"go"}}
 	if registry.Resolve("certificateProviders", "acme").Available() {

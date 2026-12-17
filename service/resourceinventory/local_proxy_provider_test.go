@@ -3,6 +3,7 @@ package resourceinventory
 import (
 	"context"
 	"encoding/json"
+	corefacts "github.com/AviaryDevs/solovey-runtime/core/resourceinventory"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +21,7 @@ func TestCoreLocalProxyProviderFactsLeaseLifecycleAndSharedAuthority(t *testing.
 	clock := now
 	db := openLocalProxyAuthorityDB(t)
 	snapshot := exactLocalProxySnapshotV1("mixed", "127.0.0.1")
-	resource := inboundResourceAt(snapshot, now)
+	resource := corefacts.ProjectInbound(snapshot, expectedApplicationOwner(), now)
 	surface := exactLocalProxySurfaceFixture(resource, now)
 	provider := &CoreLocalProxyProviderV1{
 		db: db, now: func() time.Time { return clock },
@@ -90,7 +91,7 @@ func TestCoreLocalProxyProviderConflictsWithExistingFrontingAuthority(t *testing
 	now := time.Unix(1_800_000_000, 0).UTC()
 	db := openLocalProxyAuthorityDB(t)
 	snapshot := exactLocalProxySnapshotV1("socks", "127.0.0.1")
-	resource := inboundResourceAt(snapshot, now)
+	resource := corefacts.ProjectInbound(snapshot, expectedApplicationOwner(), now)
 	surface := exactLocalProxySurfaceFixture(resource, now)
 	provider := &CoreLocalProxyProviderV1{
 		db: db, now: func() time.Time { return now },
@@ -215,7 +216,7 @@ func exactLocalProxySurfaceFixture(resource hostresources.ProtectableResource, n
 func TestCoreLocalProxyLeaseJSONContainsNoCredentialsOrDestinations(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0).UTC()
 	snapshot := exactLocalProxySnapshotV1("socks", "127.0.0.1")
-	resource := inboundResourceAt(snapshot, now)
+	resource := corefacts.ProjectInbound(snapshot, expectedApplicationOwner(), now)
 	surface := exactLocalProxySurfaceFixture(resource, now)
 	db := openLocalProxyAuthorityDB(t)
 	provider := &CoreLocalProxyProviderV1{

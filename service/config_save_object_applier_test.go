@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"reflect"
 	"strconv"
 	"strings"
@@ -57,14 +58,14 @@ func (r *recordingConfigCoreObjectApplier) RestartServices(ids []uint) error {
 
 func TestApplyObjectChangesLockedRemovesBeforeRestarting(t *testing.T) {
 	plan := newConfigSavePlan(singboxapply.ObjectOutbounds.String())
-	plan.MergeOutboundChange(&singboxapply.Change{ReloadIDs: []uint{11}, RemoveTags: []string{"old-out"}})
-	plan.MergeEndpointChange(&singboxapply.Change{ReloadIDs: []uint{22}, RemoveTags: []string{"old-endpoint"}})
-	plan.MergeInboundChange(&singboxapply.Change{ReloadIDs: []uint{33}, RemoveTags: []string{"old-in"}, CascadeServiceIDs: []uint{55}})
-	plan.MergeServiceChange(&singboxapply.Change{ReloadIDs: []uint{44}, RemoveTags: []string{"old-service"}})
+	plan.MergeOutboundChange(&entityapply.Change{ReloadIDs: []uint{11}, RemoveTags: []string{"old-out"}})
+	plan.MergeEndpointChange(&entityapply.Change{ReloadIDs: []uint{22}, RemoveTags: []string{"old-endpoint"}})
+	plan.MergeInboundChange(&entityapply.Change{ReloadIDs: []uint{33}, RemoveTags: []string{"old-in"}, CascadeServiceIDs: []uint{55}})
+	plan.MergeServiceChange(&entityapply.Change{ReloadIDs: []uint{44}, RemoveTags: []string{"old-service"}})
 
 	recorder := &recordingConfigCoreObjectApplier{}
 	service := &ConfigService{coreObjectApplier: recorder}
-	if err := service.applyObjectChangesLocked(plan); err != nil {
+	if err := service.applyObjectChangesLocked(plan.Changes()); err != nil {
 		t.Fatalf("applyObjectChangesLocked returned error: %v", err)
 	}
 
@@ -85,12 +86,12 @@ func TestApplyObjectChangesLockedRemovesBeforeRestarting(t *testing.T) {
 
 func TestApplyObjectChangesLockedStopsOnRemovalError(t *testing.T) {
 	plan := newConfigSavePlan(singboxapply.ObjectOutbounds.String())
-	plan.MergeOutboundChange(&singboxapply.Change{ReloadIDs: []uint{11}, RemoveTags: []string{"old-out"}})
-	plan.MergeEndpointChange(&singboxapply.Change{ReloadIDs: []uint{22}, RemoveTags: []string{"old-endpoint"}})
+	plan.MergeOutboundChange(&entityapply.Change{ReloadIDs: []uint{11}, RemoveTags: []string{"old-out"}})
+	plan.MergeEndpointChange(&entityapply.Change{ReloadIDs: []uint{22}, RemoveTags: []string{"old-endpoint"}})
 
 	recorder := &recordingConfigCoreObjectApplier{fail: "remove endpoints:old-endpoint"}
 	service := &ConfigService{coreObjectApplier: recorder}
-	if err := service.applyObjectChangesLocked(plan); err == nil {
+	if err := service.applyObjectChangesLocked(plan.Changes()); err == nil {
 		t.Fatal("applyObjectChangesLocked returned nil, want removal error")
 	}
 

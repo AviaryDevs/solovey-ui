@@ -6,11 +6,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/engineinput"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 )
 
@@ -45,112 +44,13 @@ func TestZapretObservationDeadlineIsNotRetirement(t *testing.T) {
 	}
 }
 
-func TestZapretReplacementMemoryHeadroom(t *testing.T) {
-	const mib = 1 << 20
-	const root = "/sys/fs/cgroup"
-	const leaf = "/system.slice/broker.service"
-	files := map[string]string{
-		root + leaf + "/memory.max":           strconv.Itoa(64 * mib),
-		root + leaf + "/memory.high":          "max",
-		root + leaf + "/memory.current":       strconv.Itoa(16 * mib),
-		root + "/system.slice/memory.max":     strconv.Itoa(100 * mib),
-		root + "/system.slice/memory.high":    strconv.Itoa(50 * mib),
-		root + "/system.slice/memory.current": strconv.Itoa(47 * mib),
-	}
-	read := func(name string) (string, error) {
-		if raw, ok := files[name]; ok {
-			return raw, nil
-		}
-		return "", os.ErrNotExist
-	}
-	host := zapretMemoryHeadroom{source: "Host MemAvailable", bytes: 512 * mib}
-	check := func(source string, bytes uint64, wantAdmission bool) {
-		t.Helper()
-		got, err := zapretCgroupHeadroom(host, root, leaf, read)
-		headroom := got.hard
-		if strings.HasSuffix(source, "memory.high") {
-			headroom = got.throttle
-		}
-		if expected := (zapretMemoryHeadroom{source, bytes}); err != nil || headroom != expected {
-			t.Fatalf("headroom = %+v (%v), want %+v", got, err, expected)
-		}
-		err = admitZapretMemory(got, 3*mib, ZapretEngineCommand{Args: []string{"--filter-l3=ipv4", "--filter-tcp=443"}})
-		if wantAdmission && err != nil || !wantAdmission && !errors.Is(err, errZapretMemoryBudget) {
-			t.Fatalf("admission = %v, want success %t", err, wantAdmission)
-		}
-		if err != nil && (!strings.Contains(err.Error(), source) || !zapretCapacityFailure(err)) {
-			t.Fatalf("preflight did not expose the limiting resource: %v", err)
-		}
-		if err != nil && strings.Contains(err.Error(), "before throttling") != strings.HasSuffix(source, "memory.high") {
-			t.Fatalf("preflight did not distinguish throttling from a hard limit: %v", err)
-		}
-		if err != nil {
-			code, detail := publicFailure(Failure(CodeValidation, err.Error()))
-			if response := failureResponse(Request{}, code, detail); response.Code != CodeValidation || !strings.Contains(response.Message, source) {
-				t.Fatalf("broker hid the limiting resource: %+v", response)
-			}
-		}
-	}
-	check("broker cgroup v2 memory.high", 3*mib, false)
-	files[root+"/system.slice/memory.high"] = "max"
-	check("broker cgroup v2 memory.max", 48*mib, true)
-	host.bytes = 4 * mib
-	check("Host MemAvailable", 4*mib, false)
-	files[root+leaf+"/memory.current"] = strconv.Itoa(65 * mib)
-	files[root+leaf+"/memory.high"] = strconv.Itoa(50 * mib)
-	check("broker cgroup v2 memory.max", 0, false)
-	delete(files, root+leaf+"/memory.current")
-	if _, err := zapretCgroupHeadroom(host, root, leaf, read); err == nil {
-		t.Fatal("a finite limit with unavailable usage was accepted")
-	}
-	if _, err := zapretCgroupHeadroom(host, root, "/system.slice/../other", read); err == nil {
-		t.Fatal("noncanonical membership was accepted")
-	}
-}
-
-func TestZapretReplacementMemoryChargesSelectedLua(t *testing.T) {
-	const workingSet = 3 << 20
-	command := ZapretEngineCommand{Args: []string{"--lua-init=@/proc/self/fd/3"}}
-	limits := zapretMemoryLimits{hard: zapretMemoryHeadroom{source: "broker cgroup v2 memory.max", bytes: workingSet + zapretQueueBufferReserve + 4096}}
-	if err := admitZapretMemory(limits, workingSet, command); err != nil {
-		t.Fatalf("command without a bundle does not fit: %v", err)
-	}
-	command.Lua = strings.Repeat("x", 4096)
-	if err := admitZapretMemory(limits, workingSet, command); !errors.Is(err, errZapretMemoryBudget) {
-		t.Fatalf("the selected bundle was not charged: %v", err)
-	}
-	limits.hard.bytes += 2 * uint64(len(command.Lua))
-	if err := admitZapretMemory(limits, workingSet, command); err != nil {
-		t.Fatalf("the same command does not fit with additional headroom: %v", err)
-	}
-}
-
-func TestZapretReplacementMemoryChargesSelectedListEntries(t *testing.T) {
-	const workingSet = 3 << 20
-	command := ZapretEngineCommand{Args: []string{"--hostlist=/tmp/list-0"}}
-	limits := zapretMemoryLimits{hard: zapretMemoryHeadroom{
-		source: "broker cgroup v2 memory.max", bytes: workingSet + zapretQueueBufferReserve + (128 << 10),
-	}}
-	if err := admitZapretMemory(limits, workingSet, command); err != nil {
-		t.Fatalf("the fixed launch command should fit: %v", err)
-	}
-	command.ListFiles = []string{strings.Repeat("example.test\n", 1500)}
-	if err := admitZapretMemory(limits, workingSet, command); !errors.Is(err, errZapretMemoryBudget) {
-		t.Fatalf("native list entries did not consume current headroom: %v", err)
-	}
-	limits.hard.bytes += 256 << 10
-	if err := admitZapretMemory(limits, workingSet, command); err != nil {
-		t.Fatalf("same list did not fit with more headroom: %v", err)
-	}
-}
-
 func TestZapretListWorkspaceRefusalSurvivesBrokerResponse(t *testing.T) {
-	const textBytes, entries = 1_110_026, 30_002
-	const charge = 12_720_464
-	budget := zapretMemoryHeadroom{source: "broker cgroup v2 memory.max", bytes: 7_639_040}
-	got, err := admitZapretListWorkspace(budget, textBytes, entries)
-	if got != 0 || !errors.Is(err, errZapretListWorkspace) || !zapretCapacityFailure(err) {
-		t.Fatalf("list workspace charge = %d, refusal = %v", got, err)
+	reserve := engineinput.ReserveListWorkspace(t.Context(), func(context.Context) (engineinput.MemoryLimits, error) {
+		return engineinput.MemoryLimits{Hard: engineinput.Headroom{Source: "broker cgroup v2 memory.max", Bytes: 2 * 7_639_040}}, nil
+	})
+	err := reserve(1_110_026, 30_002)
+	if !errors.Is(err, engineinput.ErrListWorkspace) || !zapretCapacityFailure(err) {
+		t.Fatalf("workspace refusal = %v", err)
 	}
 	code, detail := publicFailure(Failure(CodeValidation, err.Error()))
 	response := failureResponse(Request{}, code, detail)
@@ -158,8 +58,23 @@ func TestZapretListWorkspaceRefusalSurvivesBrokerResponse(t *testing.T) {
 	if response.Code != CodeValidation || response.Message != want {
 		t.Fatalf("broker lost the available/required workspace: %+v", response)
 	}
-	budget.bytes = charge
-	if got, err := admitZapretListWorkspace(budget, textBytes, entries); got != charge || err != nil {
-		t.Fatalf("list workspace charge = %d, refusal = %v", got, err)
+}
+
+func TestZapretReplacementMemoryRefusalSurvivesBrokerResponse(t *testing.T) {
+	for _, tc := range []struct {
+		limits engineinput.MemoryLimits
+		source string
+	}{
+		{engineinput.MemoryLimits{Hard: engineinput.Headroom{Source: "Host MemAvailable", Bytes: 4 << 20}}, "Host MemAvailable"},
+		{engineinput.MemoryLimits{Throttle: engineinput.Headroom{Source: "broker cgroup v2 memory.high", Bytes: 3 << 20}}, "broker cgroup v2 memory.high"},
+	} {
+		err := engineinput.AdmitReplacement(tc.limits, 3<<20, nil, "", nil)
+		if !errors.Is(err, engineinput.ErrMemoryBudget) || !zapretCapacityFailure(err) {
+			t.Fatalf("replacement refusal = %v", err)
+		}
+		code, detail := publicFailure(Failure(CodeValidation, err.Error()))
+		if got := failureResponse(Request{}, code, detail); got.Code != CodeValidation || !strings.Contains(got.Message, tc.source) {
+			t.Fatalf("broker hid the limiting resource: %+v", got)
+		}
 	}
 }

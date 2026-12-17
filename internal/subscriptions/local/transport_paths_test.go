@@ -2,10 +2,10 @@ package local
 
 import (
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 )
 
 func TestOldDerivedTransportPathReadAndExplicitOverride(t *testing.T) {
@@ -21,7 +21,7 @@ func TestOldDerivedTransportPathReadAndExplicitOverride(t *testing.T) {
 			}
 			path := set.Outbounds[0]["transport"].(map[string]any)["path"].(string)
 			if clientPath == "/literal?x=a%26b" {
-				literal, err := entityprotocol.ClientTransportLiteralPath(path)
+				literal, err := compatibility.ClientTransportLiteralPath(path)
 				if err != nil || literal != clientPath {
 					t.Fatal("old derived path intent changed")
 				}

@@ -3,6 +3,7 @@ package apply
 import (
 	"encoding/json"
 	"errors"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"reflect"
 	"sort"
 	"strings"
@@ -14,7 +15,7 @@ import (
 type recordingMutationExecutor struct {
 	calls       []string
 	clientsIDs  []uint
-	change      *Change
+	change      *entityapply.Change
 	configDirty bool
 	fail        string
 }
@@ -38,28 +39,28 @@ func (e *recordingMutationExecutor) SaveTLS(_ *gorm.DB, action string, _ json.Ra
 	return e.record("tls:" + action + ":" + hostname)
 }
 
-func (e *recordingMutationExecutor) SaveInbounds(_ *gorm.DB, action string, _ json.RawMessage, initUsers string, hostname string) (*Change, error) {
+func (e *recordingMutationExecutor) SaveInbounds(_ *gorm.DB, action string, _ json.RawMessage, initUsers string, hostname string) (*entityapply.Change, error) {
 	if err := e.record("inbounds:" + action + ":" + initUsers + ":" + hostname); err != nil {
 		return nil, err
 	}
 	return e.change, nil
 }
 
-func (e *recordingMutationExecutor) SaveOutbounds(_ *gorm.DB, action string, _ json.RawMessage) (*Change, error) {
+func (e *recordingMutationExecutor) SaveOutbounds(_ *gorm.DB, action string, _ json.RawMessage) (*entityapply.Change, error) {
 	if err := e.record("outbounds:" + action); err != nil {
 		return nil, err
 	}
 	return e.change, nil
 }
 
-func (e *recordingMutationExecutor) SaveServices(_ *gorm.DB, action string, _ json.RawMessage) (*Change, error) {
+func (e *recordingMutationExecutor) SaveServices(_ *gorm.DB, action string, _ json.RawMessage) (*entityapply.Change, error) {
 	if err := e.record("services:" + action); err != nil {
 		return nil, err
 	}
 	return e.change, nil
 }
 
-func (e *recordingMutationExecutor) SaveEndpoints(_ *gorm.DB, action string, _ json.RawMessage) (*Change, error) {
+func (e *recordingMutationExecutor) SaveEndpoints(_ *gorm.DB, action string, _ json.RawMessage) (*entityapply.Change, error) {
 	if err := e.record("endpoints:" + action); err != nil {
 		return nil, err
 	}
@@ -104,7 +105,7 @@ func TestApplyMutationClientsCascadesInboundReload(t *testing.T) {
 	if got := plan.Objects(); !reflect.DeepEqual(got, []string{"clients", "inbounds"}) {
 		t.Fatalf("objects = %#v", got)
 	}
-	if got := plan.InboundIDs(); !reflect.DeepEqual(got, []uint{7}) {
+	if got := plan.Changes().Inbounds.ReloadIDs; !reflect.DeepEqual(got, []uint{7}) {
 		t.Fatalf("inbound ids = %#v", got)
 	}
 }

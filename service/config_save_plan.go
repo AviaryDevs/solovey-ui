@@ -3,7 +3,6 @@ package service
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
@@ -143,50 +142,17 @@ func (s *ConfigService) applyCoreSaveEffectLocked(plan configSavePlan) error {
 		return err
 	}
 	lifecycle := s.configCoreLifecycle()
-	if plan.RequiresCoreRestart() {
-		if reason := plan.RestartReason(); reason != "" {
-			logger.Info("sing-box full restart after save: ", reason)
-		}
-		if coreInstance.IsRunning() {
-			if restartErr := lifecycle.restartCoreLocked(); restartErr != nil {
-				return fmt.Errorf("restart sing-box after committed configuration change: %w", restartErr)
-			}
-		} else {
-			if startErr := lifecycle.startCoreLocked(true); startErr != nil {
-				return fmt.Errorf("start sing-box after committed configuration change: %w", startErr)
-			}
-		}
-		return nil
-	}
-	if !coreInstance.IsRunning() {
-		if startErr := lifecycle.startCoreLocked(true); startErr != nil {
-			return fmt.Errorf("start sing-box after committed configuration change: %w", startErr)
-		}
-		return nil
-	}
-	if !plan.HasObjectChanges() {
-		return nil
-	}
-	if err := s.applyObjectChangesLocked(plan); err == nil {
-		return nil
-	} else {
-		logger.Warning("sing-box partial reload after save failed: ", err)
-		if restartErr := lifecycle.restartCoreLocked(); restartErr != nil {
-			return errors.Join(fmt.Errorf("apply committed sing-box object changes: %w", err),
-				fmt.Errorf("restart sing-box after failed partial reload: %w", restartErr))
-		}
-	}
-	return nil
+	return entityapply.ApplyCommitted(plan.CoreEffects(), entityapply.CommittedCore{
+		IsRunning:        coreInstance.IsRunning,
+		Start:            func() error { return lifecycle.startCoreLocked(true) },
+		Restart:          lifecycle.restartCoreLocked,
+		ApplyObjects:     s.applyObjectChangesLocked,
+		OnFullRestart:    func(reason string) { logger.Info("sing-box full restart after save: ", reason) },
+		OnPartialFailure: func(err error) { logger.Warning("sing-box partial reload after save failed: ", err) },
+	})
 }
 
-func (s *ConfigService) applyObjectChangesLocked(plan configSavePlan) error {
-	// The reload reads the committed Panel rows. Runtime owns only the order
-	// of live effects, not the database or its transactions.
-	changes := entityapply.Changes{
-		Inbounds:  entityapply.ObjectChanges{RemoveTags: plan.RemovedInboundTags(), ReloadIDs: plan.InboundIDs()},
-		Outbounds: entityapply.ObjectChanges{RemoveTags: plan.RemovedOutboundTags(), ReloadIDs: plan.OutboundIDs()},
-		Endpoints: entityapply.ObjectChanges{RemoveTags: plan.RemovedEndpointTags(), ReloadIDs: plan.EndpointIDs()},
-		Services:  entityapply.ObjectChanges{RemoveTags: plan.RemovedServiceTags(), ReloadIDs: plan.ServiceIDs()},
-	}
+func (s *ConfigService) applyObjectChangesLocked(changes entityapply.Changes) error {
+	// Reads committed Panel rows under the caller's lifecycle ownership.
 	return entityapply.ExecuteObjectChanges(changes, s.configCoreObjectApplier(configDatabase()))
 }

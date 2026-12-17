@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -40,7 +41,7 @@ type fakePatchRuntime struct {
 func (r *fakePatchRuntime) ApplyInbound(ctx context.Context, _ uint) (RuntimeInboundObservationV1, error) {
 	r.applyCalls++
 	if r.candidate != nil && !r.preserveOptionsDigest {
-		digest, err := canonicalInboundOptionsDigest(ctx, r.candidate())
+		digest, err := inboundshape.DigestConfigured(ctx, r.candidate())
 		if err != nil {
 			return RuntimeInboundObservationV1{}, err
 		}
@@ -95,9 +96,12 @@ type fakeCandidateHydrator struct {
 
 func (h *fakeCandidateHydrator) HydrateInbound(_ context.Context, _ *gorm.DB, inbound *model.Inbound, content []byte) ([]byte, error) {
 	h.calls++
-	object, err := decodeObject(content)
-	if err != nil {
+	var object map[string]json.RawMessage
+	if err := json.Unmarshal(content, &object); err != nil {
 		return nil, err
+	}
+	if object == nil {
+		return nil, errors.New("invalid fixture object")
 	}
 	if inbound != nil && inbound.Type == "trojan" {
 		object["users"] = json.RawMessage(`[{"name":"candidate-user-secret","password":"candidate-credential-secret"}]`)
@@ -623,7 +627,10 @@ func TestRestoreRefusesConcurrentDrift(t *testing.T) {
 	}
 	var inbound model.Inbound
 	_ = fixture.db.First(&inbound, 32).Error
-	object, _ := decodeObject(inbound.Options)
+	var object map[string]json.RawMessage
+	if err := json.Unmarshal(inbound.Options, &object); err != nil || object == nil {
+		t.Fatal("invalid stored inbound options", err)
+	}
 	object["tcp_fast_open"] = json.RawMessage("false")
 	drifted, _ := json.Marshal(object)
 	if err = fixture.db.Model(&model.Inbound{}).Where("id = ?", 32).Update("options", drifted).Error; err != nil {

@@ -8,10 +8,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation/catalogstore"
 	"gorm.io/gorm"
@@ -142,7 +142,7 @@ func (s *ConfigService) SaveZapretCatalog(action, id, revision, actor string,
 					return err
 				}
 				if rebind {
-					plan.MergeOutboundChange(&singboxapply.Change{NeedsRestart: true, QuiesceCore: true, RestartReason: "A bound Zapret strategy changed"})
+					plan.MergeOutboundChange(&entityapply.Change{NeedsRestart: true, QuiesceCore: true, RestartReason: "A bound Zapret strategy changed"})
 				}
 				return catalogstore.Save(tx, current, next)
 			})

@@ -7,10 +7,9 @@ import (
 	"encoding/json"
 	"sync"
 
-	"github.com/AviaryDevs/solovey-backend/storage/model"
 	feature "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
-	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"gorm.io/gorm"
 )
 
@@ -166,18 +165,14 @@ func checkConnectionOutboundConfigs(connection RemoteOutboundConnection, tagMap 
 	if err != nil {
 		return nil, err
 	}
-	if connection.Type != entityoutbounds.FailoverType {
+	if connection.Type != shared.FailoverType {
 		return []json.RawMessage{outbound}, nil
 	}
 	var options json.RawMessage
 	if err := json.Unmarshal(outbound, &options); err != nil {
 		return nil, err
 	}
-	panelOutbound := model.Outbound{
-		Type:    connection.Type,
-		Tag:     connection.OutboundTag,
-		Options: connection.Options,
-	}
+	options = connection.Options
 	if tagMap != nil {
 		payload := map[string]any{}
 		if err := json.Unmarshal(outbound, &payload); err != nil {
@@ -189,7 +184,6 @@ func checkConnectionOutboundConfigs(connection RemoteOutboundConnection, tagMap 
 		if err != nil {
 			return nil, err
 		}
-		panelOutbound.Options = options
 	}
-	return entityoutbounds.AssembleFailoverOutboundsForCore(panelOutbound, entityoutbounds.DirectTag)
+	return shared.AssembleOutbounds(connection.OutboundTag, options, shared.DirectTag)
 }

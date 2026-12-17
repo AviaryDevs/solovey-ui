@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/engineinput"
 	"github.com/AviaryDevs/solovey-component-zapret/strategy"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
@@ -39,7 +40,8 @@ func TestSelectedZapretListsKeepRevisionAcrossBoundedBrokerFrame(t *testing.T) {
 		Bindings:    []zapretactivation.Request{{OutboundRef: "direct", StrategyRef: id, OutboundRevision: strings.Repeat("a", 64)}},
 		Definitions: map[string]json.RawMessage{id: definition},
 	}
-	packed, err := zapretactivation.PackSelectedLists(input)
+	packed := input
+	packed.Definitions, err = engineinput.PackDefinitions(input.Definitions)
 	if err != nil {
 		t.Fatal(err)
 	}

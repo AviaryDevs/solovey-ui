@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	corefacts "github.com/AviaryDevs/solovey-runtime/core/resourceinventory"
 	hostsurface "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
@@ -36,11 +36,6 @@ func NewCoreInterceptionProviderV1(db *gorm.DB, control *coreinboundcontrol.Serv
 
 func (*CoreInterceptionProviderV1) ProviderID() string { return coreInterceptionProviderIDV1 }
 
-type coreInterceptionFactV1 struct {
-	fact      hostresources.InterceptionInboundFactV1
-	inboundID uint
-}
-
 func (p *CoreInterceptionProviderV1) InterceptionFactsV1(ctx context.Context, now time.Time) ([]hostresources.InterceptionInboundFactV1, error) {
 	values, err := p.interceptionFacts(ctx, now)
 	if err != nil {
@@ -48,12 +43,12 @@ func (p *CoreInterceptionProviderV1) InterceptionFactsV1(ctx context.Context, no
 	}
 	result := make([]hostresources.InterceptionInboundFactV1, 0, len(values))
 	for _, value := range values {
-		result = append(result, value.fact)
+		result = append(result, value.Fact)
 	}
 	return result, nil
 }
 
-func (p *CoreInterceptionProviderV1) interceptionFacts(ctx context.Context, now time.Time) ([]coreInterceptionFactV1, error) {
+func (p *CoreInterceptionProviderV1) interceptionFacts(ctx context.Context, now time.Time) ([]corefacts.BoundFact[hostresources.InterceptionInboundFactV1], error) {
 	if p == nil || p.db == nil || p.snapshots == nil {
 		return nil, errors.New("core_interception_provider_unavailable")
 	}
@@ -69,149 +64,7 @@ func (p *CoreInterceptionProviderV1) interceptionFacts(ctx context.Context, now 
 	if p.surfaces != nil {
 		surfaceSnapshot = p.surfaces()
 	}
-	result := make([]coreInterceptionFactV1, 0, len(snapshots))
-	for _, snapshot := range snapshots {
-		if !snapshot.Interception.Candidate {
-			continue
-		}
-		kind := hostresources.InterceptionKindV1(strings.ToUpper(snapshot.Interception.Kind))
-		if kind != hostresources.InterceptionRedirectV1 && kind != hostresources.InterceptionTProxyV1 {
-			continue
-		}
-		resource := inboundResourceAt(snapshot, now)
-		if resource.Kind != "inbound" || resource.Owner != p.ProviderID() {
-			continue
-		}
-		for _, endpoint := range resource.Endpoints {
-			if !interceptionNetwork(snapshot.Interception.EffectiveNetworks, endpoint.Key.Network) {
-				continue
-			}
-			observed, listenerState, ownership, reasons := exactInterceptionSurface(surfaceSnapshot, resource.ID, endpoint, now)
-			runtimeReady := snapshot.Effective.RuntimeAvailable && snapshot.Effective.Present &&
-				snapshot.Effective.ConfigurationProven && len(snapshot.Effective.ReasonCodes) == 0
-			if !runtimeReady {
-				reasons = append(reasons, "RUNTIME_CONFIGURATION_UNPROVEN")
-			}
-			if endpoint.Key.AddressFamily == hostresources.AddressFamilyUnknown {
-				reasons = append(reasons, "LISTENER_FAMILY_UNKNOWN")
-			}
-			listenerRevision := hostresources.Revision(struct {
-				Schema     string
-				EndpointID string
-				Owner      string
-				Observed   string
-			}{"solovey-ui/core-interception-listener/v1", endpoint.ID, resource.Capabilities.OwnerRevision, observedRevision(observed)})
-			runtimeRevision := snapshot.Effective.Revision
-			if runtimeRevision == "" {
-				runtimeRevision = hostresources.Revision("solovey-ui/core-interception-runtime-unavailable/v1")
-			}
-			generationRevision := snapshot.RuntimeIdentityRevision
-			if generationRevision == "" {
-				generationRevision = hostresources.Revision("solovey-ui/core-interception-generation-unavailable/v1")
-			}
-			semanticRevision := snapshot.Interception.SemanticRevision
-			if semanticRevision == "" {
-				semanticRevision = hostresources.Revision("solovey-ui/core-interception-semantics-unavailable/v1")
-			}
-			mechanism := snapshot.Interception.OriginalDestinationMechanism
-			if mechanism == "" {
-				mechanism = "UNKNOWN"
-			}
-			fact, factErr := hostresources.FinalizeInterceptionFactV1(hostresources.InterceptionInboundFactV1{
-				ProviderID: p.ProviderID(), ProviderRevision: hostresources.InterceptionProviderRevisionV1,
-				ResourceID: resource.ID, EndpointID: endpoint.ID, InboundDatabaseID: snapshot.InboundDatabaseID,
-				InboundTag: snapshot.Tag, Kind: kind, Network: endpoint.Key.Network,
-				AddressFamily: endpoint.Key.AddressFamily, ConfiguredBind: endpoint.Key.BindAddress,
-				ConfiguredPort: endpoint.Key.Port, ObservedEndpointID: observedID(observed),
-				Ownership: ownership, ListenerState: listenerState,
-				ConfigurationRevision: snapshot.ConfigurationRevision, RuntimeRevision: runtimeRevision,
-				RuntimeGenerationRevision: generationRevision, ListenerRevision: listenerRevision,
-				CoreSemanticRevision: semanticRevision, LinuxOnly: snapshot.Interception.LinuxOnly,
-				TransparentSocketRequired:    snapshot.Interception.TransparentSocketRequired,
-				OriginalDestinationMechanism: mechanism,
-				OriginalDestinationPreserved: snapshot.Interception.OriginalDestinationPreserved,
-				SourcePreserved:              snapshot.Interception.SourcePreserved,
-				PolicyRoutingRequired:        snapshot.Interception.PolicyRoutingRequired,
-				BoundedUDPFlowState:          snapshot.Interception.BoundedUDPFlowState,
-				HealthCapabilityReady:        false, RuntimeReady: runtimeReady,
-				LocalOutputCapture: snapshot.Interception.LocalOutputCapture, TUNOwned: snapshot.Interception.TUNOwned,
-				ObservedAt: now.Unix(), ExpiresAt: now.Add(time.Minute).Unix(), ReasonCodes: reasons,
-			})
-			if factErr == nil {
-				result = append(result, coreInterceptionFactV1{fact: fact, inboundID: snapshot.InboundDatabaseID})
-			}
-		}
-	}
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].fact.ResourceID+"\x00"+result[i].fact.EndpointID <
-			result[j].fact.ResourceID+"\x00"+result[j].fact.EndpointID
-	})
-	return result, nil
-}
-
-func interceptionNetwork(networks []string, network hostresources.Network) bool {
-	for _, value := range networks {
-		if strings.EqualFold(value, string(network)) {
-			return true
-		}
-	}
-	return false
-}
-
-func exactInterceptionSurface(snapshot hostsurface.Snapshot, resourceID string, endpoint hostresources.PublicEndpoint, now time.Time) (
-	*hostsurface.HostSurfaceFactV1, hostresources.InterceptionListenerStateV1, hostresources.InterceptionOwnershipV1, []string,
-) {
-	if snapshot.Truncated {
-		return nil, hostresources.InterceptionListenerUnknownV1, hostresources.InterceptionOwnershipUnknownV1,
-			[]string{"LISTENER_INVENTORY_TRUNCATED"}
-	}
-	matches := make([]hostsurface.HostSurfaceFactV1, 0, 1)
-	for _, fact := range snapshot.Facts {
-		if fact.RegisteredResourceID == resourceID && string(fact.Network) == string(endpoint.Key.Network) &&
-			string(fact.Family) == string(endpoint.Key.AddressFamily) &&
-			fact.Bind == endpoint.Key.BindAddress && fact.Port == endpoint.Key.Port {
-			matches = append(matches, fact)
-		}
-	}
-	if len(matches) == 0 {
-		return nil, hostresources.InterceptionListenerUnobservedV1, hostresources.InterceptionOwnershipUnknownV1,
-			[]string{"LISTENER_UNOBSERVED"}
-	}
-	if len(matches) != 1 {
-		return nil, hostresources.InterceptionListenerUnknownV1, hostresources.InterceptionOwnershipUnknownV1,
-			[]string{"LISTENER_OBSERVATION_AMBIGUOUS"}
-	}
-	value := matches[0]
-	if value.IsStale(now) {
-		return &value, hostresources.InterceptionListenerStaleV1, hostresources.InterceptionOwnershipUnknownV1,
-			[]string{"LISTENER_OBSERVATION_STALE"}
-	}
-	if value.Classification == hostsurface.ClassificationManagedExact && value.ListenerOwner != nil && value.ListenerOwner.Valid(now) {
-		return &value, hostresources.InterceptionListenerObservedExactV1, hostresources.InterceptionProviderManagedV1, nil
-	}
-	if value.Classification == hostsurface.ClassificationExpectedExternal || value.Classification == hostsurface.ClassificationForeign {
-		return &value, hostresources.InterceptionListenerForeignV1, hostresources.InterceptionExternalManagedV1,
-			[]string{"LISTENER_EXTERNAL_MANAGED"}
-	}
-	return &value, hostresources.InterceptionListenerUnknownV1, hostresources.InterceptionOwnershipUnknownV1,
-		[]string{"LISTENER_OWNER_UNPROVEN"}
-}
-
-func observedID(value *hostsurface.HostSurfaceFactV1) string {
-	if value == nil {
-		return ""
-	}
-	return value.ID
-}
-
-func observedRevision(value *hostsurface.HostSurfaceFactV1) string {
-	if value == nil {
-		return "unobserved"
-	}
-	return hostresources.Revision(struct {
-		Schema, ID, Configuration, Classification string
-		Cookie                                    uint64
-	}{"solovey-ui/core-interception-observed-listener/v1", value.ID, value.ConfigurationRevision, string(value.Classification), value.SocketCookie})
+	return corefacts.ProjectInterception(snapshots, surfaceSnapshot, expectedApplicationOwner(), now), nil
 }
 
 func (p *CoreInterceptionProviderV1) AcquireInterceptionLease(ctx context.Context, request hostresources.AcquireInterceptionLeaseRequestV1) (hostresources.InterceptionLeaseV1, error) {
@@ -223,19 +76,10 @@ func (p *CoreInterceptionProviderV1) AcquireInterceptionLease(ctx context.Contex
 	if err != nil {
 		return hostresources.InterceptionLeaseV1{}, err
 	}
-	inboundID := uint(0)
-	for _, value := range facts {
-		if hostresources.ResolveExactInterceptionV1(request.ExactReference, value.fact, now) == nil {
-			inboundID = value.inboundID
-			break
-		}
-	}
+	inboundID, proposed, proposalErr := corefacts.ProposeInterceptionLease(facts, request, now)
 	if inboundID == 0 {
-		return hostresources.InterceptionLeaseV1{}, errors.New("interception_reference_v1_stale")
+		return hostresources.InterceptionLeaseV1{}, proposalErr
 	}
-	leaseID := "core-interception-" + hostresources.Revision(struct{ Holder, Reference string }{
-		request.HolderID, request.ExactReference.CanonicalReferenceRevision,
-	})[:32]
 	var result hostresources.InterceptionLeaseV1
 	err = p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var rows []model.InboundEndpointLease
@@ -249,7 +93,7 @@ func (p *CoreInterceptionProviderV1) AcquireInterceptionLease(ctx context.Contex
 		}
 		if len(rows) == 1 {
 			current, decodeErr := decodeCoreInterceptionLeaseV1(rows[0])
-			if decodeErr == nil && current.LeaseID == leaseID && current.HolderID == request.HolderID &&
+			if decodeErr == nil && current.LeaseID == proposed.LeaseID && current.HolderID == request.HolderID &&
 				current.ExactReference.CanonicalReferenceRevision == request.ExactReference.CanonicalReferenceRevision &&
 				current.ExpiresAt > now.Unix() {
 				result = current
@@ -257,14 +101,9 @@ func (p *CoreInterceptionProviderV1) AcquireInterceptionLease(ctx context.Contex
 			}
 			return hostresources.ErrInterceptionLeaseConflictV1
 		}
-		result, err = hostresources.FinalizeInterceptionLeaseV1(hostresources.InterceptionLeaseV1{
-			LeaseID: leaseID, AuthorityProviderID: p.ProviderID(), HolderID: request.HolderID,
-			ExactReference: request.ExactReference, State: hostresources.EndpointLeaseReserved,
-			IssuedAt: now.Unix(), RenewedAt: now.Unix(),
-			ExpiresAt: now.Add(time.Duration(request.FreshnessSeconds) * time.Second).Unix(),
-		})
-		if err != nil {
-			return err
+		result = proposed
+		if proposalErr != nil {
+			return proposalErr
 		}
 		row, encodeErr := encodeCoreInterceptionLeaseV1(result, inboundID, request.RequestID)
 		if encodeErr != nil {
@@ -305,22 +144,9 @@ func (p *CoreInterceptionProviderV1) mutateInterceptionLease(ctx context.Context
 		if current.LeaseRevision != request.ExpectedRevision {
 			return hostresources.ErrInterceptionLeaseConflictV1
 		}
-		next := current
-		switch mutation {
-		case hostresources.EndpointLeaseFence:
-			next.State = hostresources.EndpointLeaseMutationPending
-		case hostresources.EndpointLeaseActivate:
-			next.State = hostresources.EndpointLeaseActive
-		case hostresources.EndpointLeaseRenew:
-			next.State = hostresources.EndpointLeaseActive
-			next.RenewedAt = now.Unix()
-			next.ExpiresAt = now.Add(time.Duration(request.FreshnessSeconds) * time.Second).Unix()
-		default:
-			return hostresources.ErrInterceptionLeaseConflictV1
-		}
-		next, err = hostresources.FinalizeInterceptionLeaseV1(next)
-		if err != nil || hostresources.ValidateInterceptionLeaseTransitionV1(current, next, request.ExpectedRevision, mutation, now) != nil {
-			return hostresources.ErrInterceptionLeaseConflictV1
+		next, err := corefacts.AdvanceInterceptionLease(current, request.ExpectedRevision, mutation, request.FreshnessSeconds, now)
+		if err != nil {
+			return err
 		}
 		encoded, err := encodeCoreInterceptionLeaseV1(next, row.InboundID, request.RequestID)
 		if err != nil {
@@ -355,11 +181,9 @@ func (p *CoreInterceptionProviderV1) ReleaseInterceptionLease(ctx context.Contex
 		if current.LeaseRevision != request.ExpectedRevision {
 			return hostresources.ErrInterceptionLeaseConflictV1
 		}
-		next := current
-		next.State, next.ReleasedAt = hostresources.EndpointLeaseReleased, now.Unix()
-		next, err = hostresources.FinalizeInterceptionLeaseV1(next)
-		if err != nil || hostresources.ValidateInterceptionLeaseTransitionV1(current, next, request.ExpectedRevision, hostresources.EndpointLeaseRelease, now) != nil {
-			return hostresources.ErrInterceptionLeaseConflictV1
+		next, err := corefacts.AdvanceInterceptionLease(current, request.ExpectedRevision, hostresources.EndpointLeaseRelease, 0, now)
+		if err != nil {
+			return err
 		}
 		encoded, err := encodeCoreInterceptionLeaseV1(next, row.InboundID, request.RequestID)
 		if err != nil {

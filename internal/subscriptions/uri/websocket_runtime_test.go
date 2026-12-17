@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"io"
 	"net"
 	"net/http"
@@ -89,7 +90,7 @@ func TestWave4WebSocketURIWorksWithPinnedRuntimeAndMux(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			parsed, _, err := Parse(links[0], 0)
+			parsed, _, err := shareduri.Parse(links[0], 0)
 			if err != nil {
 				t.Fatal(err)
 			}

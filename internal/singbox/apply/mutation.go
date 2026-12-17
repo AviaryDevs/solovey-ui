@@ -2,6 +2,7 @@ package apply
 
 import (
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
 	"github.com/AviaryDevs/solovey-ui/util/common"
@@ -11,10 +12,10 @@ import (
 type MutationExecutor interface {
 	SaveClients(tx *gorm.DB, action string, data json.RawMessage, hostname string) ([]uint, error)
 	SaveTLS(tx *gorm.DB, action string, data json.RawMessage, hostname string) error
-	SaveInbounds(tx *gorm.DB, action string, data json.RawMessage, initUsers string, hostname string) (*Change, error)
-	SaveOutbounds(tx *gorm.DB, action string, data json.RawMessage) (*Change, error)
-	SaveServices(tx *gorm.DB, action string, data json.RawMessage) (*Change, error)
-	SaveEndpoints(tx *gorm.DB, action string, data json.RawMessage) (*Change, error)
+	SaveInbounds(tx *gorm.DB, action string, data json.RawMessage, initUsers string, hostname string) (*entityapply.Change, error)
+	SaveOutbounds(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error)
+	SaveServices(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error)
+	SaveEndpoints(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error)
 	ConfigBlobChanged(tx *gorm.DB, data json.RawMessage) (bool, error)
 	SaveBaseConfig(tx *gorm.DB, data json.RawMessage) error
 	SaveSettings(tx *gorm.DB, data json.RawMessage) error
@@ -76,11 +77,11 @@ func saveClientsConfigObject(executor MutationExecutor, req MutationRequest, pla
 	}
 	if len(inboundIDs) > 0 {
 		plan.IncludeSaveObjects(ObjectInbounds)
-		plan.MergeInboundChange(&Change{ReloadIDs: inboundIDs})
+		plan.MergeInboundChange(&entityapply.Change{ReloadIDs: inboundIDs})
 	}
 	if len(endpointIDs) > 0 {
 		plan.IncludeSaveObjects(ObjectEndpoints)
-		plan.MergeEndpointChange(&Change{ReloadIDs: endpointIDs})
+		plan.MergeEndpointChange(&entityapply.Change{ReloadIDs: endpointIDs})
 	}
 	return nil
 }

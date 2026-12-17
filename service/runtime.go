@@ -10,9 +10,9 @@ import (
 	dbhooks "github.com/AviaryDevs/solovey-backend/storage/hooks"
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-runtime/core/restart"
 	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/restart"
 	logger "github.com/AviaryDevs/solovey-ui/logger"
 	auditsvc "github.com/AviaryDevs/solovey-ui/service/audit"
 )
@@ -80,7 +80,7 @@ func NewRuntime(coreInstance *coreruntime.Core) *Runtime {
 func NewRuntimeWithCoreProvider(provider CoreProvider) *Runtime {
 	return &Runtime{
 		coreProvider:      provider,
-		restartManager:    restart.NewManager(restartSignalDelay, signalCurrentProcess),
+		restartManager:    restart.NewManager(restartSignalDelay, requestProcessRestart),
 		lastUpdate:        NewLastUpdateStore(),
 		auditWriter:       newAuditWriter(auditQueueCapacity, auditBatchSize, auditFlushInterval, writeAuditEvents),
 		auditDenials:      auditsvc.NewDenialAggregator(auditsvc.DefaultDenialAggregationWindow, auditsvc.DefaultDenialAggregationKeys),

@@ -10,6 +10,7 @@ import (
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
@@ -17,7 +18,6 @@ import (
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
 	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
@@ -25,7 +25,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func Save(req SaveRequest) (*singboxapply.Change, error) {
+func Save(req SaveRequest) (*entityapply.Change, error) {
 	action, ok := ParseAction(req.Action)
 	if !ok {
 		return nil, common.NewErrorf("unknown action: %s", req.Action)
@@ -57,7 +57,7 @@ func SupportedActionStrings() []string {
 	}
 	return actions
 }
-func saveNew(req SaveRequest) (*singboxapply.Change, error) {
+func saveNew(req SaveRequest) (*entityapply.Change, error) {
 	inbound, err := DecodeForSave(req.Tx, req.Data)
 	if err != nil {
 		return nil, err
@@ -75,7 +75,7 @@ func saveNew(req SaveRequest) (*singboxapply.Change, error) {
 	}
 	return CoreChangeForSavedRow(req.Tx, inbound.Id, inbound.Tag, "")
 }
-func saveEdited(req SaveRequest) (*singboxapply.Change, error) {
+func saveEdited(req SaveRequest) (*entityapply.Change, error) {
 	inbound, err := DecodeForSave(req.Tx, req.Data)
 	if err != nil {
 		return nil, err
@@ -290,7 +290,7 @@ func TagByID(tx *gorm.DB, id uint) (string, error) {
 	err := tx.Model(model.Inbound{}).Select("tag").Where("id = ?", id).Find(&tag).Error
 	return tag, err
 }
-func saveDeleted(req SaveRequest) (*singboxapply.Change, error) {
+func saveDeleted(req SaveRequest) (*entityapply.Change, error) {
 	var tag string
 	if err := json.Unmarshal(req.Data, &tag); err != nil {
 		return nil, err
@@ -324,7 +324,7 @@ func saveDeleted(req SaveRequest) (*singboxapply.Change, error) {
 	if err := req.Tx.Where("tag = ?", tag).Delete(model.Inbound{}).Error; err != nil {
 		return nil, err
 	}
-	change := &singboxapply.Change{RemoveTags: []string{tag}}
+	change := &entityapply.Change{RemoveTags: []string{tag}}
 	// Removing a group restores its canonical members as independent inbounds.
 	// The existing complete-candidate restart owns that structural transition.
 	if groupcomposition.IsGroup(previous.Type) {
@@ -338,8 +338,8 @@ func IDByTag(tx *gorm.DB, tag string) (uint, error) {
 	err := tx.Model(model.Inbound{}).Select("id").Where("tag = ?", tag).Scan(&id).Error
 	return id, err
 }
-func CoreChangeForSavedRow(tx *gorm.DB, id uint, tag string, oldTag string) (*singboxapply.Change, error) {
-	change := &singboxapply.Change{ReloadIDs: []uint{id}}
+func CoreChangeForSavedRow(tx *gorm.DB, id uint, tag string, oldTag string) (*entityapply.Change, error) {
+	change := &entityapply.Change{ReloadIDs: []uint{id}}
 	var row model.Inbound
 	if err := tx.Select("id", "type", "options").First(&row, id).Error; err != nil {
 		return nil, err
@@ -359,7 +359,7 @@ func CoreChangeForSavedRow(tx *gorm.DB, id uint, tag string, oldTag string) (*si
 	return change, nil
 }
 
-func applyManagedTUNChange(change *singboxapply.Change, row model.Inbound) {
+func applyManagedTUNChange(change *entityapply.Change, row model.Inbound) {
 	if row.Type != "tun" {
 		return
 	}

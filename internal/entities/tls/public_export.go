@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 )
 
@@ -46,7 +47,7 @@ func PublicExportFindings(source []byte) []diagnostics.Finding {
 				if raw, exists := nested["config"]; exists {
 					if err := json.Unmarshal(raw, &config); err != nil {
 						findings = append(findings, providerFinding(path+".ech.config", "TLS_PUBLIC_ECH_INVALID", diagnostics.Error, "Invalid public ECH configuration."))
-					} else if _, err := PublicECHConfig(config); err != nil {
+					} else if _, err := compatibility.PublicECHConfig(config); err != nil {
 						findings = append(findings, providerFinding(path+".ech.config", "TLS_PUBLIC_ECH_INVALID", diagnostics.Error, err.Error()))
 					}
 				}

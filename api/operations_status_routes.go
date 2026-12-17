@@ -1,6 +1,7 @@
 package api
 
 import (
+	panelpressure "github.com/AviaryDevs/solovey-ui/internal/ops/resourcepressure"
 	"net/http"
 	"sort"
 	"strconv"
@@ -9,9 +10,9 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	pressuredomain "github.com/AviaryDevs/solovey-host/resourcepressure"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
 	"github.com/AviaryDevs/solovey-ui/database/schema"
-	pressuredomain "github.com/AviaryDevs/solovey-ui/internal/ops/resourcepressure"
 	"github.com/AviaryDevs/solovey-ui/internal/release"
 	deploymentservice "github.com/AviaryDevs/solovey-ui/service/deployment"
 	pressureService "github.com/AviaryDevs/solovey-ui/service/resourcepressure"
@@ -175,7 +176,7 @@ func (a *APIHandler) resourcePressureStatus(c *gin.Context) {
 	}
 	jsonObj(c, gin.H{
 		"schema": "solovey.resource-pressure-posture/v1",
-		"desired": gin.H{"thresholds": pressuredomain.DefaultThresholds(),
+		"desired": gin.H{"thresholds": panelpressure.DefaultThresholds(),
 			"sampleIntervalSeconds": int(pressuredomain.SampleInterval / time.Second),
 			"recoveryWindowSeconds": int(pressuredomain.RecoveryWindow / time.Second)},
 		"selected":         gin.H{"signals": snapshot.Signals},

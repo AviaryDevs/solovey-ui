@@ -1,28 +1,24 @@
 package entitytls
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
-	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"regexp"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
-	"github.com/AviaryDevs/solovey-runtime/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/config/tlschecks"
 	settingscrypto "github.com/AviaryDevs/solovey-ui/internal/settings/crypto"
 	settingsstore "github.com/AviaryDevs/solovey-ui/internal/settings/store"
 	"github.com/AviaryDevs/solovey-ui/util/redact"
 	"github.com/AviaryDevs/solovey-ui/util/secretbox"
-	"github.com/sagernet/sing-box/option"
-	sbjson "github.com/sagernet/sing/common/json"
 	"gorm.io/gorm"
 )
 
 var providerTagPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`)
 
 const MaxProviders = 1024
-const MaxProviderOptionsBytes = 1 << 20
+const MaxProviderOptionsBytes = tlschecks.MaxProviderOptionsBytes
 
 // ProviderCodec reads the same settings master from the supplied candidate
 // database. It never falls through to the published process-wide DB or creates
@@ -76,39 +72,7 @@ func ValidateProviderDefinition(provider ProviderDefinition, activation bool) er
 	if provider.Type != "acme" {
 		return reject("TLS_PROVIDER_UNAVAILABLE", "This provider lacks the complete build, HTTP, secret, file and platform authorization contract.")
 	}
-	if provider.RuntimeMode != LegacyInlineMode && provider.RuntimeMode != NativeProviderMode {
-		return reject("TLS_PROVIDER_MODE_INVALID", "Select the accepted legacy adapter or the current native provider mode.")
-	}
-	if activation && !registry.Resolve("certificateProviders", provider.Type).Available() {
-		return reject("TLS_PROVIDER_UNAVAILABLE", "The provider is not available in this build and product composition.")
-	}
-	var options map[string]json.RawMessage
-	if len(provider.Options) > MaxProviderOptionsBytes || json.Unmarshal(provider.Options, &options) != nil || options == nil {
-		return reject("TLS_PROVIDER_OPTIONS_INVALID", "Provider options must be an object accepted by the pinned schema.")
-	}
-	var authority string
-	_ = json.Unmarshal(options["provider"], &authority)
-	if _, err := compatibility.ACMEAuthority(authority); err != nil {
-		return reject("TLS_ACME_AUTHORITY_INVALID", "Select an accepted ACME authority.")
-	}
-	if provider.RuntimeMode == LegacyInlineMode {
-		// The pinned decoder owns the accepted legacy grammar. This adapter only
-		// chooses the consumer; it does not translate into native HTTP semantics.
-		raw, _ := json.Marshal(map[string]any{"enabled": true, "acme": json.RawMessage(provider.Options)})
-		var tls option.InboundTLSOptions
-		if sbjson.UnmarshalContext(registry.Context(context.Background()), raw, &tls) != nil {
-			return reject("TLS_PROVIDER_OPTIONS_INVALID", "Legacy ACME options are rejected by the pinned schema.")
-		}
-	} else {
-		options["type"], _ = json.Marshal(provider.Type)
-		options["tag"], _ = json.Marshal(provider.Tag)
-		raw, _ := json.Marshal(options)
-		var pinned option.CertificateProvider
-		if pinned.UnmarshalJSONContext(registry.Context(context.Background()), raw) != nil {
-			return reject("TLS_PROVIDER_OPTIONS_INVALID", "Native provider options are rejected by the pinned schema.")
-		}
-	}
-	return nil
+	return tlschecks.ValidateProviderSchema(provider, activation)
 }
 
 // WriteProviderDefinitions is called only on the caller's candidate transaction

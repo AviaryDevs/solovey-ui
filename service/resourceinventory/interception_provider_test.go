@@ -2,6 +2,7 @@ package resourceinventory
 
 import (
 	"context"
+	corefacts "github.com/AviaryDevs/solovey-runtime/core/resourceinventory"
 	"strings"
 	"testing"
 	"time"
@@ -15,7 +16,7 @@ func TestCoreInterceptionProviderFactsAndDurableAuthority(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0).UTC()
 	db := openLocalProxyAuthorityDB(t)
 	snapshot := exactInterceptionSnapshotV1()
-	resource := inboundResourceAt(snapshot, now)
+	resource := corefacts.ProjectInbound(snapshot, expectedApplicationOwner(), now)
 	surface := exactLocalProxySurfaceFixture(resource, now)
 	surface.ListenerOwner.Socket.Wildcard = true
 	surface.ListenerOwner.Seal()

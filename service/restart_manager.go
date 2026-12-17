@@ -1,12 +1,14 @@
 package service
 
 import (
-	"github.com/AviaryDevs/solovey-ui/database/backup"
 	"os"
 	"runtime"
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/AviaryDevs/solovey-ui/database/backup"
+	"github.com/AviaryDevs/solovey-ui/logger"
 )
 
 const restartSignalDelay = 3 * time.Second
@@ -26,7 +28,7 @@ func init() {
 		if manager == nil {
 			return nil
 		}
-		return manager.SendSighup()
+		return manager.ScheduleRestart(0)
 	})
 }
 
@@ -40,6 +42,12 @@ func StopRestartManager() {
 	manager := DefaultRuntime().restart()
 	if manager != nil {
 		manager.CancelPending()
+	}
+}
+
+func requestProcessRestart() {
+	if err := signalCurrentProcess(); err != nil {
+		logger.Error("send signal SIGHUP failed:", err)
 	}
 }
 

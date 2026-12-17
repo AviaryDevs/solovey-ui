@@ -30,7 +30,7 @@ func TestCapabilityResolverRevisionMatchesSource(t *testing.T) {
 	// The legacy qualification ID binds the reviewed pair below. Relocation
 	// does not invalidate a stored checkpoint, but drift in either owner does.
 	if CapabilityResolverRevisionV1 != "ee299f34b48a339102fdca1f0230b715fc2b82cebf9f9627ec56f553f3ae06e4" ||
-		revision != "2467c68305f104de7a6462172723bc608e9e9c502784b377b805ce165b5a8fd2" ||
+		revision != "d8a1cbedc23c61d11ff2850e9b5d55763d6daa95f905a37e399c0b83c0c9ed56" ||
 		inboundcapability.ShapeRulesSHA256V1 != "8da0e522be31ae06730dbb1b61c1d6d8469225ce8b13fd9168e41bda07fff041" {
 		t.Fatalf("unreviewed capability resolver: revision=%s panel=%s runtime=%s",
 			CapabilityResolverRevisionV1, revision, inboundcapability.ShapeRulesSHA256V1)

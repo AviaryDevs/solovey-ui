@@ -13,6 +13,7 @@ import (
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
+	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
@@ -103,7 +104,7 @@ func ValidateCoreRestartFromDB(db *gorm.DB, zapretReady bool) error {
 			return fmt.Errorf("%w: the pinned Core rejected the candidate", entityoutbounds.ErrZapretPacketPathUnqualified)
 		}
 	}
-	if err := singboxconfig.ValidateDialedDNSDetours(projection.Config, selected); err != nil {
+	if err := corecompat.ValidateDialedDNSDetours(projection.Config, selected, coreprovider.Current().ID == "shtorm-extended"); err != nil {
 		return err
 	}
 	_, err = singboxconfig.PrepareRuntimeAssets(projection.Config)

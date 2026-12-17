@@ -111,8 +111,8 @@ func (z *installedZapret) closeManagedDeny() error {
 // exits. The pidfd, rather than a process name or a recycled PID, proves
 // exit. Outstanding TCP buffers must still be accounted for by the kernel.
 func (z *installedZapret) finishManagedPath(path *installedZapretPath, peer PeerIdentity) {
-	z.server.mutation.Lock()
-	defer z.server.mutation.Unlock()
+	unlock := z.server.dispatcher.LockLocalAuthority()
+	defer unlock()
 	if z.active != path || path.stopErr != nil {
 		return
 	}

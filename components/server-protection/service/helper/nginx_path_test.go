@@ -51,7 +51,7 @@ func TestNginxContractRejectsTraversalSymlinksAndArbitraryPayload(t *testing.T) 
 
 func nginxTestRoot(t *testing.T) (ManagedRoot, string, string, string) {
 	t.Helper()
-	rootPath := filepath.Join(t.TempDir(), ".runtime", "server-protection")
+	rootPath := filepath.Join(testManagedBase(t), ".runtime", "server-protection")
 	if err := os.MkdirAll(filepath.Join(rootPath, "revisions", "operation-nginx"), 0o700); err != nil {
 		t.Fatal(err)
 	}

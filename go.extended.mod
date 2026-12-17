@@ -23,7 +23,7 @@ require (
 	github.com/sagernet/sing v0.9.7-0.20260929150544-0ad23b637bd4
 	github.com/sagernet/sing-box v1.14.3
 	github.com/sagernet/sing-snell v0.0.0-20260904135315-bc5a12ac736f
-	github.com/shirou/gopsutil/v4 v4.26.5
+	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e // indirect
 	// v1.1.0 omits its license; select the upstream CC0 source grant.
 	github.com/zeebo/assert v1.3.0 // indirect
@@ -50,7 +50,7 @@ require (
 	github.com/dgryski/go-camellia v0.0.0-20191119043421-69a8a13fb23d // indirect
 	github.com/dgryski/go-metro v0.0.0-20180109044635-280f6062b5bc // indirect
 	github.com/dunglas/httpsfv v1.1.0 // indirect
-	github.com/enfein/mieru/v3 v3.33.0 // indirect
+	github.com/enfein/mieru/v3 v3.33.0
 	github.com/go4org/hashtriemap v0.0.0-20251130024219-545ba229f689 // indirect
 	github.com/google/certificate-transparency-go v1.3.2 // indirect
 	github.com/google/gopacket v1.1.19 // indirect
@@ -115,7 +115,7 @@ require (
 	github.com/database64128/tfo-go/v2 v2.3.2 // indirect
 	github.com/dblohm7/wingoes v0.0.0-20240119213807-a09d6be7affa // indirect
 	github.com/dolonet/mtg-multi v1.8.0
-	github.com/ebitengine/purego v0.10.0 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/florianl/go-nfqueue/v2 v2.1.0 // indirect
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.0 // indirect
@@ -169,7 +169,7 @@ require (
 	github.com/pelletier/go-toml/v2 v2.3.0 // indirect
 	github.com/pierrec/lz4/v4 v4.1.26 // indirect
 	github.com/pires/go-proxyproto v0.11.0 // indirect
-	github.com/power-devops/perfstat v0.0.0-20240221224432-82ca36839d55 // indirect
+	github.com/power-devops/perfstat v0.0.0-20260916203055-22a1a467d9f0 // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.60.0 // indirect
 	github.com/safchain/ethtool v0.3.0 // indirect
@@ -228,8 +228,8 @@ require (
 	github.com/tailscale/netlink v1.1.1-0.20240822203006-4d49adab4de7 // indirect
 	github.com/tailscale/peercred v0.0.0-20250107143737-35a0c7bd7edc // indirect
 	github.com/tailscale/web-client-prebuilt v0.0.0-20250124233751-d4cd19a26976 // indirect
-	github.com/tklauser/go-sysconf v0.3.16 // indirect
-	github.com/tklauser/numcpus v0.11.0 // indirect
+	github.com/tklauser/go-sysconf v0.4.0 // indirect
+	github.com/tklauser/numcpus v0.12.0 // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
 	github.com/tylertreat/BoomFilters v0.0.0-20251117164519-53813c36cc1b // indirect
 	github.com/u-root/uio v0.0.0-20240224005618-d2acac8f3701 // indirect
@@ -263,18 +263,18 @@ require (
 require (
 	github.com/AviaryDevs/solovey-backend v0.1.6
 	github.com/AviaryDevs/solovey-component-blockcheck v0.1.25
-	github.com/AviaryDevs/solovey-component-fallback-html v0.1.3
+	github.com/AviaryDevs/solovey-component-fallback-html v0.1.4
 	github.com/AviaryDevs/solovey-component-import-xui v0.1.8
 	github.com/AviaryDevs/solovey-component-observability-extra v0.1.2
 	github.com/AviaryDevs/solovey-component-paid-subscriptions v0.1.10
 	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.3
 	github.com/AviaryDevs/solovey-component-server-protection v0.1.4
 	github.com/AviaryDevs/solovey-component-telegram v0.1.2
-	github.com/AviaryDevs/solovey-component-zapret v0.1.43
+	github.com/AviaryDevs/solovey-component-zapret v0.1.46
 	github.com/AviaryDevs/solovey-contracts v1.0.2
-	github.com/AviaryDevs/solovey-host v0.12.17
-	github.com/AviaryDevs/solovey-platform v0.3.9
-	github.com/AviaryDevs/solovey-runtime v0.3.7
+	github.com/AviaryDevs/solovey-host v0.12.18
+	github.com/AviaryDevs/solovey-platform v0.3.13
+	github.com/AviaryDevs/solovey-runtime v0.3.10
 )
 
 require github.com/pion/transport/v5 v5.0.0 // indirect

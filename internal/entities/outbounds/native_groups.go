@@ -3,6 +3,7 @@ package outbounds
 import (
 	"encoding/json"
 	"fmt"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
@@ -111,8 +112,12 @@ func (v runtimeOutboundView) render(db *gorm.DB, row model.Outbound) (json.RawMe
 	if !v.facts[row.Tag].Available {
 		return nil, fmt.Errorf("OUTBOUND_GROUP_MEMBER_UNAVAILABLE")
 	}
-	if row.Type == FailoverType {
-		return AssembleFailoverForCore(row, v.directTag)
+	if row.Type == shared.FailoverType {
+		configs, err := shared.AssembleOutbounds(row.Tag, row.Options, v.directTag)
+		if err != nil {
+			return nil, err
+		}
+		return configs[len(configs)-1], nil
 	}
 	raw, err := row.MarshalJSON()
 	if err != nil {
