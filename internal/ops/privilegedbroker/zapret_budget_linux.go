@@ -4,13 +4,12 @@ package privilegedbroker
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"math"
 	"os"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/engineexec"
 	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-host/network/intent"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
@@ -68,7 +67,7 @@ func zapretCapacityFailure(err error) bool {
 	return errors.Is(err, errZapretDescriptorBudget) || errors.Is(err, errZapretMarkBudget) ||
 		errors.Is(err, ErrZapretEngineBudget) || errors.Is(err, nftables.ErrZapretAtomicBudget) ||
 		errors.Is(err, errZapretMemoryBudget) || errors.Is(err, errZapretMemoryEvidence) || errors.Is(err, errZapretListWorkspace) ||
-		errors.Is(err, errZapretListStage) || errors.Is(err, errZapretListStart)
+		errors.Is(err, engineexec.ErrListStage) || errors.Is(err, engineexec.ErrListStart)
 }
 
 // Called under the broker mutation fence; an old peer cannot borrow another
@@ -140,7 +139,7 @@ func (z *installedZapret) checkBatchBudget(ctx context.Context, input zapretacti
 	if err := nftables.CheckZapretOwnedBatchBudget(ctx, plans, tun); err != nil {
 		return err
 	}
-	return checkZapretEngineInputs(ctx, z.layout, command)
+	return engineexec.CheckInputs(ctx, z.layout.engineRoot, command.engineInputs())
 }
 
 func compileInstalledZapret(layout installedZapretLayout, plans []planner.ZapretPlan, selected InstalledZapretStrategies, queue uint16, observe bool) (ZapretEngineCommand, error) {
@@ -150,11 +149,10 @@ func compileInstalledZapret(layout installedZapretLayout, plans []planner.Zapret
 		marks[i] = plan.QueueMark()
 		replies = replies || plan.NeedsReturn()
 	}
-	var token [32]byte
-	if _, err := rand.Read(token[:]); err != nil {
+	dir, err := engineexec.NewListDir()
+	if err != nil {
 		return ZapretEngineCommand{}, err
 	}
-	dir := zapretListDirPrefix + hex.EncodeToString(token[:])
 	command, err := selected.Compile(layout.engineRoot, dir, queue, plans[0].LoopMark(), marks, observe, replies)
 	if len(command.ListFiles) != 0 {
 		command.listDir = dir

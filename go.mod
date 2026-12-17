@@ -220,11 +220,11 @@ require (
 	github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions v0.1.3
 	github.com/AviaryDevs/solovey-component-server-protection v0.1.4
 	github.com/AviaryDevs/solovey-component-telegram v0.1.2
-	github.com/AviaryDevs/solovey-component-zapret v0.1.42
+	github.com/AviaryDevs/solovey-component-zapret v0.1.43
 	github.com/AviaryDevs/solovey-contracts v1.0.2
 	github.com/AviaryDevs/solovey-host v0.12.17
-	github.com/AviaryDevs/solovey-platform v0.3.8
-	github.com/AviaryDevs/solovey-runtime v0.3.5
+	github.com/AviaryDevs/solovey-platform v0.3.9
+	github.com/AviaryDevs/solovey-runtime v0.3.6
 	github.com/pion/dtls/v3 v3.1.5 // indirect
 	github.com/pion/logging v0.2.4 // indirect
 	github.com/pion/stun/v3 v3.1.5 // indirect

@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/engineexec"
 	"golang.org/x/sys/unix"
 )
 
@@ -39,17 +40,14 @@ func TestZapretEngineFollowsBrokerLifetime(t *testing.T) {
 	}
 	engine := filepath.Join(root, "nfqws2")
 	if os.Getenv(childEnv) == "1" {
-		command := exec.Command(engine, "--qnum="+queue, "--filter-l3=ipv4", "--filter-tcp=18080",
-			"--lua-init=@"+filepath.Join(root, "lua/zapret-lib.lua"), "--lua-init=@"+filepath.Join(root, "lua/zapret-antidpi.lua"))
-		command.Dir, command.Env = root, []string{"LANG=C", "LC_ALL=C"}
-		command.Stdout, command.Stderr = os.Stderr, os.Stderr
-		launched, err := launchZapretEngineProcess(t.Context(), command, func() error { return nil })
+		launched, err := engineexec.Start(t.Context(), root, engineexec.Inputs{Args: []string{"--qnum=" + queue, "--filter-l3=ipv4", "--filter-tcp=18080",
+			"--lua-init=@" + filepath.Join(root, "lua/zapret-lib.lua"), "--lua-init=@" + filepath.Join(root, "lua/zapret-antidpi.lua")}}, os.Stderr)
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Printf("ENGINE_PID=%d\n", launched.process.Pid)
-		<-launched.done
-		t.Fatalf("engine exited before the parent: %v", launched.waitErr)
+		fmt.Printf("ENGINE_PID=%d\n", launched.PID())
+		<-launched.Done()
+		t.Fatalf("engine exited before the parent: %v", launched.WaitErr())
 	}
 	image, err := os.ReadFile(engine)
 	if err != nil {
@@ -62,7 +60,7 @@ func TestZapretEngineFollowsBrokerLifetime(t *testing.T) {
 		pin   string
 		want  error
 	}{
-		{"legacy ELF with legacy profile", withoutNote, Digest(withoutNote), errZapretEngineLifetime},
+		{"legacy ELF with legacy profile", withoutNote, Digest(withoutNote), engineexec.ErrLifetime},
 		{"new ELF with legacy profile", image, Digest(withoutNote), errZapretEngineIdentity},
 		{"legacy ELF with new profile", withoutNote, Digest(image), errZapretEngineIdentity},
 		{"new ELF with new profile", image, Digest(image), nil},
@@ -134,7 +132,7 @@ func TestZapretEngineFollowsBrokerLifetime(t *testing.T) {
 			facts[key] = strings.Join(strings.Fields(value), " ")
 		}
 	}
-	id := strings.TrimSpace(strings.Repeat(strconv.Itoa(zapretEngineUID)+" ", 4))
+	id := strings.TrimSpace(strings.Repeat(strconv.Itoa(engineexec.EngineUID)+" ", 4))
 	networkCaps := fmt.Sprintf("%016x", 1<<unix.CAP_NET_ADMIN|1<<unix.CAP_NET_RAW)
 	if facts["Uid"] != id || facts["Gid"] != id || facts["Groups"] != "" || facts["CapEff"] != networkCaps || facts["CapPrm"] != networkCaps || facts["NoNewPrivs"] != "1" {
 		t.Fatalf("unexpected live engine credentials: uid=%q gid=%q groups=%q effective=%q permitted=%q no-new-privs=%q",
@@ -169,5 +167,5 @@ func TestZapretEngineFollowsBrokerLifetime(t *testing.T) {
 	if n, err := unix.Poll(poll, 3000); n != 1 || err != nil || poll[0].Revents&unix.POLLIN == 0 || queuePresent() {
 		t.Fatalf("engine or queue survived parent exit: pidfd=%+v n=%d err=%v", poll[0], n, err)
 	}
-	t.Logf("ENGINE_PARENT_EXIT=PASS uid=%d capabilities=%s liveness_capabilities=0 queue=%s unbound", zapretEngineUID, networkCaps, queue)
+	t.Logf("ENGINE_PARENT_EXIT=PASS uid=%d capabilities=%s liveness_capabilities=0 queue=%s unbound", engineexec.EngineUID, networkCaps, queue)
 }

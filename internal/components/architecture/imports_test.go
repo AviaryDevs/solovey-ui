@@ -192,6 +192,9 @@ func TestExternalComponentImportsPreserveSemanticOwnership(t *testing.T) {
 		{"components/telegram/component.go", source, true},
 		{"internal/ops/privilegedbroker/zapret_managed_linux.go", "github.com/AviaryDevs/solovey-component-zapret/binding/nftables", true},
 		{"internal/ops/privilegedbroker/server.go", "github.com/AviaryDevs/solovey-component-zapret/binding/nftables", false},
+		{"internal/ops/privilegedbroker/zapret_systemd_linux.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineexec", true},
+		{"internal/ops/privilegedbroker/server.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineexec", false},
+		{"components/blockcheck/provider_baseline_linux.go", "github.com/AviaryDevs/solovey-component-zapret/binding/engineexec", false},
 		{"internal/ops/privilegedbroker/zapret_managed_linux.go", "github.com/AviaryDevs/solovey-component-zapret/strategy", false},
 		{"components/telegram/service/delivery.go", source + "/service", true},
 		{"app/components_generated.go", source, true},
@@ -264,6 +267,19 @@ func componentImportAllowed(rel, imported string) bool {
 	if imported == modulePath+"/components/zapret/binding/nftables" &&
 		strings.HasPrefix(rel, "internal/ops/privilegedbroker/zapret_") {
 		return true
+	}
+	// Engine execution only comes from the installed Zapret broker adapter.
+	if imported == modulePath+"/components/zapret/binding/engineexec" {
+		switch rel {
+		case "internal/ops/privilegedbroker/zapret_budget_linux.go",
+			"internal/ops/privilegedbroker/zapret_process_launch_linux_test.go",
+			"internal/ops/privilegedbroker/zapret_systemd_engine_stop_linux.go",
+			"internal/ops/privilegedbroker/zapret_systemd_linux.go",
+			"internal/ops/privilegedbroker/zapret_systemd_profile_linux.go":
+			return true
+		default:
+			return false
+		}
 	}
 	if strings.HasPrefix(rel, "app/") || strings.HasPrefix(rel, "cmd/") {
 		return true

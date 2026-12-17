@@ -11,7 +11,6 @@ import (
 
 	feature "github.com/AviaryDevs/solovey-component-blockcheck"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/sagernet/netlink"
 )
 
 func TestBaselineObservationDeadline(t *testing.T) {
@@ -72,19 +71,5 @@ func TestBaselineObservationDeadline(t *testing.T) {
 				t.Fatalf("observer deadline %dms not within the allotted budget %v", request.DeadlineAt-now.UnixMilli(), wantBudget)
 			}
 		})
-	}
-}
-
-func TestBaselineRejectsUnobservedLink(t *testing.T) {
-	attrs := netlink.LinkAttrs{Name: "test-egress", Flags: net.FlagUp}
-	if !baselineLinkObservable(&netlink.Device{LinkAttrs: attrs}) {
-		t.Fatal("ordinary link denied")
-	}
-	if baselineLinkObservable(&netlink.Tuntap{LinkAttrs: attrs}) {
-		t.Fatal("a TUN alone does not prove the flow avoids Solovey")
-	}
-	attrs.Flags |= net.FlagLoopback
-	if baselineLinkObservable(&netlink.Device{LinkAttrs: attrs}) {
-		t.Fatal("loopback cannot attest a resolver's upstream")
 	}
 }

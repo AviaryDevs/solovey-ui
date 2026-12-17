@@ -7,18 +7,13 @@ import (
 	"errors"
 	"net"
 	"net/netip"
-	"os"
 	"sync"
-	"syscall"
 	"time"
 
 	feature "github.com/AviaryDevs/solovey-component-blockcheck"
 	"github.com/AviaryDevs/solovey-host/hostref"
-	"github.com/AviaryDevs/solovey-host/operationref"
-	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
+	"github.com/AviaryDevs/solovey-platform/network/ordinarypath"
 	broker "github.com/AviaryDevs/solovey-ui/internal/ops/privilegedbroker"
-	"github.com/sagernet/netlink"
-	"golang.org/x/sys/unix"
 )
 
 func hostBaselineAvailable(ctx context.Context) bool {
@@ -47,6 +42,7 @@ func openHostBaseline(ctx context.Context, host hostref.Ref, selection feature.P
 type hostBaseline struct {
 	client    *broker.Client
 	namespace uint64
+	path      ordinarypath.Path
 }
 
 func newHostBaseline(ctx context.Context) (hostBaseline, error) {
@@ -55,17 +51,8 @@ func newHostBaseline(ctx context.Context) (hostBaseline, error) {
 	if err != nil {
 		return hostBaseline{}, err
 	}
-	baseline := hostBaseline{client: client, namespace: observed.Namespace}
-	// Compare with an unsent, unprivileged socket before advertising the path.
-	fd, err := unix.Socket(unix.AF_INET, unix.SOCK_DGRAM|unix.SOCK_CLOEXEC, 0)
-	if err != nil {
-		return hostBaseline{}, feature.ErrBaselineUnobservable
-	}
-	defer unix.Close(fd)
-	if !routeevidence.OrdinarySocketMatchesNamespace(fd, baseline.namespace) {
-		return hostBaseline{}, feature.ErrBaselineUnobservable
-	}
-	return baseline, ctx.Err()
+	path, err := ordinarypath.Open(ctx, observed.Namespace)
+	return hostBaseline{client: client, namespace: observed.Namespace, path: path}, blockCheckPathError(err)
 }
 
 func (b hostBaseline) current(ctx context.Context) error {
@@ -154,135 +141,29 @@ func (b hostBaseline) resolve(ctx context.Context, name string, family feature.F
 }
 
 func (b hostBaseline) dial(ctx context.Context, network string, target netip.AddrPort) (net.Conn, feature.SocketEvidence, error) {
-	addr := target.Addr()
-	if network != "tcp" && network != "udp" || !addr.IsGlobalUnicast() || addr.Zone() != "" || addr.Is4In6() {
-		return nil, feature.SocketEvidence{}, feature.ErrBaselineUnobservable
-	}
-	if addr.Is4() {
-		network += "4"
-	} else {
-		network += "6"
-	}
-	handle, before, err := beginBaselineRoute(ctx, addr)
-	if err != nil {
-		return nil, feature.SocketEvidence{}, err
-	}
-	defer handle.Close()
-	dialer := net.Dialer{ControlContext: b.inspectSocket}
-	conn, err := dialer.DialContext(ctx, network, target.String())
-	if err != nil {
-		// The network path is not independently observed for a failed socket.
-		return nil, feature.SocketEvidence{}, err
-	}
-	socket, ok := conn.(syscall.Conn)
-	if !ok {
-		_ = conn.Close()
-		return nil, feature.SocketEvidence{}, feature.ErrBaselineUnobservable
-	}
-	raw, err := socket.SyscallConn()
-	if err != nil || b.inspectSocket(ctx, "", "", raw) != nil {
-		_ = conn.Close()
-		return nil, feature.SocketEvidence{}, feature.ErrBaselineUnobservable
-	}
-	local, err := netip.ParseAddrPort(conn.LocalAddr().String())
-	if err != nil || local.Addr() != before.source || conn.RemoteAddr().String() != target.String() {
-		_ = conn.Close()
-		return nil, feature.SocketEvidence{}, feature.ErrBaselineUnobservable
-	}
-	after, err := baselineLookup(ctx, handle, addr, local.Addr())
-	if err != nil || after != before || ctx.Err() != nil {
-		_ = conn.Close()
-		return nil, feature.SocketEvidence{}, feature.ErrBaselineUnobservable
-	}
-	return conn, feature.SocketEvidence{Interface: after.name, OutsidePanel: true}, nil
+	conn, evidence, err := b.path.Dial(ctx, network, target)
+	return conn, feature.SocketEvidence{Interface: evidence.Interface, OutsidePanel: evidence.Observed}, blockCheckPathError(err)
 }
 
-func (b hostBaseline) inspectSocket(ctx context.Context, _, _ string, conn syscall.RawConn) error {
-	var valid bool
-	err := conn.Control(func(fd uintptr) {
-		valid = routeevidence.OrdinarySocketMatchesNamespace(int(fd), b.namespace)
-	})
-	if err != nil || !valid {
+func (b hostBaseline) echoICMP(ctx context.Context, addr netip.Addr) (feature.SocketEvidence, error) {
+	if !permitTarget(addr) {
+		return feature.SocketEvidence{}, feature.ErrTargetRejected
+	}
+	evidence, err := b.path.EchoICMP(ctx, addr)
+	return feature.SocketEvidence{Interface: evidence.Interface, OutsidePanel: evidence.Observed}, blockCheckPathError(err)
+}
+
+func blockCheckPathError(err error) error {
+	switch {
+	case errors.Is(err, ordinarypath.ErrUnobservable):
 		return feature.ErrBaselineUnobservable
-	}
-	return ctx.Err()
-}
-
-type baselineRoute struct {
-	name    string
-	index   int
-	source  netip.Addr
-	gateway netip.Addr
-}
-
-func beginBaselineRoute(ctx context.Context, addr netip.Addr) (*netlink.Handle, baselineRoute, error) {
-	handle, err := netlink.NewHandle(unix.NETLINK_ROUTE)
-	if err != nil {
-		return nil, baselineRoute{}, feature.ErrBaselineUnobservable
-	}
-	if err := handle.SetSocketTimeout(250 * time.Millisecond); err != nil {
-		handle.Close()
-		return nil, baselineRoute{}, feature.ErrBaselineUnobservable
-	}
-	route, err := baselineLookup(ctx, handle, addr, netip.Addr{})
-	if err != nil {
-		handle.Close()
-		return nil, baselineRoute{}, err
-	}
-	return handle, route, nil
-}
-
-func baselineLookup(ctx context.Context, handle *netlink.Handle, addr, source netip.Addr) (baselineRoute, error) {
-	family := unix.AF_INET6
-	if addr.Is4() {
-		family = unix.AF_INET
-	}
-	if !routeevidence.OrdinaryRoutingRulesObservable(ctx, family) {
-		return baselineRoute{}, feature.ErrBaselineUnobservable
-	}
-	uid := uint32(os.Geteuid())
-	options := &netlink.RouteGetOptions{UID: &uid}
-	if source.IsValid() {
-		options.SrcAddr = source.AsSlice()
-	}
-	routes, err := handle.RouteGetWithOptions(addr.AsSlice(), options)
-	if err != nil || len(routes) != 1 {
-		return baselineRoute{}, feature.ErrBaselineUnobservable
-	}
-	route := routes[0]
-	if route.Type != unix.RTN_UNICAST || route.Table != unix.RT_TABLE_MAIN || route.LinkIndex <= 0 || len(route.MultiPath) != 0 || route.Encap != nil || route.NewDst != nil || route.Via != nil {
-		return baselineRoute{}, feature.ErrBaselineUnobservable
-	}
-	// A lookup with the connected local address need not echo a preferred
-	// source. When it does, require it to agree with the supplied source.
-	routeSource := source
-	if route.Src != nil {
-		observed, _ := netip.AddrFromSlice(route.Src.IP)
-		if source.IsValid() && observed.Unmap() != source {
-			return baselineRoute{}, feature.ErrBaselineUnobservable
-		}
-		routeSource = observed.Unmap()
-	}
-	if !routeSource.IsGlobalUnicast() {
-		return baselineRoute{}, feature.ErrBaselineUnobservable
-	}
-	link, err := handle.LinkByIndex(route.LinkIndex)
-	if err != nil || link == nil || !baselineLinkObservable(link) {
-		return baselineRoute{}, feature.ErrBaselineUnobservable
-	}
-	gateway, _ := netip.AddrFromSlice(route.Gw)
-	return baselineRoute{name: link.Attrs().Name, index: route.LinkIndex, source: routeSource.Unmap(), gateway: gateway.Unmap()}, nil
-}
-
-func baselineLinkObservable(link netlink.Link) bool {
-	attrs := link.Attrs()
-	if attrs == nil || attrs.Flags&(net.FlagUp|net.FlagLoopback) != net.FlagUp || !operationref.ValidToken(attrs.Name, 64) {
-		return false
-	}
-	switch link.Type() {
-	case "device", "veth", "bond", "bridge", "vlan", "macvlan", "ipvlan":
-		return true
+	case errors.Is(err, ordinarypath.ErrTargetRejected):
+		return feature.ErrTargetRejected
+	case errors.Is(err, ordinarypath.ErrEchoUnavailable):
+		return feature.ErrICMPEchoUnavailable
+	case errors.Is(err, ordinarypath.ErrEchoNotSent):
+		return feature.ErrICMPEchoNotSent
 	default:
-		return false
+		return err
 	}
 }

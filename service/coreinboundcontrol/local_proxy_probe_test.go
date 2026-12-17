@@ -15,7 +15,6 @@ import (
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/sagernet/sing-box/option"
-	M "github.com/sagernet/sing/common/metadata"
 )
 
 func TestLocalProxyProbePerformsAuthenticatedSOCKSHTTPAndMixedTransactions(t *testing.T) {
@@ -158,20 +157,6 @@ func TestProxyPortLeakCheckDistinguishesTokensFromRevisionAndTimestampDigits(t *
 		if !containsProxyPortToken(value, port) {
 			t.Fatalf("port token was not detected: %s", value)
 		}
-	}
-}
-
-func TestLocalProxyNetworkDialerRejectsArbitraryAndUDPTargets(t *testing.T) {
-	server := M.ParseSocksaddr("127.0.0.1:1080")
-	dialer := localProxyNetworkDialer{server: server}
-	if _, err := dialer.DialContext(t.Context(), "tcp", M.ParseSocksaddr("127.0.0.1:1081")); err == nil {
-		t.Fatal("arbitrary TCP destination was accepted")
-	}
-	if _, err := dialer.DialContext(t.Context(), "udp", server); err == nil {
-		t.Fatal("UDP destination was accepted")
-	}
-	if _, err := dialer.ListenPacket(t.Context(), server); err == nil {
-		t.Fatal("fixed SOCKS UDP listener was accepted")
 	}
 }
 
