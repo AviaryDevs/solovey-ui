@@ -778,7 +778,7 @@ func makeZapretSocketRoot(gid uint32, procd bool) error {
 	} else if !errors.Is(err, os.ErrExist) {
 		return err
 	}
-	if err := verifyStandaloneDirectory(zapretSocketRoot, gid); err != nil {
+	if err := brokertransport.VerifySocketDirectory(zapretSocketRoot, gid); err != nil {
 		return err
 	}
 	// No prior generation is accepting sockets here. Remove only our socket
