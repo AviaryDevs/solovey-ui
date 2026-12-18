@@ -6,12 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"golang.org/x/sys/unix"
 )
@@ -24,8 +23,8 @@ func zapretSocketPath(root, generation string) string {
 	return filepath.Join(root, "z-"+generation)
 }
 
-func bindZapretSocketBatch(ctx context.Context, root string, gid uint32, grants []ZapretSocketGrant) ([]*standaloneSocket, error) {
-	endpoints := make([]*standaloneSocket, 0, len(grants))
+func bindZapretSocketBatch(ctx context.Context, root string, gid uint32, grants []ZapretSocketGrant) ([]*brokertransport.OwnedSocket, error) {
+	endpoints := make([]*brokertransport.OwnedSocket, 0, len(grants))
 	for i, grant := range grants {
 		prefix, identity := "z-", grant.Generation
 		if grant.managedEndpoint != "" {
@@ -35,7 +34,7 @@ func bindZapretSocketBatch(ctx context.Context, root string, gid uint32, grants 
 		if err != nil {
 			err = fmt.Errorf("cannot publish Zapret socket %d: %w", i+1, err)
 			for _, bound := range endpoints {
-				err = errors.Join(err, bound.close())
+				err = errors.Join(err, bound.Close())
 			}
 			return nil, err
 		}
@@ -46,36 +45,17 @@ func bindZapretSocketBatch(ctx context.Context, root string, gid uint32, grants 
 
 // Only create a fresh endpoint; a previous Direct config may still refer to
 // an existing path, including one with no live owner.
-func bindZapretEndpoint(ctx context.Context, root string, gid uint32, prefix, generation string, procd bool) (*standaloneSocket, error) {
-	if gid == 0 || (prefix != "z-" && prefix != "t-" && (prefix != "m-" || !procd)) || !validDigest(generation) || !canonicalStandaloneRoot(root) {
+func bindZapretEndpoint(ctx context.Context, root string, gid uint32, prefix, generation string, procd bool) (*brokertransport.OwnedSocket, error) {
+	if gid == 0 || (prefix != "z-" && prefix != "t-" && (prefix != "m-" || !procd)) || !validDigest(generation) {
 		return nil, errZapretSocket
+	}
+	if err := brokertransport.VerifySocketDirectory(root, gid); err != nil {
+		return nil, err
 	}
 	if err := verifyZapretSocketAncestry(root, procd); err != nil {
 		return nil, err
 	}
-	if err := verifyStandaloneDirectory(root, gid); err != nil {
-		return nil, err
-	}
-	path := filepath.Join(root, prefix+generation)
-	if len(path) >= len(unix.RawSockaddrUnix{}.Path) {
-		return nil, errors.New("socket path for Zapret exceeds the Unix address limit")
-	}
-	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
-		return nil, errors.New("socket generation path for Zapret is not vacant")
-	}
-	config := net.ListenConfig{Control: func(_, _ string, raw syscall.RawConn) error {
-		// A client may write immediately after connect, before AcceptUnix.
-		var err error
-		controlErr := raw.Control(func(fd uintptr) {
-			err = unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_PASSCRED, 1)
-		})
-		return errors.Join(controlErr, err)
-	}}
-	listener, err := config.Listen(ctx, "unix", path)
-	if err != nil {
-		return nil, fmt.Errorf("bind Zapret admission socket: %w", err)
-	}
-	return claimBoundBrokerSocket(RolePanel, listener.(*net.UnixListener), path, gid)
+	return brokertransport.BindFreshCredentialSocket(ctx, root, prefix+generation, gid)
 }
 
 func verifyZapretSocketAncestry(root string, procd bool) error {
@@ -126,7 +106,7 @@ func reapManagedZapretEndpoints(root string, gid uint32) error {
 	if _, err := os.Lstat(root); errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
-	if err := verifyStandaloneDirectory(root, gid); err != nil {
+	if err := brokertransport.VerifySocketDirectory(root, gid); err != nil {
 		return err
 	}
 	entries, err := os.ReadDir(root)
@@ -136,7 +116,7 @@ func reapManagedZapretEndpoints(root string, gid uint32) error {
 	for _, entry := range entries {
 		token, managed := strings.CutPrefix(entry.Name(), "m-")
 		if managed && validDigest(token) {
-			if err := prepareStandalonePath(filepath.Join(root, entry.Name()), gid); err != nil {
+			if err := brokertransport.ReapStaleSocket(root, entry.Name(), gid); err != nil {
 				return err
 			}
 		}

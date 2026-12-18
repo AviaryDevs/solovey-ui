@@ -13,7 +13,6 @@ import (
 	"github.com/AviaryDevs/solovey-platform/durablefs"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -1030,12 +1029,7 @@ func runOwnerManifest(ctx context.Context, writers []string, args ...string) err
 		if err != nil {
 			continue
 		}
-		command := exec.CommandContext(ctx, object.ExecPath(0), args...)
-		command.ExtraFiles = []*os.File{object.File()}
-		command.Env = []string{"LANG=C", "LC_ALL=C"}
-		command.Stdout = io.Discard
-		command.Stderr = io.Discard
-		runErr := command.Run()
+		runErr := executableobject.RunQuiet(ctx, object, args...)
 		closeErr := object.Close()
 		return errors.Join(runErr, closeErr)
 	}

@@ -103,15 +103,18 @@ func TestProtectionHostSurfaceUsesThePlatformInventory(t *testing.T) {
 func TestSSHClassificationConsumesOnlyTheTypedSemanticProjection(t *testing.T) {
 	root := moduleRoot(t)
 	checks := []struct {
-		path      string
-		function  string
-		forbidden map[string]bool
+		path, owner string
+		function    string
+		forbidden   map[string]bool
 	}{
-		{"components/server-protection/service/hostsurface/provider.go", "matchSSHProjection", map[string]bool{"Process": true, "Service": true, "Executable": true, "SystemdUnit": true, "ProcdService": true, "ProcdInstance": true}},
-		{"componenthost/management/inventory.go", "IsSSHSurface", map[string]bool{"Process": true, "Service": true, "Executable": true, "SystemdUnit": true, "ProcdService": true, "ProcdInstance": true}},
+		{"components/server-protection/service/hostsurface/provider.go", "", "matchSSHProjection", map[string]bool{"Process": true, "Service": true, "Executable": true, "SystemdUnit": true, "ProcdService": true, "ProcdInstance": true}},
+		{"componenthost/managementevidence/inventory.go", "github.com/AviaryDevs/solovey-host", "IsSSHSurface", map[string]bool{"Process": true, "Service": true, "Executable": true, "SystemdUnit": true, "ProcdService": true, "ProcdInstance": true}},
 	}
 	for _, check := range checks {
 		path := filepath.Join(root, filepath.FromSlash(check.path))
+		if check.owner != "" {
+			path = immutableOwnerSourcePath(t, check.owner, check.path)
+		}
 		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
 		if err != nil {
 			t.Fatal(err)

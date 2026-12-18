@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	hostlifecycle "github.com/AviaryDevs/solovey-host/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/state"
 	"github.com/AviaryDevs/solovey-ui/internal/components/manifest"
@@ -53,12 +54,12 @@ func TestComponentInventoryPreservesEligibilityAndSerializesLifecycle(t *testing
 		switch component.ID {
 		case "telegram":
 			foundTelegram = true
-			if !component.Installed || !component.Enabled || !component.Active || !component.AvailableInBinary || component.ObservedLifecycle.Phase != state.LifecycleStartFailed || component.ObservedLifecycle.ObservedAt == nil {
+			if !component.Installed || !component.Enabled || !component.Active || !component.AvailableInBinary || component.ObservedLifecycle.Phase != hostlifecycle.LifecycleStartFailed || component.ObservedLifecycle.ObservedAt == nil {
 				t.Fatalf("legacy eligibility or observed failure lost on wire: %+v", component)
 			}
 		case absentID:
 			foundAbsent = true
-			if !component.Installed || component.Active || component.AvailableInBinary || component.Version != "" || component.ObservedLifecycle.Phase != state.LifecycleBinaryAbsent {
+			if !component.Installed || component.Active || component.AvailableInBinary || component.Version != "" || component.ObservedLifecycle.Phase != hostlifecycle.LifecycleBinaryAbsent {
 				t.Fatalf("absent owner misrepresented on wire: %+v", component)
 			}
 		}

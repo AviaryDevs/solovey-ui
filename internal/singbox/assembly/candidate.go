@@ -11,6 +11,7 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
@@ -18,7 +19,6 @@ import (
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	entityservices "github.com/AviaryDevs/solovey-ui/internal/entities/services"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
@@ -311,7 +311,7 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 		config = transports.Candidate
 		projection.Config = config
 	}
-	projection.TransportCompatibility = append(projection.TransportCompatibility, entityprotocol.ConfigFindings(config)...)
+	projection.TransportCompatibility = append(projection.TransportCompatibility, entitytls.ProtocolValidator().ConfigFindings(config)...)
 	projection.TLSCompatibility = append(projection.TLSCompatibility, entitytls.TLSConfigFindings(config)...)
 	if semanticErr := diagnostics.FirstError(append(append([]diagnostics.Finding{}, projection.TLSCompatibility...), projection.TransportCompatibility...)); semanticErr != nil {
 		projection.Config = original

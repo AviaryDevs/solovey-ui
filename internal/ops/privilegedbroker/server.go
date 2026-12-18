@@ -27,24 +27,17 @@ type peerAttestationCloser interface {
 }
 
 type Server struct {
-	Registry          *Registry
-	Journal           Journal
-	Attestor          Attestor
-	Audit             func(AuditEvent)
-	Diagnostic        func(DiagnosticEvent)
-	Now               func() time.Time
-	BootID            string
-	dispatcher        brokerstate.Dispatcher
-	transport         *brokertransport.Server
-	auditMu           sync.Mutex
-	denials           map[string]uint64
-	authorityMu       sync.Mutex
-	authorityRevision string
-	retiring          bool
-	authorityActive   uint64
-	authoritySequence uint64
-	authorityCancels  map[uint64]context.CancelFunc
-	authorityIdle     chan struct{}
+	Registry   *Registry
+	Journal    Journal
+	Audit      func(AuditEvent)
+	Diagnostic func(DiagnosticEvent)
+	Now        func() time.Time
+	BootID     string
+	dispatcher brokerstate.Dispatcher
+	transport  *brokertransport.Server
+	auditMu    sync.Mutex
+	denials    map[string]uint64
+	authority  *brokerstate.Authority[Attestor]
 }
 
 // DiagnosticEvent is the closed broker transport for internal evidence sinks.
@@ -128,15 +121,13 @@ func NewServer(registry *Registry, journal Journal, attestor Attestor, bootID st
 	if registry == nil || journal == nil || attestor == nil || bootID == "" {
 		return nil, errors.New("broker server dependencies are required")
 	}
-	server := &Server{Registry: registry, Journal: journal, Attestor: attestor, Now: time.Now,
-		BootID: bootID, transport: brokertransport.NewServer(), denials: make(map[string]uint64, 16),
-		authorityCancels: make(map[uint64]context.CancelFunc), authorityIdle: make(chan struct{})}
-	close(server.authorityIdle)
-	if revision, ok := attestorRevision(attestor); ok {
-		server.authorityRevision = revision
-	} else {
-		server.authorityRevision = Digest([]byte("initial-broker-authority"))
+	server := &Server{Registry: registry, Journal: journal, Now: time.Now,
+		BootID: bootID, transport: brokertransport.NewServer(), denials: make(map[string]uint64, 16)}
+	authority, err := brokerstate.NewAuthority(attestor, Digest([]byte("initial-broker-authority")), server.ShutdownConnections)
+	if err != nil {
+		return nil, err
 	}
+	server.authority = authority
 	for _, role := range []Role{RolePanel, RoleSSHProof} {
 		role := role
 		if _, exists := registry.definition(VerbCapabilities); !exists && role == RolePanel {
@@ -179,7 +170,7 @@ func (s *Server) serveConnection(ctx context.Context, connection *net.UnixConn, 
 	}
 	defer lease.Release()
 	ctx = lease.Context
-	attestor := lease.Attestor
+	attestor := lease.Value
 	_ = connection.SetDeadline(time.Now().Add(2 * time.Minute))
 	peer, err := attestor.Attest(ctx, connection, role)
 	if err == nil {
@@ -231,7 +222,7 @@ func (s *Server) serveConnection(ctx context.Context, connection *net.UnixConn, 
 		return
 	}
 	gate := func() error {
-		if ctx.Err() != nil || !s.authorityCurrent(lease.Revision) {
+		if ctx.Err() != nil || !s.authority.Current(lease.Revision) {
 			return attestationFailure(PeerAttestationGenerationMismatch, errors.New("broker authority generation changed before dispatch"))
 		}
 		if writerAware {

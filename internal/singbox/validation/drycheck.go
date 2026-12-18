@@ -10,7 +10,6 @@ import (
 	corelogging "github.com/AviaryDevs/solovey-runtime/core/logging"
 	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/ssmcache"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
@@ -55,7 +54,7 @@ func decodeConfig(sbConfig []byte) (context.Context, option.Options, error) {
 	if err := diagnostics.FirstError(entitytls.TLSConfigFindings(sbConfig)); err != nil {
 		return ctx, opt, err
 	}
-	if err := diagnostics.FirstError(entityprotocol.ConfigFindings(sbConfig)); err != nil {
+	if err := diagnostics.FirstError(entitytls.ProtocolValidator().ConfigFindings(sbConfig)); err != nil {
 		return ctx, opt, err
 	}
 	if _, err := rules.ValidateRuleConditions(sbConfig); err != nil {

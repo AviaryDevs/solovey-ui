@@ -7,13 +7,14 @@ import (
 	"sync"
 
 	hostlifecycle "github.com/AviaryDevs/solovey-host/componenthost"
+	"github.com/AviaryDevs/solovey-host/componenthost/migrations"
 
+	componentmigrations "github.com/AviaryDevs/solovey-backend/storage/componentmigration"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/enabledstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/lifecycle"
-	componentmigrations "github.com/AviaryDevs/solovey-ui/componenthost/migrations"
 	"github.com/AviaryDevs/solovey-ui/componenthost/registry"
 	"github.com/AviaryDevs/solovey-ui/componenthost/state"
 	"github.com/AviaryDevs/solovey-ui/internal/components/manifest"
@@ -54,7 +55,8 @@ func (s *Supervisor) Migrate(ctx context.Context) error {
 	}
 	defer release()
 	var joined error
-	if err := componentmigrations.EnsureJournal(dbsqlite.DB()); err != nil {
+	db := dbsqlite.DB()
+	if err := componentmigrations.EnsureJournal(db); err != nil {
 		return err
 	}
 	installedOwners, err := installstate.InstalledComponents()
@@ -63,7 +65,7 @@ func (s *Supervisor) Migrate(ctx context.Context) error {
 	}
 	for _, owner := range installedOwners {
 		if _, available := registry.ComponentByID(owner.ID); !available {
-			_ = componentmigrations.RecordUnavailableOwner(dbsqlite.DB(), owner)
+			_ = componentmigrations.RecordUnavailableOwner(db, componentmigrations.InstalledOwner{ID: owner.ID, Delivery: string(owner.Delivery)})
 			return fmt.Errorf("installed component owner %q is unavailable; migrations fail closed", owner.ID)
 		}
 	}
@@ -72,45 +74,40 @@ func (s *Supervisor) Migrate(ctx context.Context) error {
 		return err
 	}
 	for _, component := range components {
-		step, err := componentmigrations.StepFor(component.Manifest)
+		step, err := migrations.StepFor(component.Manifest)
 		if err != nil {
 			return err
 		}
-		run, err := componentmigrations.BeginStep(dbsqlite.DB(), step)
-		if err != nil {
-			return fmt.Errorf("component %q migration admission failed: %w", component.Manifest.ID, err)
-		}
-		if !run {
-			if component.Durable != nil {
-				if err := component.Durable.ValidateLive(ctx); err != nil {
-					joined = errors.Join(joined, err, componentmigrations.RecordValidationFailure(dbsqlite.DB(), step))
-				}
-			}
-			continue
-		}
-		migrator, ok := component.Lifecycle.(lifecycle.Migrator)
-		var migrationErr error
+		var validate func() error
 		if component.Durable != nil {
-			migrationErr = hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error { return component.Durable.Migrate(ctx) })
-		} else if ok {
-			migrationErr = hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error {
-				return migrator.Migrate(ctx, lifecycle.Context{Host: s.host})
-			})
+			validate = func() error { return component.Durable.ValidateLive(ctx) }
 		}
-		finishErr := componentmigrations.FinishStep(dbsqlite.DB(), step, migrationErr)
-		if finishErr != nil {
-			joined = errors.Join(joined, finishErr)
+		migrate := func() error {
+			if component.Durable != nil {
+				return hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error { return component.Durable.Migrate(ctx) })
+			}
+			if migrator, ok := component.Lifecycle.(lifecycle.Migrator); ok {
+				return hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error {
+					return migrator.Migrate(ctx, lifecycle.Context{Host: s.host})
+				})
+			}
+			return nil
 		}
-		if migrationErr != nil {
-			joined = errors.Join(joined, migrationErr)
+		applied, runErr, admissionErr := migrations.Execute(step,
+			func(step migrations.Step) (bool, error) { return componentmigrations.BeginStep(db, step) },
+			func(step migrations.Step, err error) error { return componentmigrations.FinishStep(db, step, err) },
+			migrate, validate, func(step migrations.Step) error { return componentmigrations.RecordValidationFailure(db, step) },
+		)
+		if admissionErr != nil {
+			return fmt.Errorf("component %q migration admission failed: %w", component.Manifest.ID, admissionErr)
+		}
+		if runErr != nil {
+			joined = errors.Join(joined, runErr)
+		}
+		if !applied {
 			continue
 		}
-		if finishErr != nil {
-			// The authoritative journal did not reach APPLIED. Never publish the
-			// compatibility row as if the migration had committed successfully.
-			continue
-		}
-		if err := componentmigrations.RecordApplied(dbsqlite.DB(), component.Manifest); err != nil {
+		if err := componentmigrations.RecordApplied(db, component.Manifest); err != nil {
 			joined = errors.Join(joined, fmt.Errorf("component %q migration journal failed: %w", component.Manifest.ID, err))
 		}
 	}

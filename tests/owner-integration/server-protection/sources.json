@@ -12,7 +12,7 @@
       "asset": "service/firewall/baseline_source_fixture_test.go.txt",
       "package": "service/firewall",
       "file": "baseline_source_fixture_test.go",
-      "sha256": "4cb4a1855007a1dc64eb62776b5aa09d780e69420c35a78fff524efef82a6e32"
+      "sha256": "4ee4afd27aebe0090008a319bc8af028e0ce6986ea7787af4cab39859c02d269"
     },
     {
       "asset": "service/firewall/composition_test.go.txt",

@@ -4,8 +4,13 @@ import (
 	"encoding/json"
 
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/protocol"
 	"github.com/AviaryDevs/solovey-runtime/config/tlschecks"
 )
+
+func ProtocolValidator() protocol.Validator {
+	return protocol.Validator{AdmitTLS: panelTLSAdmission}
+}
 
 func TLSOptionsFindings(side, path string, source json.RawMessage) []diagnostics.Finding {
 	return tlschecks.TLSOptionsFindings(side, path, source, panelTLSAdmission)

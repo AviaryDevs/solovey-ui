@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
 	"github.com/AviaryDevs/solovey-runtime/core/registry"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	"github.com/sagernet/sing-box/option"
 	M "github.com/sagernet/sing/common/metadata"
 )

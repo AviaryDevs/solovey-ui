@@ -205,7 +205,7 @@ func (p installedZapretProfile) verifyTUN(ctx context.Context, req *zapretactiva
 	if req.Address.Addr().BitLen() != p.TUN.Scope.Client.BitLen() {
 		return errors.New("installed Zapret TUN inbound address and operator ingress scope must use the same IP family")
 	}
-	if err := checkZapretTUNDevice(); err != nil {
+	if err := routeevidence.CheckZapretTUNDevice(); err != nil {
 		return fmt.Errorf("broker TUN capability: %w", err)
 	}
 	iface, err := net.InterfaceByName(p.Interface)

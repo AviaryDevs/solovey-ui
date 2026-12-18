@@ -283,7 +283,9 @@ func componentImportAllowed(rel, imported string) bool {
 	// These profile-gated edges bind the selected feature to Panel storage and
 	// to the installed broker's wire format.
 	if imported == modulePath+"/components/zapret/binding/dnspath" {
-		return rel == "internal/entities/outbounds/zapret_catalog.go"
+		return rel == "internal/entities/outbounds/zapret_catalog.go" ||
+			rel == "internal/ops/privilegedbroker/zapret_systemd_linux.go" ||
+			rel == "internal/ops/privilegedbroker/zapret_systemd_profile_linux_test.go"
 	}
 	if imported == modulePath+"/components/zapret/binding/tunprofile" {
 		switch rel {

@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-host/subscriptions/canonical"
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
 	"github.com/AviaryDevs/solovey-runtime/subscriptions/parser"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 )
 
 func TestXHTTPRepresentationsKeepEndpointIdentity(t *testing.T) {

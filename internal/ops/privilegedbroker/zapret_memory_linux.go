@@ -10,14 +10,10 @@ import (
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding/engineinput"
 	"github.com/AviaryDevs/solovey-platform/memoryevidence"
-	"github.com/AviaryDevs/solovey-platform/mountevidence"
 	"github.com/AviaryDevs/solovey-platform/processevidence"
-	"github.com/shirou/gopsutil/v4/mem"
 )
 
 var errZapretMemoryEvidence = errors.New("installed Zapret memory headroom could not be verified")
-
-const zapretCgroupRoot = "/sys/fs/cgroup"
 
 func checkZapretMemoryBudget(ctx context.Context, layout installedZapretLayout, command ZapretEngineCommand, activePID int) error {
 	limits, err := observeZapretMemoryLimits(ctx)
@@ -43,32 +39,16 @@ func checkZapretMemoryBudget(ctx context.Context, layout installedZapretLayout, 
 }
 
 func observeZapretMemoryLimits(ctx context.Context) (engineinput.MemoryLimits, error) {
-	host, err := mem.VirtualMemoryWithContext(ctx)
+	observed, err := memoryevidence.ObserveExecutionHeadroom(ctx)
 	if err != nil {
-		return engineinput.MemoryLimits{}, fmt.Errorf("%w: Host MemAvailable is unavailable", errZapretMemoryEvidence)
+		return engineinput.MemoryLimits{}, fmt.Errorf("%w: %s", errZapretMemoryEvidence, err)
 	}
-	limits := engineinput.MemoryLimits{Hard: engineinput.Headroom{Source: "Host MemAvailable", Bytes: host.Available}}
-	if cgroup2Filesystem(zapretCgroupRoot) {
-		mount, mountErr := mountevidence.ObserveUniqueMount(zapretCgroupRoot)
-		before := processevidence.SelfCgroup()
-		leaf, ok := processevidence.UnifiedCgroup(before)
-		if mountErr != nil || mount.MountPoint != zapretCgroupRoot || mount.Root != "/" || !ok {
-			return engineinput.MemoryLimits{}, fmt.Errorf("%w: broker cgroup v2 membership or mount is unavailable", errZapretMemoryEvidence)
-		}
-		observed, err := memoryevidence.ReadDescendantHeadroom(zapretCgroupRoot, leaf)
-		after := processevidence.SelfCgroup()
-		if err != nil {
-			return engineinput.MemoryLimits{}, fmt.Errorf("%w: %s", errZapretMemoryEvidence, err)
-		}
-		if before.CgroupRevision != after.CgroupRevision {
-			return engineinput.MemoryLimits{}, fmt.Errorf("%w: broker cgroup v2 membership changed", errZapretMemoryEvidence)
-		}
-		if observed.Hard.Finite && observed.Hard.Bytes < limits.Hard.Bytes {
-			limits.Hard = engineinput.Headroom{Source: "broker cgroup v2 memory.max", Bytes: observed.Hard.Bytes}
-		}
-		if observed.High.Finite {
-			limits.Throttle = engineinput.Headroom{Source: "broker cgroup v2 memory.high", Bytes: observed.High.Bytes}
-		}
+	limits := engineinput.MemoryLimits{Hard: engineinput.Headroom{Source: "Host MemAvailable", Bytes: observed.HostAvailable}}
+	if hard := observed.Cgroup.Hard; hard.Finite && hard.Bytes < limits.Hard.Bytes {
+		limits.Hard = engineinput.Headroom{Source: "broker cgroup v2 memory.max", Bytes: hard.Bytes}
+	}
+	if high := observed.Cgroup.High; high.Finite {
+		limits.Throttle = engineinput.Headroom{Source: "broker cgroup v2 memory.high", Bytes: high.Bytes}
 	}
 	return limits, nil
 }

@@ -14,7 +14,6 @@ import (
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/subscriptions/uri/codec"
 	clientfacts "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	"github.com/AviaryDevs/solovey-ui/util/secretbox"
 )
@@ -250,7 +249,7 @@ func inboundOutboundConfig(configs map[string]interface{}, inbound *model.Inboun
 		if err != nil {
 			return nil, err
 		}
-		if err := diagnostics.FirstError(entityprotocol.CurrentFindings(protocol, "outbound", "subscription", raw)); err != nil {
+		if err := diagnostics.FirstError(entitytls.ProtocolValidator().CurrentFindings(protocol, "outbound", "subscription", raw)); err != nil {
 			return nil, err
 		}
 	}

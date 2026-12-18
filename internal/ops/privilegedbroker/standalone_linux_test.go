@@ -19,7 +19,7 @@ func TestStandaloneTransportOwnsBothFixedRolesAndRejectsCollision(t *testing.T) 
 	if err := os.Chown(root, 0, socketGID); err != nil || os.Chmod(root, 0o750) != nil {
 		t.Fatal("prepare root-owned socket fixture")
 	}
-	set, err := openStandaloneTransportAt(root, socketGID)
+	set, err := openStandaloneListeners(root, socketGID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestStandaloneTransportOwnsBothFixedRolesAndRejectsCollision(t *testing.T) 
 			t.Fatalf("role %q socket identity is unsafe", role)
 		}
 	}
-	if _, err := openStandaloneTransportAt(root, socketGID); err == nil {
+	if _, err := openStandaloneListeners(root, socketGID); err == nil {
 		t.Fatal("second standalone broker acquired active sockets")
 	}
 	if err := set.Close(); err != nil {
@@ -50,7 +50,7 @@ func TestStandaloneTransportOwnsBothFixedRolesAndRejectsCollision(t *testing.T) 
 	}
 }
 
-func TestStandaloneTransportReplacesOnlyExpectedStaleSocket(t *testing.T) {
+func TestStandaloneTransportClosesFirstRoleIfSecondRoleCannotBind(t *testing.T) {
 	if os.Geteuid() != 0 {
 		t.Skip("TARGET_EVIDENCE_REQUIRED: root ownership is required for standalone namespace tests")
 	}
@@ -59,67 +59,18 @@ func TestStandaloneTransportReplacesOnlyExpectedStaleSocket(t *testing.T) {
 	if err := os.Chown(root, 0, socketGID); err != nil || os.Chmod(root, 0o750) != nil {
 		t.Fatal("prepare root-owned socket fixture")
 	}
-	path := filepath.Join(root, filepath.Base(DefaultSocketPath))
-	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
-	if err != nil {
+	foreignPath := filepath.Join(root, filepath.Base(ProofSocketPath))
+	if err := os.WriteFile(foreignPath, []byte("fixture"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	listener.SetUnlinkOnClose(false)
-	if err := listener.Close(); err != nil || os.Chown(path, 0, socketGID) != nil || os.Chmod(path, 0o660) != nil {
-		t.Fatal("prepare expected stale socket")
+	if set, err := openStandaloneListeners(root, socketGID); err == nil || set != nil {
+		_ = set.Close()
+		t.Fatal("partial bind published a Panel-only listener")
 	}
-	set, err := openStandaloneTransportAt(root, socketGID)
-	if err != nil {
-		t.Fatalf("expected stale socket was not replaced: %v", err)
+	if _, err := os.Lstat(filepath.Join(root, filepath.Base(DefaultSocketPath))); !os.IsNotExist(err) {
+		t.Fatalf("partial bind left the Panel socket: %v", err)
 	}
-	if err := set.Close(); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestStandaloneTransportRefusesWrongStaleSocketMode(t *testing.T) {
-	if os.Geteuid() != 0 {
-		t.Skip("TARGET_EVIDENCE_REQUIRED: root ownership is required for standalone namespace tests")
-	}
-	root := t.TempDir()
-	const socketGID = 1
-	if err := os.Chown(root, 0, socketGID); err != nil || os.Chmod(root, 0o750) != nil {
-		t.Fatal("prepare root-owned socket fixture")
-	}
-	path := filepath.Join(root, filepath.Base(DefaultSocketPath))
-	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	listener.SetUnlinkOnClose(false)
-	if err := listener.Close(); err != nil || os.Chown(path, 0, socketGID) != nil || os.Chmod(path, 0o600) != nil {
-		t.Fatal("prepare wrong-mode stale socket")
-	}
-	if _, err := openStandaloneTransportAt(root, socketGID); err == nil {
-		t.Fatal("wrong-mode stale socket was removed")
-	}
-}
-
-func TestStandaloneTransportRefusesUnknownStaleObjects(t *testing.T) {
-	if os.Geteuid() != 0 {
-		t.Skip("TARGET_EVIDENCE_REQUIRED: root ownership is required for standalone namespace tests")
-	}
-	const socketGID = 1
-	for name, prepare := range map[string]func(string) error{
-		"regular": func(path string) error { return os.WriteFile(path, []byte("foreign"), 0o660) },
-		"symlink": func(path string) error { return os.Symlink("missing", path) },
-	} {
-		t.Run(name, func(t *testing.T) {
-			root := t.TempDir()
-			if err := os.Chown(root, 0, socketGID); err != nil || os.Chmod(root, 0o750) != nil {
-				t.Fatal("prepare root-owned socket fixture")
-			}
-			if err := prepare(filepath.Join(root, filepath.Base(DefaultSocketPath))); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := openStandaloneTransportAt(root, socketGID); err == nil {
-				t.Fatal("unknown stale object was removed")
-			}
-		})
+	if content, err := os.ReadFile(foreignPath); err != nil || string(content) != "fixture" {
+		t.Fatalf("partial bind changed the existing proof path: %q %v", content, err)
 	}
 }

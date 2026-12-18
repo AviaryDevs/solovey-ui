@@ -3,16 +3,14 @@
 package updatebroker
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"slices"
 	"strings"
-	"syscall"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	"github.com/AviaryDevs/solovey-platform/systemdexec"
 )
 
@@ -114,33 +112,12 @@ func validReleaseControlArgs(args []string) bool {
 }
 
 func runReleaseSystemctl(ctx context.Context, object releaseControlObject, args []string) ([]byte, error) {
-	if ctx == nil || ctx.Err() != nil || !validReleaseControlArgs(args) || object == nil || object.File() == nil ||
-		object.ExecPath(0) == "" || object.Revalidate() != nil {
+	if !validReleaseControlArgs(args) {
 		return nil, errReleaseControl
 	}
-	bounded, cancel := context.WithTimeout(ctx, releaseControlTimeout)
-	defer cancel()
-	command := exec.CommandContext(bounded, object.ExecPath(0), args...)
-	command.Args[0] = object.Label()
-	command.ExtraFiles = []*os.File{object.File()}
-	command.Dir, command.Env = "/", []string{"LANG=C", "LC_ALL=C"}
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
-	command.Cancel = func() error {
-		if command.Process == nil {
-			return os.ErrProcessDone
-		}
-		err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return os.ErrProcessDone
-		}
-		return err
-	}
-	command.WaitDelay = 250 * time.Millisecond
-	output := boundedProviderCheckOutput{limit: 16 << 10}
-	diagnostics := boundedProviderCheckOutput{limit: 16 << 10}
-	command.Stdout, command.Stderr = &output, &diagnostics
-	if command.Run() != nil || bounded.Err() != nil || object.Revalidate() != nil {
+	output, err := executableobject.RunIsolated(ctx, object, releaseControlTimeout, 16<<10, nil, nil, args...)
+	if err != nil {
 		return nil, errReleaseControl
 	}
-	return bytes.Clone(output.Bytes()), nil
+	return output, nil
 }

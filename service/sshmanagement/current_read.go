@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	managementregistry "github.com/AviaryDevs/solovey-ui/componenthost/management"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
@@ -58,7 +59,7 @@ type CurrentReadV1 struct {
 	Posture      *domain.SSHPostureV1                 `json:"posture"`
 	Endpoints    []hostresources.ManagementEndpointV1 `json:"endpoints"`
 	Capabilities domain.CapabilitySetV1               `json:"capabilities"`
-	Recovery     managementregistry.EvidenceSnapshot  `json:"recovery"`
+	Recovery     managementevidence.EvidenceSnapshot  `json:"recovery"`
 	ReasonCodes  []domain.ReasonCode                  `json:"reasonCodes"`
 	ValidatedAt  time.Time                            `json:"validatedAt"`
 }

@@ -11,6 +11,7 @@ import (
 
 	ops "github.com/AviaryDevs/solovey-backend/operations/coordination"
 	wire "github.com/AviaryDevs/solovey-contracts/management/v1"
+	hostlifecycle "github.com/AviaryDevs/solovey-host/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/health"
 	"github.com/AviaryDevs/solovey-ui/componenthost/hostref"
 	"github.com/AviaryDevs/solovey-ui/componenthost/resources"
@@ -65,7 +66,7 @@ func TestSharedStateVectorsThroughActualOwnerProjections(t *testing.T) {
 			case "component":
 				m := manifest.Manifest{ID: "test-owner", Version: "1.0.0", Actions: []string{}}
 				component := state.Component{ID: m.ID, Installed: v.Installed, Enabled: v.Enabled, Active: v.Enabled, AvailableInBinary: v.Available,
-					ObservedLifecycle: state.LifecycleObservation{Phase: v.Lifecycle, InstanceRetention: state.InstanceUnknown}}
+					ObservedLifecycle: hostlifecycle.LifecycleObservation{Phase: v.Lifecycle, InstanceRetention: hostlifecycle.InstanceUnknown}}
 				var check *health.Result
 				if v.Health != "" {
 					status := health.StatusOK
@@ -150,7 +151,7 @@ func TestSharedStateVectorsThroughActualOwnerProjections(t *testing.T) {
 				old.RecordStart("test-owner", true)
 				_, stillCurrent := old.Snapshot("test-owner")
 				observed, currentOK := current.Snapshot("test-owner")
-				if stillCurrent != v.Valid || !currentOK || observed.Phase != state.LifecycleStartFailed || v.Generation == v.ResultGeneration {
+				if stillCurrent != v.Valid || !currentOK || observed.Phase != hostlifecycle.LifecycleStartFailed || v.Generation == v.ResultGeneration {
 					t.Fatal("late publisher replaced current lifecycle")
 				}
 			case "artifact":

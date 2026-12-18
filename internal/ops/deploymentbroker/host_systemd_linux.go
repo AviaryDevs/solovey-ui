@@ -13,7 +13,6 @@ import (
 	"github.com/AviaryDevs/solovey-platform/durablefs"
 	"io"
 	"os"
-	"os/exec"
 	"os/user"
 	"path/filepath"
 	"strconv"
@@ -478,22 +477,18 @@ func activeSystemdProfile(properties map[string]string) (domain.ProfileID, []byt
 }
 
 func (h *Host) run(ctx context.Context, args ...string) ([]byte, error) {
-	if h == nil || h.systemctl == nil || h.systemctl.File() == nil || h.systemctl.Revalidate() != nil {
+	if h == nil {
 		return nil, errors.New("systemd control executable object is unavailable")
 	}
-	bounded, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	command := exec.CommandContext(bounded, h.systemctl.ExecPath(0), args...)
-	command.Args[0] = h.systemctl.Label()
-	command.ExtraFiles = []*os.File{h.systemctl.File()}
-	command.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C", "LC_ALL=C"}
-	var buffer limitBuffer
-	command.Stdout, command.Stderr = &buffer, &buffer
-	err := command.Run()
-	if buffer.truncated || bounded.Err() != nil {
-		return buffer.data.Bytes(), errors.New("systemd operation exceeded its bound")
+	output, err := executableobject.RunCombined(ctx, h.systemctl, 30*time.Second, 256<<10, nil, args...)
+	switch err {
+	case executableobject.ErrUnavailable:
+		return nil, errors.New("systemd control executable object is unavailable")
+	case executableobject.ErrExecutionBound:
+		return output, errors.New("systemd operation exceeded its bound")
+	default:
+		return output, err
 	}
-	return buffer.data.Bytes(), err
 }
 
 func (h *Host) directiveCapability(ctx context.Context, unitPath, versionOutput string) (domain.Availability, string) {
@@ -517,18 +512,10 @@ func (h *Host) directiveCapability(ctx context.Context, unitPath, versionOutput 
 		versionOutput = string(output)
 	}
 	version, versionOK := systemdVersionNumber(versionOutput)
-	bounded, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
 	supported := false
 	if versionOK && version >= 249 {
-		command := exec.CommandContext(bounded, h.systemdAnalyze.ExecPath(0), "verify", "--man=no", "--recursive-errors=yes", unitPath)
-		command.Args[0] = h.systemdAnalyze.Label()
-		command.ExtraFiles = []*os.File{h.systemdAnalyze.File()}
-		command.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C", "LC_ALL=C"}
-		var buffer limitBuffer
-		command.Stdout, command.Stderr = &buffer, &buffer
-		err := command.Run()
-		supported = err == nil && !buffer.truncated && bounded.Err() == nil
+		_, err := executableobject.RunCombined(ctx, h.systemdAnalyze, 20*time.Second, 256<<10, nil, "verify", "--man=no", "--recursive-errors=yes", unitPath)
+		supported = err == nil
 	}
 	revision := domain.Revision(struct {
 		Unit, UnitRevision, AnalyzerRevision, Version string
@@ -538,26 +525,6 @@ func (h *Host) directiveCapability(ctx context.Context, unitPath, versionOutput 
 		return domain.Available, revision
 	}
 	return domain.Unavailable, revision
-}
-
-type limitBuffer struct {
-	data      bytes.Buffer
-	truncated bool
-}
-
-func (b *limitBuffer) Write(value []byte) (int, error) {
-	length := len(value)
-	remaining := 256<<10 - b.data.Len()
-	if remaining <= 0 {
-		b.truncated = b.truncated || length > 0
-		return length, nil
-	}
-	if len(value) > remaining {
-		value = value[:remaining]
-		b.truncated = true
-	}
-	_, _ = b.data.Write(value)
-	return length, nil
 }
 
 func decodeEmpty(request broker.Request) error {
@@ -1547,5 +1514,3 @@ func (h *Host) time() time.Time {
 	}
 	return time.Now().UTC().Truncate(time.Second)
 }
-
-var _ io.Writer = (*limitBuffer)(nil)

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-platform/memoryevidence"
 	"github.com/AviaryDevs/solovey-platform/processevidence"
 	"golang.org/x/sys/unix"
 )
@@ -70,7 +71,7 @@ func TestSystemdRequiredCgroupAbsenceFailsClosed(t *testing.T) {
 }
 
 func TestCgroupAuthorityFilesystemOwnershipAndAncestryValidation(t *testing.T) {
-	if !safeRootCgroupDirectory("/sys/fs/cgroup") || !cgroup2Filesystem("/sys/fs/cgroup") {
+	if !safeRootCgroupDirectory("/sys/fs/cgroup") || !memoryevidence.IsCgroup2Filesystem("/sys/fs/cgroup") {
 		t.Fatal("Linux cgroup-v2 root did not satisfy the production authority checks")
 	}
 	root, err := os.MkdirTemp("/root", "solovey-cgroup-authority-")
@@ -81,7 +82,7 @@ func TestCgroupAuthorityFilesystemOwnershipAndAncestryValidation(t *testing.T) {
 	if !safeRootCgroupDirectory(root) {
 		t.Fatal("root-owned non-writable ancestry was rejected")
 	}
-	if cgroup2Filesystem(root) {
+	if memoryevidence.IsCgroup2Filesystem(root) {
 		t.Fatal("ordinary filesystem was accepted as cgroup-v2 authority")
 	}
 	writable := filepath.Join(root, "writable")

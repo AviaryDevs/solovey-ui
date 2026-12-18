@@ -10,6 +10,7 @@ import (
 	"github.com/AviaryDevs/solovey-component-server-protection/domain"
 	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionresources "github.com/AviaryDevs/solovey-component-server-protection/service/resources"
+	"github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	neutralfallback "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	managementregistry "github.com/AviaryDevs/solovey-ui/componenthost/management"
@@ -218,7 +219,7 @@ func (h Handler) posture(c *gin.Context) {
 	pathContracts := make([]hostresources.RecoveryPathV1, 0, len(evidence.Paths))
 	invalidPaths := len(evidence.ReasonCodes)
 	for _, value := range evidence.Paths {
-		value = managementregistry.Effective(value, management, now)
+		value = managementevidence.Effective(value, management, now)
 		if !hostresources.RecoveryPathValid(value, now) {
 			invalidPaths++
 			continue

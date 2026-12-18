@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/AviaryDevs/solovey-platform/memoryevidence"
 	processevidence "github.com/AviaryDevs/solovey-platform/processevidence"
 	"golang.org/x/sys/unix"
 )
@@ -122,7 +123,7 @@ func processProcdCgroup(pid int, service, instance string) (procdCgroupEvidence,
 	if errors.Is(err, os.ErrNotExist) {
 		return procdCgroupEvidence{availability: processevidence.CgroupUnavailable, revision: Digest([]byte("procd-cgroup-root-absent"))}, nil
 	}
-	if err != nil || !safeRootCgroupDirectory(procdCgroupRoot) || !cgroup2Filesystem(procdCgroupRoot) {
+	if err != nil || !safeRootCgroupDirectory(procdCgroupRoot) || !memoryevidence.IsCgroup2Filesystem(procdCgroupRoot) {
 		return procdCgroupEvidence{}, errors.New("procd cgroup authority root is unsafe")
 	}
 	serviceRoot := filepath.Join(procdCgroupRoot, service)
@@ -164,11 +165,6 @@ func safeRootCgroupDirectory(path string) bool {
 			return true
 		}
 	}
-}
-
-func cgroup2Filesystem(path string) bool {
-	stat := unix.Statfs_t{}
-	return unix.Statfs(path, &stat) == nil && stat.Type == unix.CGROUP2_SUPER_MAGIC
 }
 
 func parseProcdCgroup(data []byte, service, instance string) (string, bool, error) {

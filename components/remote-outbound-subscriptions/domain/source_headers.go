@@ -8,9 +8,9 @@ import (
 	"errors"
 
 	feature "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
+	subexternal "github.com/AviaryDevs/solovey-runtime/subscriptions/external"
 	"github.com/AviaryDevs/solovey-ui/componenthost/secretref"
 	"github.com/AviaryDevs/solovey-ui/internal/secrets/ownerdb"
-	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
 	"gorm.io/gorm"
 )
 

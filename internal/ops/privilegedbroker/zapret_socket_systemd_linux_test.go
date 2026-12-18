@@ -124,7 +124,7 @@ func TestSystemdZapretSocketBroker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = endpoint.close() })
+	t.Cleanup(func() { _ = endpoint.Close() })
 	done := make(chan error, 1)
 	go func() {
 		done <- srv.serveZapretSockets(ctx, endpoint, grant, func(_ context.Context, got ZapretSocketGrant, _ int, admit func() error) error {
@@ -158,7 +158,7 @@ func TestSystemdZapretSocketBroker(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(endpoint.path); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Lstat(endpoint.Path()); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("retired endpoint still exists: %v", err)
 	}
 	t.Log("ZAPRET_GENERATION_SOCKET=PASS; EARLY_CREDENTIALS_AND_STALE_PATH_REFUSAL=PASS")
@@ -172,8 +172,8 @@ func proveZapretSocketBeforeAccept(t *testing.T, ctx context.Context, root strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer endpoint.close()
-	client, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: endpoint.path, Net: "unix"})
+	defer endpoint.Close()
+	client, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: endpoint.Path(), Net: "unix"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func proveZapretSocketBeforeAccept(t *testing.T, ctx context.Context, root strin
 	if _, _, err := client.WriteMsgUnix([]byte{1}, unix.UnixRights(fd), nil); err != nil {
 		t.Fatal(err)
 	}
-	conn, err := endpoint.listener.AcceptUnix()
+	conn, err := endpoint.Listener().AcceptUnix()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,15 +195,15 @@ func proveZapretSocketBeforeAccept(t *testing.T, ctx context.Context, root strin
 	if err != nil || writer != (WriterCredentials{PID: os.Getpid(), UID: 0, GID: 0}) {
 		t.Fatalf("credentials queued before accept were not captured: %+v, %v", writer, err)
 	}
-	if err := endpoint.listener.Close(); err != nil {
+	if err := endpoint.Listener().Close(); err != nil {
 		t.Fatal(err)
 	}
 	if other, err := bindZapretEndpoint(ctx, root, 65534, "z-", generation, false); err == nil {
-		_ = other.close()
+		_ = other.Close()
 		t.Fatal("rebound a previous generation's stale endpoint")
 	}
-	if got, err := inspectStandaloneSocket(endpoint.path, 65534); err != nil || got != endpoint.identity {
-		t.Fatalf("rebind altered the stale endpoint: %+v, %v", got, err)
+	if err := endpoint.VerifyPath(endpoint.Path()); err != nil {
+		t.Fatalf("rebind altered the stale endpoint: %v", err)
 	}
 }
 

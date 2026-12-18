@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/componentroutes"
+	hostlifecycle "github.com/AviaryDevs/solovey-host/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/state"
 	"github.com/AviaryDevs/solovey-ui/internal/components/manifest"
 	componentprofile "github.com/AviaryDevs/solovey-ui/internal/components/profile"
@@ -15,7 +16,7 @@ import (
 
 func TestRuntimeInventoryWireParity(t *testing.T) {
 	observed := time.Date(2026, 11, 17, 0, 1, 2, 345, time.UTC)
-	for _, components := range [][]state.Component{nil, {}, {{ID: "telegram", Name: "Telegram", Version: "1", Since: "2026", Delivery: manifest.DeliveryInProcess, DefaultEnabled: true, TokenScopes: []string{"telegram"}, Installed: true, Enabled: true, Active: true, AvailableInBinary: true, ObservedLifecycle: state.LifecycleObservation{Phase: state.LifecycleStartFailed, InstanceRetention: state.InstanceUnknown, Source: "componenthost.supervisor", ObservedAt: &observed, ReasonCode: "START_FAILED"}}, {ID: "absent", Installed: true, ObservedLifecycle: state.LifecycleObservation{Phase: state.LifecycleBinaryAbsent}}}} {
+	for _, components := range [][]state.Component{nil, {}, {{ID: "telegram", Name: "Telegram", Version: "1", Since: "2026", Delivery: manifest.DeliveryInProcess, DefaultEnabled: true, TokenScopes: []string{"telegram"}, Installed: true, Enabled: true, Active: true, AvailableInBinary: true, ObservedLifecycle: hostlifecycle.LifecycleObservation{Phase: hostlifecycle.LifecycleStartFailed, InstanceRetention: hostlifecycle.InstanceUnknown, Source: "componenthost.supervisor", ObservedAt: &observed, ReasonCode: "START_FAILED"}}, {ID: "absent", Installed: true, ObservedLifecycle: hostlifecycle.LifecycleObservation{Phase: hostlifecycle.LifecycleBinaryAbsent}}}} {
 		before, err := json.Marshal(struct {
 			BinaryProfile string            `json:"binaryProfile"`
 			Components    []state.Component `json:"components"`

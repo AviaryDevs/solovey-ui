@@ -9,6 +9,7 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
@@ -16,8 +17,8 @@ import (
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
+	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
@@ -165,7 +166,7 @@ func DecodeForSave(tx *gorm.DB, data json.RawMessage) (model.Inbound, error) {
 	if err != nil {
 		return inbound, err
 	}
-	if err := diagnostics.FirstError(entityprotocol.CurrentFindings(inbound.Type, "inbound", "inbound.options", prepared.Candidate)); err != nil {
+	if err := diagnostics.FirstError(entitytls.ProtocolValidator().CurrentFindings(inbound.Type, "inbound", "inbound.options", prepared.Candidate)); err != nil {
 		return inbound, err
 	}
 	inbound.Options = prepared.Candidate

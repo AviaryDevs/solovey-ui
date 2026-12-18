@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	managementregistry "github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
-	managementregistry "github.com/AviaryDevs/solovey-ui/componenthost/management"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	domain "github.com/AviaryDevs/solovey-ui/internal/sshmanagement"
 	logger2 "github.com/AviaryDevs/solovey-ui/logger"

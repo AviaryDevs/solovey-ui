@@ -10,6 +10,7 @@ import (
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
@@ -18,9 +19,9 @@ import (
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
+	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"gorm.io/gorm"
@@ -267,7 +268,7 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle 
 	if err != nil {
 		return nil, err
 	}
-	if err := diagnostics.FirstError(entityprotocol.StoredOutboundFindings(outbound.Type, "outbound.options", nativeOptions)); err != nil {
+	if err := diagnostics.FirstError(entitytls.ProtocolValidator().StoredOutboundFindings(outbound.Type, "outbound.options", nativeOptions)); err != nil {
 		return nil, err
 	}
 	if err := validateNativeGroupCandidate(tx, outbound); err != nil {
