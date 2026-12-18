@@ -2182,54 +2182,6 @@
     },
     {
       "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/clash.go",
-      "symbol": "RenderClash",
-      "digest": "24b0e033b6d812612d6ce641c5c29656bdc88406ac7b9d54fb9531dfc1ea26f5"
-    },
-    {
-      "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/clash.go",
-      "symbol": "RenderClash",
-      "digest": "24b0e033b6d812612d6ce641c5c29656bdc88406ac7b9d54fb9531dfc1ea26f5"
-    },
-    {
-      "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/json.go",
-      "symbol": "ApplyJSONOptions",
-      "digest": "627c5a1516253e119415871de880fa3f4b799c6b60e20e959decfd4570b6090e"
-    },
-    {
-      "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/json.go",
-      "symbol": "insertDirectRouteRules",
-      "digest": "ceea05376850dce9b932593480876b3cb461c8314e42a5c5238696cddb33a37a"
-    },
-    {
-      "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/json.go",
-      "symbol": "jsonRuntimeOutbound",
-      "digest": "517f382868840ab7ace71c15b60a5659284c014b72046314f70a12efdbfc06ea"
-    },
-    {
-      "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/json.go",
-      "symbol": "jsonRuntimeOutbound",
-      "digest": "517f382868840ab7ace71c15b60a5659284c014b72046314f70a12efdbfc06ea"
-    },
-    {
-      "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/xray.go",
-      "symbol": "RenderXray",
-      "digest": "66698f8709e02fa41357be7b7229da149b0fe03b44b49466cbaaf95038b779ac"
-    },
-    {
-      "rule": "direct-policy",
-      "path": "internal/subscriptions/formats/xray.go",
-      "symbol": "RenderXray",
-      "digest": "66698f8709e02fa41357be7b7229da149b0fe03b44b49466cbaaf95038b779ac"
-    },
-    {
-      "rule": "direct-policy",
       "path": "internal/subscriptions/local/outbounds.go",
       "symbol": "PrependDefaultJSONOutbounds",
       "digest": "e281f93fb37579c9785d174ade4304590a3358ccefe5a57f8adbd32efed4d34c"

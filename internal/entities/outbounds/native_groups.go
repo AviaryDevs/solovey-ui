@@ -88,10 +88,11 @@ type runtimeOutboundView struct {
 	groups    groupcomposition.OutboundIndex
 	facts     map[string]entitycapabilities.Fact
 	directTag string
+	selected  runtimeprojection.ServingRows
 }
 
-func loadRuntimeOutboundView(db *gorm.DB) (runtimeOutboundView, error) {
-	view := runtimeOutboundView{directTag: DirectFallbackTag(db)}
+func loadRuntimeOutboundView(db *gorm.DB, selected runtimeprojection.ServingRows) (runtimeOutboundView, error) {
+	view := runtimeOutboundView{directTag: DirectFallbackTag(db), selected: selected}
 	var rows []model.Outbound
 	if err := db.Order(entityorder.Clause).Find(&rows).Error; err != nil {
 		return view, err
@@ -101,15 +102,24 @@ func loadRuntimeOutboundView(db *gorm.DB) (runtimeOutboundView, error) {
 	if err != nil {
 		return view, err
 	}
-	view.facts, err = runtimeprojection.OutboundEligibility(rows)
+	if selected == nil {
+		view.facts, err = runtimeprojection.OutboundEligibility(rows)
+	}
 	return view, err
+}
+
+func (v runtimeOutboundView) includes(row *model.Outbound) bool {
+	if v.selected != nil {
+		return v.selected(row.Id)
+	}
+	return v.facts[row.Tag].Available
 }
 
 // Canonical members retain one runtime instance and credential owner. Anonymous
 // native selectors borrow those instances, including their mutable selection
 // and Panel health policy, while the outer group owns the native wire protocol.
 func (v runtimeOutboundView) render(db *gorm.DB, row model.Outbound) (json.RawMessage, error) {
-	if !v.facts[row.Tag].Available {
+	if !v.includes(&row) {
 		return nil, fmt.Errorf("OUTBOUND_GROUP_MEMBER_UNAVAILABLE")
 	}
 	if row.Type == shared.FailoverType {

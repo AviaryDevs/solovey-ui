@@ -5,27 +5,24 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/netip"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
+	"github.com/AviaryDevs/solovey-runtime/config/zapretcore"
 	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"github.com/AviaryDevs/solovey-runtime/core/transportshape"
-	"github.com/AviaryDevs/solovey-runtime/network/planner"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
-	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"
 )
 
-const zapretOption = "zapret"
+const zapretOption = zapretcore.BindingOption
 const zapretBindingRevisionField = "zapretBindingRevision"
 
 var (
-	ErrZapretPacketPathUnqualified   = errors.New("ZAPRET_PACKET_PATH_UNQUALIFIED: a ready installed Zapret profile is required for this outbound")
-	errZapretBindingInvalid          = errors.New("ZAPRET_BINDING_INVALID: expected an outbound strategy binding")
+	ErrZapretPacketPathUnqualified   = zapretcore.ErrPacketPathUnqualified
+	errZapretBindingInvalid          = zapretcore.ErrBindingInvalid
 	errZapretChangeRequired          = errors.New("ZAPRET_BINDING_EDIT_REQUIRED: include the binding explicitly when editing the outbound")
 	errZapretBindingRevisionConflict = errors.New("ZAPRET_BINDING_REVISION_CONFLICT: Zapret binding changed. Refresh Outbounds and reopen the editor before saving")
 )
@@ -48,64 +45,12 @@ func checkZapretBindingRevision(row model.Outbound, expected string) error {
 	return nil
 }
 
-// zapretOptions reads the attachment retained in the Outbound's desired options.
-// It never needs the optional component, including when validating a backup.
 func zapretOptions(row model.Outbound) (map[string]json.RawMessage, *hostoutbounds.ZapretBinding, error) {
-	if len(row.Options) == 0 {
-		return nil, nil, nil
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(row.Options, &fields); err != nil {
-		return nil, nil, err
-	}
-	for key := range fields {
-		if strings.EqualFold(key, "protect_path") {
-			return nil, nil, errors.New("protect_path is reserved for installed Core socket admission")
-		}
-	}
-	raw, present := fields[zapretOption]
-	if !present {
-		return nil, nil, nil
-	}
-	for key := range fields {
-		if key != "detour" && strings.EqualFold(key, "detour") {
-			return nil, nil, errZapretBindingInvalid
-		}
-	}
-	if len(raw) > 1024 || jsonvalue.StrictObject(row.Options) != nil {
-		return nil, nil, errZapretBindingInvalid
-	}
-	var keys map[string]json.RawMessage
-	if json.Unmarshal(raw, &keys) != nil || keys == nil {
-		return nil, nil, errZapretBindingInvalid
-	}
-	for key := range keys {
-		if key != "outboundRef" && key != "enabled" && key != "strategyRef" {
-			return nil, nil, errZapretBindingInvalid
-		}
-	}
-	var binding hostoutbounds.ZapretBinding
-	var enabled *bool
-	var detour string
-	if json.Unmarshal(raw, &binding) != nil || json.Unmarshal(keys["enabled"], &enabled) != nil || enabled == nil ||
-		(fields["detour"] != nil && json.Unmarshal(fields["detour"], &detour) != nil) {
-		return nil, nil, errZapretBindingInvalid
-	}
-	if err := binding.Validate(row.Tag, row.Type, detour); err != nil {
-		return nil, nil, err
-	}
-	return fields, &binding, nil
+	return zapretcore.ParseBinding(row.Type, row.Tag, row.Options)
 }
 
-// Native schema validation excludes the validated, Product-owned attachment.
-// The caller retains the complete options for persistence and lifecycle checks.
 func zapretNativeValidationOptions(row model.Outbound) (json.RawMessage, error) {
-	fields, binding, err := zapretOptions(row)
-	if err != nil || binding == nil {
-		return row.Options, err
-	}
-	delete(fields, zapretOption)
-	return json.Marshal(fields)
+	return zapretcore.NativeOptions(row.Type, row.Tag, row.Options)
 }
 
 func requireExplicitZapretChange(previous, candidate model.Outbound) error {
@@ -181,67 +126,7 @@ func zapretOuterSocket(row model.Outbound) (transportshape.OuterSocket, error) {
 }
 
 func zapretDialBinding(fields map[string]json.RawMessage, defaults zapretRouteDefaults) (zapretactivation.DialBinding, error) {
-	var dial zapretactivation.DialBinding
-	useDefaultInterface := true
-	for key, raw := range fields {
-		field := strings.ToLower(key)
-		switch field {
-		case "protect_path":
-			return dial, fmt.Errorf("%w: protect_path is reserved for installed Core socket admission", ErrZapretPacketPathUnqualified)
-		case "routing_mark":
-			var mark option.FwMark
-			if key != field || json.Unmarshal(raw, &mark) != nil {
-				return dial, fmt.Errorf("%w: invalid Dial field %s", ErrZapretPacketPathUnqualified, field)
-			}
-			if bits := uint32(mark) &^ planner.ZapretRoutingMarkMask; bits != 0 {
-				return dial, fmt.Errorf("%w: routing_mark overlaps Zapret socket or packet mark bits 0x%x", ErrZapretPacketPathUnqualified, bits)
-			}
-			dial.RoutingMark = uint32(mark)
-		case "netns":
-			var namespace *string
-			if key != field || json.Unmarshal(raw, &namespace) != nil || namespace == nil {
-				return dial, fmt.Errorf("%w: invalid Dial field %s", ErrZapretPacketPathUnqualified, field)
-			}
-			if *namespace != "" {
-				return dial, fmt.Errorf("%w: netns selects a namespace outside this broker's packet admission", ErrZapretPacketPathUnqualified)
-			}
-		case "bind_interface", "inet4_bind_address", "inet6_bind_address":
-			var entered *string
-			if key != field || json.Unmarshal(raw, &entered) != nil {
-				return dial, fmt.Errorf("%w: invalid Dial field %s", ErrZapretPacketPathUnqualified, field)
-			}
-			if entered == nil {
-				continue // The native option is unset; preserve the original JSON.
-			}
-			if field == "bind_interface" {
-				dial.Interface = *entered
-				continue
-			}
-			// A native source option suppresses the provider's default device
-			// even when the entered address is unspecified.
-			useDefaultInterface = false
-			addr, err := netip.ParseAddr(*entered)
-			if err != nil || field == "inet4_bind_address" && !addr.Is4() ||
-				field == "inet6_bind_address" && (!addr.Is6() || addr.Is4In6() || addr.Zone() != "") {
-				return dial, fmt.Errorf("%w: invalid Dial field %s", ErrZapretPacketPathUnqualified, field)
-			}
-			if !addr.IsUnspecified() {
-				if addr.Is4() {
-					dial.IPv4 = addr
-				} else {
-					dial.IPv6 = addr
-				}
-			}
-		}
-	}
-	if dial.Interface == "" && useDefaultInterface {
-		dial.Interface = defaults.bindInterface
-		dial.AutoDetectInterface = dial.Interface == "" && defaults.autoDetectInterface
-	}
-	if !dial.Valid() {
-		return dial, fmt.Errorf("%w: use a valid Linux interface and unicast source addresses", ErrZapretPacketPathUnqualified)
-	}
-	return dial, nil
+	return zapretcore.ProjectDial(fields, zapretcore.RouteDefaults{Mark: defaults.mark, BindInterface: defaults.bindInterface, AutoDetectInterface: defaults.autoDetectInterface})
 }
 
 // projectZapretOutbound is used outside authorized Core startup. Returning an
@@ -358,18 +243,11 @@ func readZapretRouteDefaults(db *gorm.DB) (zapretRouteDefaults, error) {
 	if err := json.Unmarshal([]byte(base.Value), &config); err != nil {
 		return defaults, err
 	}
-	mark, err := baseconfig.RouteDefaultMark(config.Route)
+	projected, err := zapretcore.ReadRouteDefaults(config.Route)
 	if err != nil {
-		return defaults, fmt.Errorf("%w: %w", ErrZapretPacketPathUnqualified, err)
+		return defaults, err
 	}
-	if bits := mark &^ planner.ZapretRoutingMarkMask; bits != 0 {
-		return defaults, fmt.Errorf("%w: route.default_mark overlaps Zapret bits 0x%x", ErrZapretPacketPathUnqualified, bits)
-	}
-	name, autoDetect, err := baseconfig.RouteInterfaceDefaults(config.Route)
-	if err != nil {
-		return defaults, fmt.Errorf("%w: %w", ErrZapretPacketPathUnqualified, err)
-	}
-	return zapretRouteDefaults{mark: mark, bindInterface: name, autoDetectInterface: autoDetect}, nil
+	return zapretRouteDefaults{mark: projected.Mark, bindInterface: projected.BindInterface, autoDetectInterface: projected.AutoDetectInterface}, nil
 }
 
 func admitZapretRows(db *gorm.DB, rows []*model.Outbound, admit ZapretBatchAdmitter) (zapretRuntimePath, zapretRouteDefaults, error) {

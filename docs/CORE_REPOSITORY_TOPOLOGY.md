@@ -4,6 +4,27 @@ Panel exposes two provider choices: Official and Shtorm Extended. Its existing
 CoreRuntime, provider abstraction, owners, API, storage and Classic/Nexus
 semantics remain shared. Provider selection stays in Host maintenance.
 
+## Shared integration
+
+The Panel and the Node conformance harness use the same published Runtime
+packages with `GOWORK=off`. Neither the Runtime nor the harness imports Panel
+or its Backend. The two provider choices select different Core implementations,
+not different candidate pipelines.
+
+| Owner | Responsibility |
+|---|---|
+| Runtime `config/candidate`, `config/entityprojection`, `core/configcheck` | Build the native configuration in compatibility-check order, select serving rows and report references to omitted entities, and dry-check against the linked Core. `groupcomposition` retains member order and renders native groups; credentials come from the consumer. |
+| Runtime `config/rulesetassets`, Platform `durablefs` | Before acquisition, check managed Rule Set identity; then compile and validate the admitted resource and project its runtime path. Platform publishes recoverable cache files. |
+| Runtime `subscriptions/formats`, `subscriptions/uri`, `subscriptions/clientconfig` | Convert client formats, render links and configurations, and enforce public TLS serialization boundaries on supplied data. |
+| Runtime `config/zapretcore`, Zapret component, Platform | Runtime checks stored bindings and Core coherence even when Zapret is absent. The component owns its strategy and path semantics. Platform owns local OS operations. |
+| Panel and Backend | Panel provides SQL row selection and hydration, credential and TLS source resolution, installed-profile admission, managed download and path policy, and final composition. Backend owns Panel persistence and access primitives. Publisher routes, rights and default profile selection remain Panel policy. |
+
+Only the consumer can admit installation or activate a candidate. Node qualifies
+the public contracts with an in-memory desired state; it adds no production
+agent, database, broker, service or required component.
+
+## Provider sources
+
 | Responsibility | Authority | Source copy | Pristine ref | Patch branch |
 |---|---|---|---|---|
 | Official engine | SagerNet/sing-box | AviaryDevs/sing-box | mirror/v1.14.2 | solovey/official-patches |

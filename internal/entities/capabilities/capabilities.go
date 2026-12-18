@@ -4,6 +4,7 @@ package capabilities
 
 import (
 	entitytypes "github.com/AviaryDevs/solovey-backend/entityidentity"
+	"github.com/AviaryDevs/solovey-runtime/config/entityprojection"
 	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
 	"github.com/AviaryDevs/solovey-ui/internal/components/profile"
@@ -11,15 +12,7 @@ import (
 
 const Schema = "solovey-ui/entity-capabilities/v1"
 
-type Fact struct {
-	registry.Fact
-	RuntimeType                 string `json:"runtimeType"`
-	ContextSupported            bool   `json:"contextSupported"`
-	Available                   bool   `json:"available"`
-	RequiredProvider            string `json:"requiredProvider,omitempty"`
-	RuntimeEligible             *bool  `json:"runtimeEligible,omitempty"`
-	PlatformDependencyAvailable *bool  `json:"platformDependencyAvailable,omitempty"`
-}
+type Fact = entityprojection.Fact
 
 type Snapshot struct {
 	WireGuardDevices    bool                  `json:"wireGuardDevices"`
@@ -31,43 +24,34 @@ type Snapshot struct {
 }
 
 func Resolve(category, panelType string) Fact {
-	if registry.Resolve(category, entitytypes.RuntimeType(category, panelType)).RuntimeDependency != "" {
-		return ResolveWithEnvironment(category, panelType, ObserveEnvironment())
-	}
-	return ResolveWithEnvironment(category, panelType, Environment{})
+	return Resolver().Resolve(category, panelType)
 }
 
 func ResolveWithEnvironment(category, panelType string, environment Environment) Fact {
-	runtimeType := entitytypes.RuntimeType(category, panelType)
-	runtimeFact := registry.Resolve(category, runtimeType)
-	// A runtime alias may share a name with an existing, explicitly mapped
-	// Panel identity (the Panel failover policy maps to selector).
-	contextSupported := runtimeFact.Known && (!entitytypes.IsRuntimeOnly(category, panelType) || runtimeType != panelType)
-	if !contextSupported {
-		for _, fact := range registry.Facts() {
-			if fact.Type == panelType {
-				runtimeFact.Known = true
-				break
+	return Resolver().ResolveWithEnvironment(category, panelType, environment)
+}
+
+func ResolveResource(category, panelType string, options []byte) Fact {
+	return Resolver().ResolveResource(category, panelType, options)
+}
+
+// Editor aliases belong to the Panel vocabulary, not to the Core registry.
+func Resolver() entityprojection.Resolver {
+	return entityprojection.Resolver{
+		Identify: func(category, panelType string) entityprojection.Identity {
+			runtimeType := entitytypes.RuntimeType(category, panelType)
+			identity := entityprojection.Identity{RuntimeType: runtimeType,
+				Hidden: entitytypes.IsRuntimeOnly(category, panelType) && runtimeType == panelType}
+			for _, mapping := range entitytypes.Mappings() {
+				if mapping.Type == panelType {
+					identity.Known = true
+					break
+				}
 			}
-		}
-		for _, mapping := range entitytypes.Mappings() {
-			if mapping.Type == panelType {
-				runtimeFact.Known = true
-				break
-			}
-		}
-		if runtimeFact.Known {
-			runtimeFact.Reason = "KNOWN_BUT_UNSUPPORTED_ENTITY_CONTEXT"
-		}
+			return identity
+		},
+		RequiredProviderName: coreprovider.RequiredProviderName,
 	}
-	runtimeFact.Type = panelType
-	eligible, dependencyAvailable, reason := environmentEligibility(runtimeFact.RuntimeDependency, environment)
-	if contextSupported && runtimeFact.Available() && reason != "" {
-		runtimeFact.Reason = reason
-	}
-	return Fact{Fact: runtimeFact, RuntimeType: runtimeType, ContextSupported: contextSupported, RequiredProvider: coreprovider.RequiredProviderName(runtimeFact.BuildTag),
-		RuntimeEligible: &eligible, PlatformDependencyAvailable: &dependencyAvailable,
-		Available: contextSupported && runtimeFact.Available() && eligible && dependencyAvailable}
 }
 
 func Current() Snapshot {

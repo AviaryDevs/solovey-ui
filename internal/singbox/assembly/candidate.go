@@ -1,19 +1,19 @@
-// Package assembly owns complete candidate assembly for runtime, save and migration.
+// Package assembly binds the shared candidate pipeline to Panel SQL and admission.
 package assembly
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	corecompat "github.com/AviaryDevs/solovey-runtime/config/compatibility"
-	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/baseconfig"
-	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
-	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
+	"github.com/AviaryDevs/solovey-runtime/config/candidate"
+	corecompat "github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	corerules "github.com/AviaryDevs/solovey-runtime/config/rules"
-	"github.com/AviaryDevs/solovey-runtime/network/planner"
+	"github.com/AviaryDevs/solovey-runtime/config/tagrefs"
+	"github.com/AviaryDevs/solovey-runtime/config/tlschecks"
+	"github.com/AviaryDevs/solovey-runtime/config/zapretcore"
 	coreprovider "github.com/AviaryDevs/solovey-ui/core/provider"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
@@ -26,23 +26,13 @@ import (
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/logger"
-	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"
 )
 
-type RuntimeProjection struct {
-	Config                 []byte
-	Eligibility            runtimeprojection.Report
-	RuleCompatibility      []corerules.RuleFinding
-	DNSCompatibility       []diagnostics.Finding
-	HTTPCompatibility      []diagnostics.Finding
-	TLSCompatibility       []diagnostics.Finding
-	TransportCompatibility []diagnostics.Finding
-	OptionsCompatibility   []diagnostics.Finding
-}
+type RuntimeProjection = candidate.Projection
 
 func BuildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool) (RuntimeProjection, error) {
-	return buildCandidateProjectionFromDB(db, data, upgrade, entityoutbounds.GetAllConfig)
+	return buildCandidateProjectionFromDB(db, data, upgrade, entityoutbounds.RenderSelectedConfig)
 }
 
 func BuildCoreStartupFromDB(db *gorm.DB, admit entityoutbounds.ZapretBatchAdmitter) ([]byte, error) {
@@ -50,14 +40,14 @@ func BuildCoreStartupFromDB(db *gorm.DB, admit entityoutbounds.ZapretBatchAdmitt
 	if err != nil {
 		return nil, err
 	}
-	render := entityoutbounds.GetAllConfig
+	render := entityoutbounds.RenderSelectedConfig
 	if bound {
 		tun, err := InstalledZapretTUNRequest(db)
 		if err != nil {
 			return nil, err
 		}
-		render = func(tx *gorm.DB) ([]json.RawMessage, error) {
-			return entityoutbounds.GetAllRuntimeConfig(tx, func(input zapretactivation.Validation) (entityoutbounds.ZapretStartupAdmission, error) {
+		render = func(tx *gorm.DB, selected runtimeprojection.ServingRows) ([]json.RawMessage, error) {
+			return entityoutbounds.GetAllRuntimeConfig(tx, selected, func(input zapretactivation.Validation) (entityoutbounds.ZapretStartupAdmission, error) {
 				input.TUN = tun
 				return admit(input)
 			})
@@ -80,7 +70,7 @@ func ValidateCoreRestartFromDB(db *gorm.DB, zapretReady bool) error {
 	if err != nil {
 		return err
 	}
-	render := entityoutbounds.GetAllConfig
+	render := entityoutbounds.RenderSelectedConfig
 	if bound {
 		render = entityoutbounds.ProjectZapretForValidation
 	}
@@ -120,54 +110,17 @@ func selectedZapretOutbounds(requests []zapretactivation.Request) map[string]boo
 }
 
 func validateZapretCoreProfile(config []byte, bound bool) error {
-	var candidate struct {
-		Inbounds  []json.RawMessage
-		Route     map[string]json.RawMessage
-		Outbounds []map[string]json.RawMessage
-		Endpoints []map[string]json.RawMessage
-	}
-	if err := json.Unmarshal(config, &candidate); err != nil {
+	var profile zapretcore.CoreProfile
+	if err := json.Unmarshal(config, &profile); err != nil {
 		return err
 	}
-	if _, err := installedZapretTUNRequest(candidate.Inbounds, bound); err != nil {
+	if _, err := installedZapretTUNRequest(profile.Inbounds, bound); err != nil {
 		return err
 	}
 	if !bound {
 		return nil
 	}
-	mark, err := baseconfig.RouteDefaultMark(candidate.Route)
-	if err != nil {
-		return fmt.Errorf("%w: %w", entityoutbounds.ErrZapretPacketPathUnqualified, err)
-	}
-	if bits := mark &^ planner.ZapretRoutingMarkMask; bits != 0 {
-		return fmt.Errorf("%w: route.default_mark overlaps Zapret bits 0x%x", entityoutbounds.ErrZapretPacketPathUnqualified, bits)
-	}
-	if _, _, err := baseconfig.RouteInterfaceDefaults(candidate.Route); err != nil {
-		return fmt.Errorf("%w: %w", entityoutbounds.ErrZapretPacketPathUnqualified, err)
-	}
-	for key := range candidate.Route {
-		switch strings.ToLower(key) {
-		case "default_network_namespace", "network_namespaces":
-			return fmt.Errorf("%w: conflicting Core route control %s", entityoutbounds.ErrZapretPacketPathUnqualified, key)
-		}
-	}
-	for _, options := range append(candidate.Outbounds, candidate.Endpoints...) {
-		for key, raw := range options {
-			if !strings.EqualFold(key, "routing_mark") {
-				continue
-			}
-			var mark option.FwMark
-			if key != "routing_mark" || json.Unmarshal(raw, &mark) != nil {
-				return fmt.Errorf("%w: invalid Dial field %s", entityoutbounds.ErrZapretPacketPathUnqualified, key)
-			}
-			if bits := uint32(mark) &^ planner.ZapretRoutingMarkMask; bits != 0 {
-				var tag string
-				_ = json.Unmarshal(options["tag"], &tag)
-				return fmt.Errorf("%w: %q routing_mark overlaps Zapret bits 0x%x", entityoutbounds.ErrZapretPacketPathUnqualified, tag, bits)
-			}
-		}
-	}
-	return nil
+	return profile.ValidateRoute()
 }
 
 // ValidateHeldRestoreCandidate checks the complete offline provider config
@@ -187,7 +140,7 @@ func ValidateHeldRestoreCandidate(db *gorm.DB, projectFiles func([]byte) ([]byte
 	return singboxvalidation.ValidateConfig(config)
 }
 
-func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, renderOutbounds func(*gorm.DB) ([]json.RawMessage, error)) (RuntimeProjection, error) {
+func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, renderOutbounds func(*gorm.DB, runtimeprojection.ServingRows) ([]json.RawMessage, error)) (RuntimeProjection, error) {
 	if db == nil {
 		return RuntimeProjection{}, errors.New("database is not initialized")
 	}
@@ -211,144 +164,27 @@ func buildCandidateProjectionFromDB(db *gorm.DB, data string, upgrade bool, rend
 			data = setting.Value
 		}
 	}
-	sourceBase := data
-	var optionCompatibility []diagnostics.Finding
-	var compatibility []corerules.RuleFinding
-	if upgrade {
-		base, err := corecompat.PrepareBaseOptionsUpgrade([]byte(data))
-		optionCompatibility = base.Findings
-		if err != nil {
-			return RuntimeProjection{OptionsCompatibility: optionCompatibility}, err
+	render := func(table any, read func(*gorm.DB, runtimeprojection.ServingRows) ([]json.RawMessage, error)) candidate.RenderSection {
+		return func(rows []tagrefs.Entity) ([]json.RawMessage, error) {
+			return optionalSection(db, table, func() ([]json.RawMessage, error) {
+				return read(db, runtimeprojection.BindSelection(rows))
+			})
 		}
-		data = string(base.Candidate)
-		upgrade, err := corerules.PrepareRuleUpgrade([]byte(data))
-		compatibility = upgrade.Findings
-		if err != nil {
-			return RuntimeProjection{RuleCompatibility: compatibility, OptionsCompatibility: optionCompatibility}, err
-		}
-		data = string(upgrade.Candidate)
-		for _, finding := range compatibility {
+	}
+	return candidate.Build(candidate.Input{
+		Base: []byte(data), Upgrade: upgrade,
+		ReadDesired: func() (tagrefs.ProjectionRows, error) { return runtimeprojection.ReadDesired(db) },
+		Inbounds: render(&model.Inbound{}, func(tx *gorm.DB, selected runtimeprojection.ServingRows) ([]json.RawMessage, error) {
+			return entityinbounds.RenderSelectedConfig(tx, entityinbounds.StoredUsers{}, selected)
+		}),
+		Outbounds:                render(&model.Outbound{}, renderOutbounds),
+		Services:                 render(&model.Service{}, entityservices.RenderSelectedConfig),
+		Endpoints:                render(&model.Endpoint{}, entityendpoints.RenderSelectedConfig),
+		ReadCertificateProviders: func() ([]tlschecks.ProviderDefinition, error) { return entitytls.ReadProviderDefinitions(db) },
+		ObserveRuleUpgrade: func(finding corerules.RuleFinding) {
 			logger.Warningf("config rule compatibility: %s [%s]: %s", finding.Path, finding.Code, finding.Message)
-		}
-	} else if _, err := corerules.ValidateRuleConditions([]byte(data)); err != nil {
-		return RuntimeProjection{}, err
-	}
-	eligibility, err := runtimeprojection.ValidateReferences(db, []byte(data))
-	if err != nil {
-		return RuntimeProjection{Eligibility: eligibility}, err
-	}
-	inbounds, err := optionalSection(db, &model.Inbound{}, func() ([]json.RawMessage, error) {
-		return entityinbounds.GetAllConfig(db, entityinbounds.StoredUsers{})
-	})
-	if err != nil {
-		return RuntimeProjection{}, err
-	}
-
-	outbounds, err := optionalSection(db, &model.Outbound{}, func() ([]json.RawMessage, error) { return renderOutbounds(db) })
-	if err != nil {
-		return RuntimeProjection{}, err
-	}
-
-	services, err := optionalSection(db, &model.Service{}, func() ([]json.RawMessage, error) { return entityservices.GetAllConfig(db) })
-	if err != nil {
-		return RuntimeProjection{}, err
-	}
-
-	endpoints, err := optionalSection(db, &model.Endpoint{}, func() ([]json.RawMessage, error) { return entityendpoints.GetAllConfig(db) })
-	if err != nil {
-		return RuntimeProjection{}, err
-	}
-
-	sections := baseconfig.RuntimeSections{
-		Inbounds:  inbounds,
-		Outbounds: outbounds,
-		Services:  services,
-		Endpoints: endpoints,
-	}
-	config, err := baseconfig.MergeRuntimeConfig(json.RawMessage(data), sections)
-	projection := RuntimeProjection{Config: config, Eligibility: eligibility, RuleCompatibility: compatibility, OptionsCompatibility: optionCompatibility}
-	if err != nil {
-		return projection, err
-	}
-	original := config
-	var dnsAvailability []diagnostics.Finding
-	config, dnsAvailability, err = corecompat.ProjectDNSCapabilities(config)
-	projection.DNSCompatibility = append(projection.DNSCompatibility, dnsAvailability...)
-	if err != nil {
-		return projection, err
-	}
-	projection.Config = config
-	if sourceBase != data {
-		original, err = baseconfig.MergeRuntimeConfig(json.RawMessage(sourceBase), sections)
-		if err != nil {
-			return projection, err
-		}
-	}
-	definitions, definitionErr := entitytls.ReadProviderDefinitions(db)
-	if definitionErr != nil {
-		return projection, definitionErr
-	}
-	certificates, certificateErr := entitytls.ProjectCertificateProviders(config, definitions)
-	projection.TLSCompatibility = certificates.Findings
-	if certificateErr != nil {
-		projection.Config = original
-		return projection, certificateErr
-	}
-	config = certificates.Candidate
-	projection.Config = config
-	projection.OptionsCompatibility = append(projection.OptionsCompatibility, singboxvalidation.OwnerOptionsFindings(config)...)
-	if err := diagnostics.FirstError(projection.OptionsCompatibility); err != nil {
-		projection.Config = original
-		return projection, err
-	}
-	if upgrade {
-		transports, transportErr := entityprotocol.PrepareConfigUpgrade(config)
-		projection.TransportCompatibility = transports.Findings
-		if transportErr != nil {
-			projection.Config = original
-			return projection, transportErr
-		}
-		config = transports.Candidate
-		projection.Config = config
-	}
-	projection.TransportCompatibility = append(projection.TransportCompatibility, entitytls.ProtocolValidator().ConfigFindings(config)...)
-	projection.TLSCompatibility = append(projection.TLSCompatibility, entitytls.TLSConfigFindings(config)...)
-	if semanticErr := diagnostics.FirstError(append(append([]diagnostics.Finding{}, projection.TLSCompatibility...), projection.TransportCompatibility...)); semanticErr != nil {
-		projection.Config = original
-		return projection, semanticErr
-	}
-	if upgrade {
-		upgraded, upgradeErr := singboxconfig.PrepareHTTPUpgrade(config)
-		projection.HTTPCompatibility = upgraded.Findings
-		projection.Config = upgraded.Candidate
-		err = upgradeErr
-	} else {
-		projection.HTTPCompatibility, err = singboxconfig.ValidateHTTPConfig(config)
-	}
-	if err != nil {
-		projection.Config = original
-		return projection, err
-	}
-	config = projection.Config
-	if upgrade {
-		upgraded, upgradeErr := corecompat.PrepareDNSUpgrade(config)
-		projection.DNSCompatibility = append(projection.DNSCompatibility, upgraded.Findings...)
-		projection.Config = upgraded.Candidate
-		err = upgradeErr
-	} else {
-		var findings []diagnostics.Finding
-		findings, err = corecompat.ValidateDNSConfig(config)
-		projection.DNSCompatibility = append(projection.DNSCompatibility, findings...)
-	}
-	projection.DNSCompatibility = append(projection.DNSCompatibility, entityinbounds.TUNDNSFindings(config)...)
-	projection.DNSCompatibility = append(projection.DNSCompatibility, singboxconfig.CurrentDNSRuntimeFindings(projection.Config)...)
-	if err == nil {
-		err = diagnostics.FirstError(projection.DNSCompatibility)
-	}
-	if err != nil {
-		projection.Config = original
-	}
-	return projection, err
+		},
+	}, singboxvalidation.Policy())
 }
 
 func optionalSection(db *gorm.DB, model any, render func() ([]json.RawMessage, error)) ([]json.RawMessage, error) {

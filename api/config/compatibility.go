@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	corecompat "github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
-	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
 	subformats "github.com/AviaryDevs/solovey-ui/internal/subscriptions/formats"
 	"github.com/AviaryDevs/solovey-ui/service"
@@ -17,7 +17,7 @@ func (a *Handler) GetEditorContract(c *gin.Context) {
 		return
 	}
 	contract := assembly.EditorContract()
-	contract.TUNDNSUnavailableModes = entityinbounds.TUNDNSUnavailableModes()
+	contract.TUNDNSUnavailableModes = corecompat.TUNDNSUnavailableModes()
 	a.JSONObj(c, contract, nil)
 }
 

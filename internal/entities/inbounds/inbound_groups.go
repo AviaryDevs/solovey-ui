@@ -86,14 +86,15 @@ func validateInboundGroupCandidate(db *gorm.DB, candidate model.Inbound) error {
 }
 
 type runtimeInboundView struct {
-	rows   []model.Inbound
-	byTag  map[string]model.Inbound
-	groups groupcomposition.InboundIndex
-	facts  map[string]entitycapabilities.Fact
+	rows     []model.Inbound
+	byTag    map[string]model.Inbound
+	groups   groupcomposition.InboundIndex
+	facts    map[string]entitycapabilities.Fact
+	selected runtimeprojection.ServingRows
 }
 
-func loadRuntimeInboundView(db *gorm.DB) (runtimeInboundView, error) {
-	view := runtimeInboundView{byTag: map[string]model.Inbound{}}
+func loadRuntimeInboundView(db *gorm.DB, selected runtimeprojection.ServingRows) (runtimeInboundView, error) {
+	view := runtimeInboundView{byTag: map[string]model.Inbound{}, selected: selected}
 	if err := db.Preload("Tls").Order(entityorder.Clause).Find(&view.rows).Error; err != nil {
 		return view, err
 	}
@@ -102,17 +103,26 @@ func loadRuntimeInboundView(db *gorm.DB) (runtimeInboundView, error) {
 	if err != nil {
 		return view, err
 	}
-	view.facts, err = runtimeprojection.InboundEligibility(view.rows)
+	if selected == nil {
+		view.facts, err = runtimeprojection.InboundEligibility(view.rows)
+	}
 	for _, row := range view.rows {
 		view.byTag[row.Tag] = row
 	}
 	return view, err
 }
 
+func (v runtimeInboundView) includes(row model.Inbound) bool {
+	if v.selected != nil {
+		return v.selected(row.Id)
+	}
+	return v.facts[row.Tag].Available
+}
+
 // Members retain their own TLS, credential and Users owners. Only this final
 // runtime projection embeds their resolved options in the native group.
 func (v runtimeInboundView) render(db *gorm.DB, row model.Inbound, hooks UserHooks) (json.RawMessage, error) {
-	if !v.facts[row.Tag].Available {
+	if !v.includes(row) {
 		return nil, fmt.Errorf("INBOUND_GROUP_MEMBER_UNAVAILABLE")
 	}
 	raw, err := marshalRuntimeInbound(db, row)
@@ -125,22 +135,7 @@ func (v runtimeInboundView) render(db *gorm.DB, row model.Inbound, hooks UserHoo
 		}
 		return raw, nil
 	}
-	members := v.groups.Members(row.Tag)
-	children := make([]json.RawMessage, 0, len(members))
-	for _, tag := range members {
-		child, err := v.render(db, v.byTag[tag], hooks)
-		if err != nil {
-			return nil, err
-		}
-		children = append(children, child)
-	}
-	var config map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &config); err != nil {
-		return nil, err
-	}
-	config["inbounds"], err = json.Marshal(children)
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(config)
+	return v.groups.Render(row.Tag, raw, func(tag string) (json.RawMessage, error) {
+		return v.render(db, v.byTag[tag], hooks)
+	})
 }
