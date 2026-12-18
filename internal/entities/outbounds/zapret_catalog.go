@@ -96,7 +96,7 @@ func projectZapretDNSFamily(family zapretdnspath.DNSFamily) (zapretactivation.DN
 	case zapretdnspath.DNSFamilyIPv6:
 		return zapretactivation.DNSFamilyIPv6, nil
 	default:
-		return 0, fmt.Errorf("Zapret DNS requirement has unsupported address family %d", family)
+		return 0, fmt.Errorf("unsupported address family %d in Zapret DNS requirement", family)
 	}
 }
 

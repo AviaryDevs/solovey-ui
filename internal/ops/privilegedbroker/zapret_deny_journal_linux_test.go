@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
+	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	knft "github.com/google/nftables"
 	"golang.org/x/sys/unix"
@@ -268,7 +269,7 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 		if err := receive(75 * time.Millisecond); !errors.Is(err, os.ErrDeadlineExceeded) {
 			t.Fatalf("buffered payload escaped or TCP closed too early: %q %v", observed[0], err)
 		}
-		if err := j.retirePersistentZapretDeny(t.Context(), namespace, peer, deny, drain); !errors.Is(err, errZapretTCPStillDraining) {
+		if err := j.retirePersistentZapretDeny(t.Context(), namespace, peer, deny, drain); !errors.Is(err, routeevidence.ErrMarkedTCPStillDraining) {
 			t.Fatalf("drain did not refuse an orphaned marked TCP flow: %v", err)
 		}
 		if err := deny.Verify(t.Context()); err != nil || record(t, j, zapretDenyHeld).ZapretDenyCheckpoint != checkpoint {
@@ -289,7 +290,7 @@ func TestZapretPersistentDenyJournal(t *testing.T) {
 			if err == nil {
 				break
 			}
-			if !errors.Is(err, errZapretTCPStillDraining) || ctx.Err() != nil {
+			if !errors.Is(err, routeevidence.ErrMarkedTCPStillDraining) || ctx.Err() != nil {
 				t.Fatalf("marked flow did not drain: %v", err)
 			}
 			time.Sleep(20 * time.Millisecond)

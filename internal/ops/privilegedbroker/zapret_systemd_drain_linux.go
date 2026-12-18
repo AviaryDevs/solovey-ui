@@ -32,8 +32,6 @@ func proveZapretDrain(ctx context.Context, peer PeerIdentity, destroyOrphans boo
 	return inspectZapretTCPDrain(ctx, peer.UID, destroyOrphans)
 }
 
-var errZapretTCPStillDraining = routeevidence.ErrMarkedTCPStillDraining
-
 func inspectZapretTCPDrain(ctx context.Context, ownerUID uint32, destroyOrphans bool) error {
 	return routeevidence.RetireMarkedTCP(ctx, ownerUID, routeevidence.TCPMarkScope{
 		Required: planner.ZapretSocketMarkBit,

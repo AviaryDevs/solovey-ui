@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding/engineinput"
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 )
 
@@ -52,7 +53,7 @@ func TestZapretListWorkspaceRefusalSurvivesBrokerResponse(t *testing.T) {
 	if !errors.Is(err, engineinput.ErrListWorkspace) || !zapretCapacityFailure(err) {
 		t.Fatalf("workspace refusal = %v", err)
 	}
-	code, detail := publicFailure(Failure(CodeValidation, err.Error()))
+	code, detail := brokerstate.PublicFailure(Failure(CodeValidation, err.Error()))
 	response := failureResponse(Request{}, code, detail)
 	const want = "insufficient Zapret list workspace: broker cgroup v2 memory.max leaves 7639040 bytes; need 12720464 bytes"
 	if response.Code != CodeValidation || response.Message != want {
@@ -72,7 +73,7 @@ func TestZapretReplacementMemoryRefusalSurvivesBrokerResponse(t *testing.T) {
 		if !errors.Is(err, engineinput.ErrMemoryBudget) || !zapretCapacityFailure(err) {
 			t.Fatalf("replacement refusal = %v", err)
 		}
-		code, detail := publicFailure(Failure(CodeValidation, err.Error()))
+		code, detail := brokerstate.PublicFailure(Failure(CodeValidation, err.Error()))
 		if got := failureResponse(Request{}, code, detail); got.Code != CodeValidation || !strings.Contains(got.Message, tc.source) {
 			t.Fatalf("broker hid the limiting resource: %+v", got)
 		}

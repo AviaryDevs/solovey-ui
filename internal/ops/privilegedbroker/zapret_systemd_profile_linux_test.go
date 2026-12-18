@@ -15,6 +15,8 @@ import (
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding/dnspath"
 	packetfilter "github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
@@ -159,7 +161,7 @@ func TestInstalledZapretUDPHopCoveragePublicRejection(t *testing.T) {
 	if !errors.Is(dnspath.ErrUDPHopScope, dnspath.ErrOuterScope) {
 		t.Fatal("UDP hop coverage must be classified as an outer transport validation failure")
 	}
-	code, detail := publicFailure(Failure(CodeValidation, dnspath.ErrUDPHopScope.Error()))
+	code, detail := brokerstate.PublicFailure(Failure(CodeValidation, dnspath.ErrUDPHopScope.Error()))
 	response := failureResponse(Request{}, code, detail)
 	if response.Code != CodeValidation || !strings.Contains(response.Message, "must cover all configured UDP hops") {
 		t.Fatalf("broker returned no usable hop coverage reason: %+v", response)
@@ -192,7 +194,7 @@ func TestInstalledZapretSecondSocketRollback(t *testing.T) {
 	for _, endpoint := range endpoints {
 		_ = endpoint.Close()
 	}
-	if err == nil || !strings.Contains(err.Error(), "Zapret socket 2: socket generation path for Zapret is not vacant") || len(endpoints) != 0 {
+	if !errors.Is(err, brokertransport.ErrSocketPathNotVacant) || !strings.HasPrefix(err.Error(), "cannot publish Zapret socket 2:") || len(endpoints) != 0 {
 		t.Fatalf("expected failure only after member 1 bound: %v", err)
 	}
 	if _, err := os.Lstat(zapretSocketPath(root, first)); !errors.Is(err, os.ErrNotExist) {
