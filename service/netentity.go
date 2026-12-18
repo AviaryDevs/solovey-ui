@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	netentitysvc "github.com/AviaryDevs/solovey-ui/service/netentity"
 
 	"gorm.io/gorm"
@@ -41,7 +41,7 @@ func (s *EndpointService) Save(tx *gorm.DB, action string, data json.RawMessage)
 	backend := s.backend()
 	return backend.Save(tx, action, data)
 }
-func (s *EndpointService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply.Change, error) {
+func (s *EndpointService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error) {
 	backend := s.backend()
 	return backend.SaveWithCoreChange(tx, action, data)
 }
@@ -75,11 +75,11 @@ func (s *OutboundService) Save(tx *gorm.DB, action string, data json.RawMessage)
 	_, err := s.SaveWithCoreChange(tx, action, data)
 	return err
 }
-func (s *OutboundService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply.Change, error) {
+func (s *OutboundService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error) {
 	return s.saveWithCoreChange(tx, action, data, false)
 }
 
-func (s *OutboundService) saveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle bool) (*singboxapply.Change, error) {
+func (s *OutboundService) saveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle bool) (*entityapply.Change, error) {
 	save := outbounds.Save
 	if coreLifecycle {
 		save = outbounds.SaveForCoreLifecycle
@@ -123,7 +123,7 @@ func (s *ServicesService) Save(tx *gorm.DB, action string, data json.RawMessage)
 	backend := s.backend()
 	return backend.Save(tx, action, data)
 }
-func (s *ServicesService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply.Change, error) {
+func (s *ServicesService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error) {
 	backend := s.backend()
 	return backend.SaveWithCoreChange(tx, action, data)
 }
@@ -168,7 +168,7 @@ func (s *InboundService) Save(tx *gorm.DB, action string, data json.RawMessage, 
 	backend := s.backend()
 	return backend.Save(tx, action, data, initialUserIDs, hostname)
 }
-func (s *InboundService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage, initialUserIDs, hostname string) (*singboxapply.Change, error) {
+func (s *InboundService) SaveWithCoreChange(tx *gorm.DB, action string, data json.RawMessage, initialUserIDs, hostname string) (*entityapply.Change, error) {
 	backend := s.backend()
 	return backend.SaveWithCoreChange(tx, action, data, initialUserIDs, hostname)
 }

@@ -9,13 +9,13 @@ import (
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/ssmcache"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"github.com/sagernet/sing-box/option"
@@ -102,7 +102,7 @@ func ValidateStored(db *gorm.DB) error {
 	return nil
 }
 
-func Save(tx *gorm.DB, act string, data json.RawMessage) (*singboxapply.Change, error) {
+func Save(tx *gorm.DB, act string, data json.RawMessage) (*entityapply.Change, error) {
 	switch act {
 	case "new", "edit":
 		return saveUpsert(tx, act, data)
@@ -113,7 +113,7 @@ func Save(tx *gorm.DB, act string, data json.RawMessage) (*singboxapply.Change, 
 	}
 }
 
-func saveUpsert(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply.Change, error) {
+func saveUpsert(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error) {
 	var srv model.Service
 	if err := srv.UnmarshalJSON(data); err != nil {
 		return nil, err
@@ -194,7 +194,7 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply
 	if err := tx.Save(&srv).Error; err != nil {
 		return nil, err
 	}
-	change := &singboxapply.Change{ReloadIDs: []uint{srv.Id}}
+	change := &entityapply.Change{ReloadIDs: []uint{srv.Id}}
 	if old.Tag != "" && old.Tag != srv.Tag {
 		change.RemoveTags = []string{old.Tag}
 	}
@@ -205,7 +205,7 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply
 	return change, nil
 }
 
-func saveDelete(tx *gorm.DB, data json.RawMessage) (*singboxapply.Change, error) {
+func saveDelete(tx *gorm.DB, data json.RawMessage) (*entityapply.Change, error) {
 	var tag string
 	if err := json.Unmarshal(data, &tag); err != nil {
 		return nil, err
@@ -223,7 +223,7 @@ func saveDelete(tx *gorm.DB, data json.RawMessage) (*singboxapply.Change, error)
 	if err := tx.Where("tag = ?", tag).Delete(model.Service{}).Error; err != nil {
 		return nil, err
 	}
-	return &singboxapply.Change{RemoveTags: []string{tag}, NeedsRestart: old.Type == "resolved", RestartReason: "dns resolved service lifecycle changed"}, nil
+	return &entityapply.Change{RemoveTags: []string{tag}, NeedsRestart: old.Type == "resolved", RestartReason: "dns resolved service lifecycle changed"}, nil
 }
 
 func rejectReferencedService(tx *gorm.DB, tag string) error {

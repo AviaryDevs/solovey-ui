@@ -16,6 +16,7 @@ import (
 	protectionartifacts "github.com/AviaryDevs/solovey-component-server-protection/service/artifacts"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
 	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/components/server-protection/backendnetwork"
@@ -473,7 +474,7 @@ func newWorkflowWithRoot(t *testing.T, health HealthCheck, configs ...workflowDa
 		health = passingHealth
 	}
 	return Workflow{
-		NetworkPlanner: backendnetwork.Planner{},
+		NetworkPlanner: planner.ProtectionPort{},
 		Manager:        manager, Helper: client, Artifacts: protectionartifacts.Service{Storage: storage, Store: repository}, Marker: storage, State: storage,
 		Recovery: MockRecovery{}, Health: health,
 		RollbackHealth: func(context.Context, []hostresources.ProtectableResource) []componenthealth.Result {

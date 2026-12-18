@@ -1,10 +1,10 @@
 {
   "schema": "solovey.backend-source-inputs/v1",
   "module": "github.com/AviaryDevs/solovey-backend",
-  "version": "v0.1.6",
-  "sourceCommit": "2465073983a7496b1c7b5ee45aca83e656616574",
-  "sourceTree": "be3bf13ebf9784ce2d1284a2f026e00b86568d59",
-  "moduleChecksum": "h1:o6NE4eO4NI5ElbxneYLUjKK2F3zOKUAyAs0H4KrMX/o=",
-  "goModChecksum": "h1:pT4p+45Rz9DgGf5JeQBBulPjLa6yxsXZUp7JgC9+zWk=",
-  "provenanceSHA256": "38fdb3f02cbba5af3554ecdc45658ca63321994e4b85e2516ebe55c6d7bb30b4"
+  "version": "v0.1.7",
+  "sourceCommit": "fa595827b243da44cdfbae476068a33eeb453199",
+  "sourceTree": "fd15d863be32f84712d3c0d9916c8d8b1a8f29c4",
+  "moduleChecksum": "h1:zxg61DeBiPdGWXX4/zXwzffZU3JvvHhWf5mCuwTPIpU=",
+  "goModChecksum": "h1:NIirzhYDbVJDS/DAIJPcX2LYyBB0LLiW31aIJNvdVQ4=",
+  "provenanceSHA256": "17cd9d5d7ecba2c5ba1bcf4ae9836b3dc00e100771946b01cccb05a791a210c1"
 }

@@ -1,13 +1,13 @@
 package formats
 
 import (
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"strings"
 	"testing"
 
 	"github.com/AviaryDevs/solovey-host/subscriptions/canonical"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
-	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/parser"
-	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
+	"github.com/AviaryDevs/solovey-runtime/subscriptions/parser"
 )
 
 func TestXHTTPRepresentationsKeepEndpointIdentity(t *testing.T) {
@@ -29,16 +29,16 @@ func TestXHTTPRepresentationsKeepEndpointIdentity(t *testing.T) {
 					t.Fatalf("native XHTTP semantics changed across %s: %v", format, err)
 				}
 			}
-			links, err := uri.RenderEndpoint(original)
+			links, err := shareduri.RenderEndpoint(original)
 			if err != nil || len(links) != 1 {
 				t.Fatalf("native XHTTP URI unavailable: %v", err)
 			}
-			parsed, _, err := uri.Parse(links[0], 0)
+			parsed, _, err := shareduri.Parse(links[0], 0)
 			if err != nil || parsed == nil {
 				t.Fatal("native XHTTP URI was not readable", err)
 			}
 			assertSame(*parsed, canonical.FormatURI)
-			alias, _, err := uri.Parse(strings.Replace(links[0], "type=xhttp", "type=splithttp", 1), 0)
+			alias, _, err := shareduri.Parse(strings.Replace(links[0], "type=xhttp", "type=splithttp", 1), 0)
 			if err != nil || alias == nil {
 				t.Fatal("SplitHTTP source alias was lost", err)
 			}
@@ -46,7 +46,7 @@ func TestXHTTPRepresentationsKeepEndpointIdentity(t *testing.T) {
 			// Arbitrary HTTP headers require JSON; a share link must not drop them.
 			raw["transport"].(map[string]any)["headers"] = map[string]any{"X-Fixture": "retained"}
 			original = canonical.ObserveOutbound(canonical.FormatSingBox, raw, 0)
-			if _, err := uri.RenderEndpoint(original); err == nil {
+			if _, err := shareduri.RenderEndpoint(original); err == nil {
 				t.Fatal("URI silently discarded XHTTP headers")
 			}
 			xray, err := RenderXray([]map[string]any{raw})

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 )
 
@@ -19,7 +20,7 @@ func (s *Server) ServeZapretSockets(ctx context.Context, scope planner.ZapretSoc
 	if s == nil || path == nil || observe == nil || publish == nil || !path.ClaimSocketPublication(scope) {
 		return errZapretSocket
 	}
-	var authority *authorityLease
+	var authority *brokerstate.AuthorityLease[Attestor]
 	defer func() {
 		failure = errors.Join(failure, path.Close())
 		authority.Release()
@@ -45,7 +46,7 @@ func (s *Server) ServeZapretSockets(ctx context.Context, scope planner.ZapretSoc
 	if err != nil {
 		return err
 	}
-	if _, ok := authority.Attestor.(ManifestAttestor); !ok || !authority.Revisioned || authority.Revision != peer.ManifestRevision {
+	if _, ok := authority.Value.(ManifestAttestor); !ok || !authority.Revisioned || authority.Revision != peer.ManifestRevision {
 		return errZapretSocket
 	}
 	ctx = authority.Context

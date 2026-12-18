@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"gorm.io/gorm"
@@ -54,7 +55,7 @@ func (s *Service) Snapshot(ctx context.Context, inboundID uint) (InboundFallback
 		return InboundFallbackSnapshotV1{}, fmt.Errorf("derive effective inbound configuration: %w", err)
 	}
 	snapshot := buildSnapshotWithRuntimeDigest(inbound, referenceCount, s.identity, s.effective, counts[inbound.Id], expectedRuntimeDigest)
-	if err := applyHydratedLocalProxyShape(&snapshot, hydratedContent); err != nil {
+	if err := inboundshape.ApplyHydratedLocalProxy(&snapshot, hydratedContent); err != nil {
 		return InboundFallbackSnapshotV1{}, fmt.Errorf("derive effective local proxy shape: %w", err)
 	}
 	return snapshot, nil
@@ -98,7 +99,7 @@ func (s *Service) ListSnapshots(ctx context.Context, limit int) ([]InboundFallba
 			return nil, fmt.Errorf("derive effective inbound configuration: %w", digestErr)
 		}
 		snapshot := buildSnapshotWithRuntimeDigest(inbound, counts[inbound.TlsId], s.identity, s.effective, authCounts[inbound.Id], expectedRuntimeDigest)
-		if shapeErr := applyHydratedLocalProxyShape(&snapshot, hydratedContent); shapeErr != nil {
+		if shapeErr := inboundshape.ApplyHydratedLocalProxy(&snapshot, hydratedContent); shapeErr != nil {
 			return nil, fmt.Errorf("derive effective local proxy shape: %w", shapeErr)
 		}
 		result = append(result, snapshot)
@@ -111,7 +112,7 @@ func (s *Service) expectedRuntimeOptions(ctx context.Context, inbound *model.Inb
 	if err != nil {
 		return nil, "", err
 	}
-	digest, err := canonicalInboundOptionsDigest(ctx, content)
+	digest, err := inboundshape.DigestConfigured(ctx, content)
 	return content, digest, err
 }
 

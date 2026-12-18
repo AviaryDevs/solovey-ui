@@ -3,6 +3,7 @@
 package zapret
 
 import (
+	canonical "github.com/AviaryDevs/solovey-host/componenthost"
 	"path/filepath"
 	"testing"
 
@@ -29,7 +30,7 @@ func TestZapretAbsentAndDisabledStayInactive(t *testing.T) {
 	}
 	items, err := state.Components()
 	if err != nil || len(items) != 1 || !items[0].AvailableInBinary || items[0].Enabled || items[0].Active ||
-		items[0].ObservedLifecycle.Phase != state.LifecycleNotObserved {
+		items[0].ObservedLifecycle.Phase != canonical.LifecycleNotObserved {
 		t.Fatalf("disabled owner was not inert: %+v, %v", items, err)
 	}
 }

@@ -85,16 +85,6 @@ func TestProviderCheckReportBindsInputAndExactObservedSource(t *testing.T) {
 	}
 }
 
-func TestProviderCheckOutputIsBoundedThroughReaderCopy(t *testing.T) {
-	output := boundedProviderCheckOutput{limit: 8}
-	if n, err := io.Copy(&output, strings.NewReader("12345678")); err != nil || n != 8 {
-		t.Fatal("exact bounded output failed")
-	}
-	if n, err := io.Copy(&output, strings.NewReader("credential-sentinel")); err == nil || n != 0 || string(output.Bytes()) != "12345678" || strings.Contains(err.Error(), "credential-sentinel") {
-		t.Fatal("copy bypassed the output bound or echoed candidate output")
-	}
-}
-
 func TestPreparedProviderActualConfigurationCheck(t *testing.T) {
 	binary := os.Getenv("SOLOVEY_PROVIDER_TEST_BINARY")
 	if binary == "" {

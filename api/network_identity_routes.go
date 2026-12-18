@@ -4,8 +4,8 @@ import (
 	"context"
 
 	identity "github.com/AviaryDevs/solovey-host/networkidentity"
+	"github.com/AviaryDevs/solovey-platform/network/localevidence"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	"github.com/AviaryDevs/solovey-ui/service/resourceinventory"
 	"github.com/gin-gonic/gin"
 )
 
@@ -19,7 +19,7 @@ type networkIdentityHTTP struct {
 }
 
 func (a *APIHandler) registerNetworkIdentityRoutes(g *gin.RouterGroup) {
-	h := &networkIdentityHTTP{reader: resourceinventory.NewHostIngressScopeProviderV1(), resources: hostresources.Snapshot}
+	h := &networkIdentityHTTP{reader: localevidence.NewHostIngressScopeProviderV1(), resources: hostresources.Snapshot}
 	g.GET("/v1/network-identity", h.snapshot)
 }
 

@@ -3,6 +3,7 @@
 package state
 
 import (
+	canonical "github.com/AviaryDevs/solovey-host/componenthost"
 	"os"
 	"path/filepath"
 	"testing"
@@ -89,14 +90,14 @@ func TestComponentsKeepDisabledAndBinaryAbsentOwnershipExplicit(t *testing.T) {
 		t.Fatalf("installed owner disappeared: %+v", components)
 	}
 	for _, component := range components {
-		if !component.Installed || component.Enabled || component.Active || component.ObservedLifecycle.InstanceRetention != InstanceUnknown {
+		if !component.Installed || component.Enabled || component.Active || component.ObservedLifecycle.InstanceRetention != canonical.InstanceUnknown {
 			t.Fatalf("eligibility became observed success: %+v", component)
 		}
 		if component.ID == disabledID {
-			if !component.AvailableInBinary || component.ObservedLifecycle.Phase != LifecycleNotObserved {
+			if !component.AvailableInBinary || component.ObservedLifecycle.Phase != canonical.LifecycleNotObserved {
 				t.Fatalf("disabled owner misclassified: %+v", component)
 			}
-		} else if component.AvailableInBinary || component.Version != "" || component.ObservedLifecycle.Phase != LifecycleBinaryAbsent {
+		} else if component.AvailableInBinary || component.Version != "" || component.ObservedLifecycle.Phase != canonical.LifecycleBinaryAbsent {
 			t.Fatalf("absent code acquired a fabricated manifest: %+v", component)
 		}
 	}

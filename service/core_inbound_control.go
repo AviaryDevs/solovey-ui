@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/realtime"
@@ -101,8 +102,8 @@ func (r configCoreMutationRuntime) ApplyInbound(ctx context.Context, inboundID u
 		}
 	} else {
 		plan := configSavePlan{Plan: singboxapply.NewPlan(singboxapply.ObjectInbounds.String())}
-		plan.MergeInboundChange(&singboxapply.Change{ReloadIDs: []uint{inboundID}})
-		if err := r.service.applyObjectChangesLocked(plan); err != nil {
+		plan.MergeInboundChange(&entityapply.Change{ReloadIDs: []uint{inboundID}})
+		if err := r.service.applyObjectChangesLocked(plan.Changes()); err != nil {
 			restartErr := r.service.restartCoreLocked()
 			if restartErr != nil {
 				return coreinboundcontrol.RuntimeInboundObservationV1{}, fmt.Errorf("partial reload and restart failed")

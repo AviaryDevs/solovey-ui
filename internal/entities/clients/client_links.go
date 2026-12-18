@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"strings"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
@@ -49,7 +50,7 @@ func BuildLinksForInbounds(config json.RawMessage, inbounds []model.Inbound, hos
 		}
 		generated, err := suburi.Generate(config, &inbounds[i], hostname)
 		if err != nil {
-			var unsupported *suburi.UnsupportedProjection
+			var unsupported *shareduri.UnsupportedProjection
 			if errors.As(err, &unsupported) {
 				links = append(links, Link{"remark": inbounds[i].Tag, "type": "local", "uri": "", "diagnostic": unsupported.Error()})
 				continue
@@ -81,7 +82,7 @@ func NameLinks(links []Link) ([]Link, error) {
 			indexes = append(indexes, index)
 		}
 	}
-	named, err := suburi.UniqueLinkNames(uris)
+	named, err := shareduri.UniqueLinkNames(uris)
 	if err != nil {
 		return nil, err
 	}

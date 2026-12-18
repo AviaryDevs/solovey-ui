@@ -1,15 +1,15 @@
 package config
 
 import (
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
-	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
 
 	"github.com/gin-gonic/gin"
 )
 
 func (a *Handler) LinkConvert(c *gin.Context) {
 	link := c.Request.FormValue("link")
-	result, _, err := suburi.Parse(link, 0)
+	result, _, err := shareduri.Parse(link, 0)
 	a.JSONObj(c, result, err)
 }
 

@@ -32,9 +32,10 @@ func TestManagementContractRemovalVectors(t *testing.T) {
 		}
 		count++
 		t.Run(v.ID, func(t *testing.T) {
-			const id = "r6-removal-fixture"
+			const id = "management-removal-fixture"
 			owner := &observedLifecycleFixture{}
-			s := New(lifecycleHostForTest())
+			publisher := state.NewLifecyclePublisher()
+			s := newSupervisor(lifecycleHostForTest(), publisher)
 			s.activeComponents = func() ([]registry.Component, error) {
 				return []registry.Component{{Manifest: manifest.Manifest{ID: id}, Lifecycle: owner}}, nil
 			}
@@ -59,9 +60,9 @@ func TestManagementContractRemovalVectors(t *testing.T) {
 			if v.Mode == "old-publisher" {
 				state.NewLifecyclePublisher()
 			}
-			observation, current := s.observations.Snapshot(id)
-			if current != v.Current || current && (observation.Phase != v.Phase || observation.InstanceRetention != v.Retention) || (len(s.running) > 0) != v.Running {
-				t.Fatalf("fixture owner facts differ: %+v current=%v running=%d", observation, current, len(s.running))
+			observation, current := publisher.Snapshot(id)
+			if current != v.Current || current && (observation.Phase != v.Phase || observation.InstanceRetention != v.Retention) || s.lifecycle.Retained(id) != v.Running {
+				t.Fatalf("fixture owner facts differ: %+v current=%v retained=%t", observation, current, s.lifecycle.Retained(id))
 			}
 			commits := 0
 			err = s.TryAdmitRemoval(t.Context(), id, func() error { commits++; return nil })

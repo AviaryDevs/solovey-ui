@@ -7,7 +7,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	"gorm.io/gorm"
 )

@@ -12,7 +12,7 @@
       "asset": "service/firewall/baseline_source_fixture_test.go.txt",
       "package": "service/firewall",
       "file": "baseline_source_fixture_test.go",
-      "sha256": "4cb4a1855007a1dc64eb62776b5aa09d780e69420c35a78fff524efef82a6e32"
+      "sha256": "4ee4afd27aebe0090008a319bc8af028e0ce6986ea7787af4cab39859c02d269"
     },
     {
       "asset": "service/firewall/composition_test.go.txt",
@@ -138,13 +138,13 @@
       "asset": "service/firewall/workflow_fake_ci_test.go.txt",
       "package": "service/firewall",
       "file": "workflow_fake_ci_test.go",
-      "sha256": "f9c11ff19034e6c96f335ccb3af17d8790333febb997cf81fc6180d1513638ca"
+      "sha256": "738ad3868fdfdf2931fc5a47effa1c1f8abe025958cc5eee2fa947cdcbfb33fb"
     },
     {
       "asset": "service/firewall/workflow_test.go.txt",
       "package": "service/firewall",
       "file": "workflow_test.go",
-      "sha256": "1749205b2acdb6a721b7cb38b8efef81923b93714540f04fd2a5bccfa75c5727"
+      "sha256": "ec2df3e89d3d850097ecf424008d4c0db8e61528967c0cd2e9dbf3b59fbd20b2"
     },
     {
       "asset": "service/fronting/performance_isolated_v2_test.go.txt",

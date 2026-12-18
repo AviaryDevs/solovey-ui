@@ -22,7 +22,7 @@ func TestComponentActionAdmissionRejectsUnownedAndCoreActions(t *testing.T) {
 				}()
 				registry.registerWith(component, func(manifest.Manifest) { admitted = true })
 			}()
-			if admitted || len(registry.components) != 0 {
+			if admitted || len(registry.componentsList()) != 0 {
 				t.Fatal("invalid declaration changed owner admission")
 			}
 		})

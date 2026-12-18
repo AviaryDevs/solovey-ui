@@ -15,6 +15,7 @@ import (
 
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
 	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/components/server-protection/backendnetwork"
@@ -923,7 +924,7 @@ func newFakeCIWorkflow(t *testing.T, health HealthCheck) (Workflow, *testHelperI
 	state := &memoryFirewallState{data: map[string][]byte{}}
 	contributions := newMemoryContributionStore()
 	return Workflow{
-		NetworkPlanner: backendnetwork.Planner{},
+		NetworkPlanner: planner.ProtectionPort{},
 		Manager:        manager, Helper: client, Artifacts: fakeArtifactService{root: rootPath}, Marker: fakeMarker{}, State: state, Recovery: MockRecovery{}, Health: health,
 		RollbackHealth: func(context.Context, []hostresources.ProtectableResource) []componenthealth.Result {
 			return []componenthealth.Result{{ResourceID: "rollback:panel", Status: componenthealth.StatusOK, FactCode: "listener_ready"}}

@@ -192,3 +192,12 @@ func BoundProviderProfileIDs(tx *gorm.DB, tag string) ([]uint, error) {
 	}
 	return result, nil
 }
+
+func findDefinition(definitions []ProviderDefinition, tag string) (ProviderDefinition, bool) {
+	for _, definition := range definitions {
+		if definition.Tag == tag {
+			return definition, true
+		}
+	}
+	return ProviderDefinition{}, false
+}

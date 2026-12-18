@@ -24,6 +24,7 @@ import (
 	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
 	protectionresources "github.com/AviaryDevs/solovey-component-server-protection/service/resources"
 	protectionudpguard "github.com/AviaryDevs/solovey-component-server-protection/service/udpguard"
+	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	neutralfallback "github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	componenthealth "github.com/AviaryDevs/solovey-ui/componenthost/health"
@@ -543,7 +544,7 @@ func ensureFirewallWorkflowLocked() (*protectionfirewall.Workflow, error) {
 		return nil, errors.Join(protectionfirewall.ErrMissingCapability, err)
 	}
 	workflow := &protectionfirewall.Workflow{
-		NetworkPlanner: backendnetwork.Planner{},
+		NetworkPlanner: planner.ProtectionPort{},
 		Manager:        manager, Helper: client,
 		Artifacts: protectionartifacts.Service{Storage: storage, Store: backendstore.New(protectionrepository.New(dbsqlite.DB()))}, Marker: storage, State: storage,
 		Recovery: protectionartifacts.OperationRecovery{Storage: storage, Repository: backendstore.New(protectionrepository.New(dbsqlite.DB()))},

@@ -2,11 +2,12 @@ package formats
 
 import (
 	"encoding/json"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
+
 	"reflect"
 	"testing"
 
-	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/parser"
+	"github.com/AviaryDevs/solovey-runtime/subscriptions/parser"
 	"github.com/sagernet/sing-box/option"
 	"gopkg.in/yaml.v3"
 )
@@ -22,11 +23,11 @@ func TestClashWave4WSAndECHRoundTripUsesOfficialOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	transport := parsed[0]["transport"].(map[string]any)
-	wirePath, err := entityprotocol.ClientTransportLiteralPath(transport["path"].(string))
+	wirePath, err := compatibility.ClientTransportLiteralPath(transport["path"].(string))
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantPath, _ := entityprotocol.ClientTransportLiteralPath(outbound["transport"].(map[string]any)["path"].(string))
+	wantPath, _ := compatibility.ClientTransportLiteralPath(outbound["transport"].(map[string]any)["path"].(string))
 	if wirePath != wantPath || transport["max_early_data"] != uint32(2048) || transport["early_data_header_name"] != "X-Custom" {
 		t.Fatal("Clash WS round trip dropped early data or path query")
 	}

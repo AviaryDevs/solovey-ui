@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"net/url"
 	"strings"
 	"testing"
@@ -19,7 +20,6 @@ import (
 	"github.com/AviaryDevs/solovey-ui/internal/entities/credentials"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/secrets/ownerdb"
-	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
 	mieruapp "github.com/enfein/mieru/v3/pkg/appctl"
 	"golang.org/x/crypto/ssh"
 )
@@ -245,7 +245,7 @@ func TestNativeSudokuDeliveryUsesAssignedSplitKey(t *testing.T) {
 		}
 		text = string(decoded)
 	}
-	imported, _, err := suburi.Parse(strings.TrimSpace(text), 0)
+	imported, _, err := shareduri.Parse(strings.TrimSpace(text), 0)
 	if err != nil || canonical.ObserveOutbound(canonical.FormatURI, *imported, 0).EndpointID != endpoint.EndpointID {
 		t.Fatal("private JSON and compact link disagree", err)
 	}

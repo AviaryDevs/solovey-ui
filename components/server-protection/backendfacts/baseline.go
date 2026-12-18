@@ -7,6 +7,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-component-server-protection/service/firewall"
 	contractfacts "github.com/AviaryDevs/solovey-host/componenthost/hostsurface"
+	"github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	contractresources "github.com/AviaryDevs/solovey-host/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	"github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
@@ -31,7 +32,7 @@ func (surfaceReader) Reconcile(ctx context.Context) contractfacts.Snapshot {
 }
 
 func BaselineSources() firewall.BaselineSources {
-	return firewall.BaselineSources{Inventory: inventoryReader{}, Surfaces: surfaceReader{}, Endpoints: management.Endpoints, EffectiveRecovery: management.Effective,
+	return firewall.BaselineSources{Inventory: inventoryReader{}, Surfaces: surfaceReader{}, Endpoints: management.Endpoints, EffectiveRecovery: managementevidence.Effective,
 		Targets: func(ctx context.Context, now time.Time) []firewall.BaselineTargetFact {
 			snapshot := fallbacktargets.Default.Snapshot(ctx, now)
 			result := make([]firewall.BaselineTargetFact, 0, len(snapshot.Targets))

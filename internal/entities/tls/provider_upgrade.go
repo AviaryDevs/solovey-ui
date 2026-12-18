@@ -1,26 +1,21 @@
 package entitytls
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"sort"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-runtime/config/tlschecks"
 )
 
-const LegacyInlineMode = "legacy_inline"
-const NativeProviderMode = "native"
+const LegacyInlineMode = tlschecks.LegacyInlineMode
+const NativeProviderMode = tlschecks.NativeProviderMode
 
 // ProviderDefinition is private candidate/runtime material. Public consumers
 // must use ProviderViews, which contains masked secret presence instead.
-type ProviderDefinition struct {
-	Tag         string          `json:"tag"`
-	Type        string          `json:"type"`
-	RuntimeMode string          `json:"runtimeMode"`
-	Options     json.RawMessage `json:"options"`
-}
+type ProviderDefinition = tlschecks.ProviderDefinition
 
 type ProviderUpgrade struct {
 	Profiles  []model.Tls
@@ -142,26 +137,13 @@ func PrepareProviderUpgrade(source []model.Tls, existing []ProviderDefinition) (
 }
 
 func providerJSONEqual(a, b []byte) bool {
-	var left, right any
-	d := json.NewDecoder(bytes.NewReader(a))
-	d.UseNumber()
-	if d.Decode(&left) != nil {
-		return false
-	}
-	d = json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
-	if d.Decode(&right) != nil {
-		return false
-	}
-	x, _ := json.Marshal(left)
-	y, _ := json.Marshal(right)
-	return bytes.Equal(x, y)
+	return tlschecks.ProviderOptionsEqual(a, b)
 }
 
 func providerFinding(path, code, severity, message string) diagnostics.Finding {
-	outcome := diagnostics.AutomaticDiagnostic
-	if severity == diagnostics.Error {
-		outcome = diagnostics.ManualRequired
-	}
-	return diagnostics.Finding{Kind: "tls", Path: path, Code: code, Severity: severity, Message: message, MigrationOutcome: outcome, AutomaticAvailable: severity != diagnostics.Error, OperatorActionRequired: severity == diagnostics.Error}
+	return tlschecks.NewFinding(path, code, severity, message)
+}
+
+func nonemptyTLSValue(raw json.RawMessage) bool {
+	return tlschecks.HasOptionValue(raw)
 }

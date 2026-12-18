@@ -7,13 +7,14 @@ import (
 	"sync"
 
 	hostlifecycle "github.com/AviaryDevs/solovey-host/componenthost"
+	"github.com/AviaryDevs/solovey-host/componenthost/migrations"
 
+	componentmigrations "github.com/AviaryDevs/solovey-backend/storage/componentmigration"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/enabledstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
 	"github.com/AviaryDevs/solovey-ui/componenthost/lifecycle"
-	componentmigrations "github.com/AviaryDevs/solovey-ui/componenthost/migrations"
 	"github.com/AviaryDevs/solovey-ui/componenthost/registry"
 	"github.com/AviaryDevs/solovey-ui/componenthost/state"
 	"github.com/AviaryDevs/solovey-ui/internal/components/manifest"
@@ -24,19 +25,21 @@ type Supervisor struct {
 	installedComponents func() ([]registry.Component, error)
 	activeComponents    func() ([]registry.Component, error)
 
-	mu           sync.Mutex
-	running      []registry.Component
-	observations state.LifecyclePublisher
+	lifecycle *hostlifecycle.Supervisor
 }
 
 var componentMigrationMu sync.Mutex
 
 func New(host componenthost.Deps) *Supervisor {
+	return newSupervisor(host, state.NewLifecyclePublisher())
+}
+
+func newSupervisor(host componenthost.Deps, publisher hostlifecycle.LifecyclePublisher) *Supervisor {
 	return &Supervisor{
 		host:                host,
 		installedComponents: installedComponents,
 		activeComponents:    activeComponents,
-		observations:        state.NewLifecyclePublisher(),
+		lifecycle:           hostlifecycle.NewSupervisor(publisher, state.InvalidateActiveCache),
 	}
 }
 
@@ -52,7 +55,8 @@ func (s *Supervisor) Migrate(ctx context.Context) error {
 	}
 	defer release()
 	var joined error
-	if err := componentmigrations.EnsureJournal(dbsqlite.DB()); err != nil {
+	db := dbsqlite.DB()
+	if err := componentmigrations.EnsureJournal(db); err != nil {
 		return err
 	}
 	installedOwners, err := installstate.InstalledComponents()
@@ -61,7 +65,7 @@ func (s *Supervisor) Migrate(ctx context.Context) error {
 	}
 	for _, owner := range installedOwners {
 		if _, available := registry.ComponentByID(owner.ID); !available {
-			_ = componentmigrations.RecordUnavailableOwner(dbsqlite.DB(), owner)
+			_ = componentmigrations.RecordUnavailableOwner(db, componentmigrations.InstalledOwner{ID: owner.ID, Delivery: string(owner.Delivery)})
 			return fmt.Errorf("installed component owner %q is unavailable; migrations fail closed", owner.ID)
 		}
 	}
@@ -70,45 +74,40 @@ func (s *Supervisor) Migrate(ctx context.Context) error {
 		return err
 	}
 	for _, component := range components {
-		step, err := componentmigrations.StepFor(component.Manifest)
+		step, err := migrations.StepFor(component.Manifest)
 		if err != nil {
 			return err
 		}
-		run, err := componentmigrations.BeginStep(dbsqlite.DB(), step)
-		if err != nil {
-			return fmt.Errorf("component %q migration admission failed: %w", component.Manifest.ID, err)
-		}
-		if !run {
-			if component.Durable != nil {
-				if err := component.Durable.ValidateLive(ctx); err != nil {
-					joined = errors.Join(joined, err, componentmigrations.RecordValidationFailure(dbsqlite.DB(), step))
-				}
-			}
-			continue
-		}
-		migrator, ok := component.Lifecycle.(lifecycle.Migrator)
-		var migrationErr error
+		var validate func() error
 		if component.Durable != nil {
-			migrationErr = safeCall(component.Manifest.ID, "migrate", func() error { return component.Durable.Migrate(ctx) })
-		} else if ok {
-			migrationErr = safeCall(component.Manifest.ID, "migrate", func() error {
-				return migrator.Migrate(ctx, lifecycle.Context{Host: s.host})
-			})
+			validate = func() error { return component.Durable.ValidateLive(ctx) }
 		}
-		finishErr := componentmigrations.FinishStep(dbsqlite.DB(), step, migrationErr)
-		if finishErr != nil {
-			joined = errors.Join(joined, finishErr)
+		migrate := func() error {
+			if component.Durable != nil {
+				return hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error { return component.Durable.Migrate(ctx) })
+			}
+			if migrator, ok := component.Lifecycle.(lifecycle.Migrator); ok {
+				return hostlifecycle.CallLifecycle(component.Manifest.ID, "migrate", func() error {
+					return migrator.Migrate(ctx, lifecycle.Context{Host: s.host})
+				})
+			}
+			return nil
 		}
-		if migrationErr != nil {
-			joined = errors.Join(joined, migrationErr)
+		applied, runErr, admissionErr := migrations.Execute(step,
+			func(step migrations.Step) (bool, error) { return componentmigrations.BeginStep(db, step) },
+			func(step migrations.Step, err error) error { return componentmigrations.FinishStep(db, step, err) },
+			migrate, validate, func(step migrations.Step) error { return componentmigrations.RecordValidationFailure(db, step) },
+		)
+		if admissionErr != nil {
+			return fmt.Errorf("component %q migration admission failed: %w", component.Manifest.ID, admissionErr)
+		}
+		if runErr != nil {
+			joined = errors.Join(joined, runErr)
+		}
+		if !applied {
 			continue
 		}
-		if finishErr != nil {
-			// The authoritative journal did not reach APPLIED. Never publish the
-			// compatibility row as if the migration had committed successfully.
-			continue
-		}
-		if err := componentmigrations.RecordApplied(dbsqlite.DB(), component.Manifest); err != nil {
+		if err := componentmigrations.RecordApplied(db, component.Manifest); err != nil {
 			joined = errors.Join(joined, fmt.Errorf("component %q migration journal failed: %w", component.Manifest.ID, err))
 		}
 	}
@@ -133,11 +132,11 @@ func (s *Supervisor) DropData(ctx context.Context, componentID string) error {
 		return fmt.Errorf("component %q declares durable data but has no data-drop lifecycle", componentID)
 	}
 	if component.Durable != nil {
-		if err := safeCall(component.Manifest.ID, "drop data", func() error { return component.Durable.DropData(ctx) }); err != nil {
+		if err := hostlifecycle.CallLifecycle(component.Manifest.ID, "drop data", func() error { return component.Durable.DropData(ctx) }); err != nil {
 			return err
 		}
 	} else if canDrop {
-		if err := safeCall(component.Manifest.ID, "drop data", func() error {
+		if err := hostlifecycle.CallLifecycle(component.Manifest.ID, "drop data", func() error {
 			return dropper.DropData(ctx, lifecycle.Context{Host: s.host})
 		}); err != nil {
 			return err
@@ -164,26 +163,20 @@ func (s *Supervisor) ComponentStarted(id string) bool {
 	if s == nil {
 		return false
 	}
-	result, current := s.observations.Snapshot(id)
-	return current && result.Phase == state.LifecycleStarted
+	return s.lifecycle.ComponentStarted(id)
 }
 
 func (s *Supervisor) Reconcile(ctx context.Context) error {
 	if s == nil {
 		return nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	active, err := s.active()
-	if err != nil {
-		return err
-	}
-
-	next, err := hostlifecycle.Reconcile(ctx, s.lifecycleEntries(s.running), s.lifecycleEntries(active), s.observations)
-	s.running = componentsFromEntries(next)
-	state.InvalidateActiveCache()
-	return err
+	return s.lifecycle.Reconcile(ctx, func() ([]hostlifecycle.Entry, error) {
+		active, err := s.active()
+		if err != nil {
+			return nil, err
+		}
+		return s.lifecycleEntries(active), nil
+	})
 }
 
 func (s *Supervisor) installed() ([]registry.Component, error) {
@@ -245,22 +238,5 @@ func (s *Supervisor) Stop(ctx context.Context) error {
 	if s == nil {
 		return nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	next, err := hostlifecycle.Stop(ctx, s.lifecycleEntries(s.running), s.observations)
-	s.running = componentsFromEntries(next)
-	return err
-}
-
-func safeCall(componentID string, action string, call func() error) (err error) {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			err = fmt.Errorf("component %q %s panic: %v", componentID, action, recovered)
-		}
-	}()
-	if err := call(); err != nil {
-		return fmt.Errorf("component %q %s failed: %w", componentID, action, err)
-	}
-	return nil
+	return s.lifecycle.Stop(ctx)
 }

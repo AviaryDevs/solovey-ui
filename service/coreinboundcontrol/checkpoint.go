@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundmutation"
 	"gorm.io/gorm"
 )
 
@@ -27,6 +28,9 @@ const (
 	checkpointStateRestoredVerified  = "restored_verified"
 	checkpointStateReleased          = "released"
 )
+
+type checkpointTargetV1 = inboundmutation.Target
+type checkpointALPNTargetV1 = inboundmutation.ALPNTarget
 
 type checkpointPayloadV1 struct {
 	Schema                      string                   `json:"schema"`

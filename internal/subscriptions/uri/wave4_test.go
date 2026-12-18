@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"net/url"
 	"reflect"
 	"strings"
@@ -59,7 +60,7 @@ func TestWave4ReservedCredentialsAndIPv6RoundTrip(t *testing.T) {
 				t.Fatalf("link count=%d want=%d", len(links), wantCount)
 			}
 			for _, link := range links {
-				parsed, _, err := Parse(link, 0)
+				parsed, _, err := shareduri.Parse(link, 0)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -98,7 +99,7 @@ func TestWave4NaiveVariantsAndTrustDiagnostic(t *testing.T) {
 		for _, link := range links {
 			u, _ := url.Parse(link)
 			schemes = append(schemes, u.Scheme)
-			parsed, _, err := Parse(link, 0)
+			parsed, _, err := shareduri.Parse(link, 0)
 			if err != nil || (*parsed)["tcp_fast_open"] != true {
 				t.Fatal("Naive option lost")
 			}
@@ -110,13 +111,13 @@ func TestWave4NaiveVariantsAndTrustDiagnostic(t *testing.T) {
 	inbound := wave4Inbound(t, "naive", "example.com", nil, nil)
 	inbound.Addrs = wave4JSON(t, []map[string]any{{"server": "example.com", "server_port": 443, "tls": map[string]any{"certificate_public_key_sha256": []string{"fixture-pin"}}}})
 	_, err := Generate(config, inbound, "")
-	var unsupported *UnsupportedProjection
+	var unsupported *shareduri.UnsupportedProjection
 	if !errors.As(err, &unsupported) || strings.Contains(err.Error(), "fixture-pin") {
 		t.Fatal("certificate trust must be explicitly diagnosed without exposing its value")
 	}
 	// Legacy standard-base64 links remain readable even when their payload has '/'.
 	payload := base64.StdEncoding.EncodeToString([]byte("fixture:p@:/?%雪@example.com:443"))
-	if _, _, err := Parse("http2://"+payload+"#fixture", 0); err != nil {
+	if _, _, err := shareduri.Parse("http2://"+payload+"#fixture", 0); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -132,7 +133,7 @@ func TestWave4ShadowsocksPluginAnd2022Userinfo(t *testing.T) {
 	if u.Path != "/" || u.Query().Get("plugin") != "v2ray-plugin;"+options {
 		t.Fatal("SIP002 plugin shape or option order changed")
 	}
-	parsed, _, err := Parse(links[0], 0)
+	parsed, _, err := shareduri.Parse(links[0], 0)
 	if err != nil || (*parsed)["plugin_opts"] != options {
 		t.Fatal("plugin round trip failed")
 	}
@@ -165,7 +166,7 @@ func TestWave4WebSocketEarlyDataRoundTrip(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		parsed, _, err := Parse(links[0], 0)
+		parsed, _, err := shareduri.Parse(links[0], 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -179,7 +180,7 @@ func TestWave4WebSocketEarlyDataRoundTrip(t *testing.T) {
 	}
 	inbound := wave4Inbound(t, "vless", "example.com", map[string]any{"transport": map[string]any{"type": "ws", "path": "/", "max_early_data": 1024, "early_data_header_name": "X-Custom"}}, nil)
 	_, err := Generate(config, inbound, "")
-	var unsupported *UnsupportedProjection
+	var unsupported *shareduri.UnsupportedProjection
 	if !errors.As(err, &unsupported) {
 		t.Fatal("custom header needs an explicit delivery diagnosis")
 	}
@@ -197,13 +198,13 @@ func TestWave4HysteriaRangeRoundTripAndUnsupportedInterval(t *testing.T) {
 		if u.Query().Get("mport") != "443,8443:8445,65535" {
 			t.Fatal("range share grammar changed")
 		}
-		parsed, _, err := Parse(links[0], 0)
+		parsed, _, err := shareduri.Parse(links[0], 0)
 		if err != nil || !reflect.DeepEqual((*parsed)["server_ports"], []string{"443:443", "8443:8445", "65535:65535"}) {
 			t.Fatal("range round trip lost segments")
 		}
 		inbound.OutJson = wave4JSON(t, map[string]any{"server_ports": []string{"443:444"}, "hop_interval": "30s"})
 		_, err = Generate(config, inbound, "")
-		var unsupported *UnsupportedProjection
+		var unsupported *shareduri.UnsupportedProjection
 		if !errors.As(err, &unsupported) {
 			t.Fatal("hop interval was silently dropped")
 		}
@@ -212,7 +213,7 @@ func TestWave4HysteriaRangeRoundTripAndUnsupportedInterval(t *testing.T) {
 
 func TestWave4MalformedLinksFailWithoutCredentials(t *testing.T) {
 	for _, link := range []string{"trojan://fixture:secret@example.com:443", "anytls://fixture:secret@example.com:443", "tuic://fixture@example.com:443", "ss://broken@example.com:443", "naive+https://u%3Ainvalid:fixture@example.com:443", "trojan://fixture@[2001:db8::1]:0", "trojan://fixture@2001:db8::1:443", "trojan://fixture@example.com:", "trojan://fixture@[2001:db8::1:443", "hysteria2://fixture@example.com:443?mport=2-1", "vless://fixture@example.com:443?type=ws&path=%2F%3Fed%3D0", "trojan://fixture@example.com:443?sni=one&sni=two", "trojan://fixture@example.com:443?sni=%ff"} {
-		if _, _, err := Parse(link, 0); err == nil {
+		if _, _, err := shareduri.Parse(link, 0); err == nil {
 			t.Fatal("malformed shape accepted")
 		} else if strings.Contains(err.Error(), "fixture") || strings.Contains(err.Error(), "secret") {
 			t.Fatal("malformed error reflected credentials")

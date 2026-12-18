@@ -12,6 +12,17 @@ import (
 	"time"
 )
 
+type revisionAttestor struct {
+	revision string
+	peer     PeerIdentity
+}
+
+func (a revisionAttestor) Attest(context.Context, *net.UnixConn, Role) (PeerIdentity, error) {
+	return a.peer, nil
+}
+func (revisionAttestor) Recheck(context.Context, PeerIdentity, Role) error { return nil }
+func (a revisionAttestor) AuthorityRevision() string                       { return a.revision }
+
 type signalingRevisionAttestor struct {
 	revisionAttestor
 	once  *sync.Once

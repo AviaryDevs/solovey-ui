@@ -97,8 +97,11 @@ func testRestorePublicationRebind(t *testing.T, decision string) {
 	if !ok {
 		t.Fatal("candidate fallback provider was not rebound")
 	}
-	if bound := provider.(targetProvider).db; bound != dbsqlite.DB() || dbsqlite.IsMaintenanceContext(bound.Statement.Context) {
-		t.Fatal("cached fallback provider lost generation or leaked private authority")
+	if _, providerErr := provider.InventoryV2(context.Background(), neutral.InventoryV2Request{Limit: 8}); providerErr == nil {
+		t.Fatal("cached fallback provider leaked private authority to an ordinary request")
+	}
+	if _, providerErr := oldProvider.InventoryV2(private, neutral.InventoryV2Request{Limit: 8}); providerErr == nil {
+		t.Fatal("old provider could query the candidate generation with new private authority")
 	}
 	if _, providerErr := provider.InventoryV2(private, neutral.InventoryV2Request{Limit: 8}); providerErr != nil {
 		t.Fatal("private candidate provider query failed")

@@ -3,14 +3,12 @@
 package privilegedbroker
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
-	"os/exec"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/executableobject"
 	"github.com/AviaryDevs/solovey-platform/procdexec"
 )
 
@@ -90,37 +88,9 @@ func runProcdServiceList(ctx context.Context, ubus *procdexec.Object, expected C
 	if err != nil {
 		return nil, errors.New("procd service query is invalid")
 	}
-	queryContext, cancel := context.WithTimeout(ctx, procdQueryTimeout)
-	defer cancel()
-	stdout, stderr := &procdBoundedBuffer{limit: maxProcdEvidenceBytes}, &procdBoundedBuffer{limit: maxProcdEvidenceBytes}
-	command := exec.CommandContext(queryContext, ubus.ExecPath(0), "-S", "call", "service", "list", string(query))
-	command.Args[0] = ubus.Label()
-	command.ExtraFiles = []*os.File{ubus.File()}
-	command.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C", "LC_ALL=C"}
-	command.Stdout, command.Stderr = stdout, stderr
-	if err := command.Run(); err != nil || stdout.overflow || stderr.overflow || len(stdout.Bytes()) == 0 {
+	output, err := executableobject.RunIsolated(ctx, ubus, procdQueryTimeout, maxProcdEvidenceBytes, nil, nil, "-S", "call", "service", "list", string(query))
+	if err != nil || len(output) == 0 {
 		return nil, errors.New("bounded procd service observation failed")
 	}
-	return append([]byte(nil), stdout.Bytes()...), nil
-}
-
-type procdBoundedBuffer struct {
-	bytes.Buffer
-	limit    int
-	overflow bool
-}
-
-func (b *procdBoundedBuffer) Write(value []byte) (int, error) {
-	written := len(value)
-	remaining := b.limit - b.Len()
-	if remaining <= 0 {
-		b.overflow = true
-		return written, nil
-	}
-	if len(value) > remaining {
-		value = value[:remaining]
-		b.overflow = true
-	}
-	_, _ = b.Buffer.Write(value)
-	return written, nil
+	return output, nil
 }

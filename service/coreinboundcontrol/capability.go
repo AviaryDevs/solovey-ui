@@ -10,5 +10,3 @@ func ResolveNativeFallbackCapabilityV1(input CapabilityInputV1) NativeFallbackCa
 	result.CapabilityResolverRevision = CapabilityResolverRevisionV1
 	return result
 }
-
-func safeALPN(value string) bool { return inboundcapability.ALPNNameValidV1(value) }

@@ -3,6 +3,7 @@ package coreinboundcontrol
 import (
 	"context"
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 	"net"
 	"strconv"
 	"strings"
@@ -55,7 +56,7 @@ func TestPlainUDPProbeProviderPerformsBoundedShadowsocksRequestResponse(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest, err := canonicalInboundOptionsDigest(t.Context(), content)
+	digest, err := inboundshape.DigestConfigured(t.Context(), content)
 	if err != nil {
 		t.Fatal(err)
 	}

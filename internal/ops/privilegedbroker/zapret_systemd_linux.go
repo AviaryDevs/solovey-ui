@@ -15,9 +15,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/AviaryDevs/solovey-component-zapret/binding/dnspath"
 	"github.com/AviaryDevs/solovey-component-zapret/binding/engineexec"
 	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"github.com/AviaryDevs/solovey-platform/network/routeevidence"
 	"github.com/AviaryDevs/solovey-platform/processevidence"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
@@ -70,7 +72,12 @@ func RegisterInstalledZapret(ctx context.Context, server *Server, transport Tran
 		return errors.New("installed Zapret requires the broker file journal and installed transport")
 	}
 	if layout.procd() {
-		attestor, ok := server.Attestor.(ManifestAttestor)
+		lease, err := server.beginAuthority(ctx)
+		if err != nil {
+			return err
+		}
+		defer lease.Release()
+		attestor, ok := lease.Value.(ManifestAttestor)
 		if !ok || !attestor.Manifest.RequiresProcd() || listeners.deny.port != 0 || procdProfile == nil {
 			return errors.New("standalone Zapret requires the installed procd authority, profile source and its own deny journal")
 		}
@@ -161,8 +168,8 @@ func (z *installedZapret) validate(ctx context.Context, call Request, peer PeerI
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "installed Zapret profile validation:", err)
-		if errors.Is(err, errZapretCustomBlobsDenied) || errors.Is(err, errZapretManagedLuaDenied) || errors.Is(err, engineexec.ErrManagedLuaStart) || errors.Is(err, errZapretDialBinding) || errors.Is(err, errZapretOuterScope) ||
-			errors.Is(err, errZapretTUNProfile) || errors.Is(err, errZapretReplyAsset) || errors.Is(err, errZapretReplyHook) || errors.Is(err, errZapretDNSCoverage) ||
+		if errors.Is(err, errZapretCustomBlobsDenied) || errors.Is(err, errZapretManagedLuaDenied) || errors.Is(err, engineexec.ErrManagedLuaStart) || errors.Is(err, errZapretDialBinding) || errors.Is(err, dnspath.ErrOuterScope) ||
+			errors.Is(err, errZapretTUNProfile) || errors.Is(err, errZapretReplyAsset) || errors.Is(err, errZapretReplyHook) || errors.Is(err, dnspath.ErrDNSCoverage) ||
 			errors.Is(err, errZapretEngineIdentity) || errors.Is(err, engineexec.ErrLifetime) ||
 			(z.layout.procd() && (errors.Is(err, errZapretForeignHooks) || errors.Is(err, errZapretProcdProfile) || errors.Is(err, errZapretManagedScope))) || zapretCapacityFailure(err) {
 			return nil, Failure(CodeValidation, err.Error())
@@ -208,9 +215,9 @@ func (z *installedZapret) acquire(ctx context.Context, call Request, peer PeerId
 	if err != nil {
 		// Only fixed, owner-classified startup errors are returned to Panel.
 		fmt.Fprintln(os.Stderr, "installed Zapret activation:", err)
-		if errors.Is(err, errZapretReplyAsset) || errors.Is(err, errZapretReplyHook) || errors.Is(err, errZapretDNSCoverage) ||
-			errors.Is(err, errZapretManagedLuaDenied) || errors.Is(err, engineexec.ErrManagedLuaStart) || errors.Is(err, errZapretUDPHopScope) ||
-			errors.Is(err, errZapretMieruPortScope) || errors.Is(err, errZapretEngineIdentity) || errors.Is(err, engineexec.ErrLifetime) ||
+		if errors.Is(err, errZapretReplyAsset) || errors.Is(err, errZapretReplyHook) || errors.Is(err, dnspath.ErrDNSCoverage) ||
+			errors.Is(err, errZapretManagedLuaDenied) || errors.Is(err, engineexec.ErrManagedLuaStart) || errors.Is(err, dnspath.ErrUDPHopScope) ||
+			errors.Is(err, dnspath.ErrMieruPortScope) || errors.Is(err, errZapretEngineIdentity) || errors.Is(err, engineexec.ErrLifetime) ||
 			(z.layout.procd() && (errors.Is(err, errZapretForeignHooks) || errors.Is(err, errZapretProcdProfile) || errors.Is(err, errZapretManagedScope))) || zapretCapacityFailure(err) {
 			return nil, Failure(CodeExecution, err.Error())
 		}
@@ -345,132 +352,29 @@ func (z *installedZapret) selectStrategies(ctx context.Context, input zapretacti
 			return profile, InstalledZapretStrategies{}, err
 		}
 	}
-	for i, request := range input.Bindings {
-		if selected.Families[i].RequiresIPv6 && !profile.IPv6 {
-			return profile, InstalledZapretStrategies{}, fmt.Errorf("strategy for outbound %q requires IPv6 in the installed Zapret profile", request.OutboundRef)
-		}
-		if request.Outer.Kind != "" && !selected.handlesOuter(i, profile.IPv6, request.Outer) {
-			if len(request.Outer.PortRanges) != 0 {
-				if request.Outer.Kind == "mieru" {
-					return profile, InstalledZapretStrategies{}, errZapretMieruPortScope
-				}
-				return profile, InstalledZapretStrategies{}, errZapretUDPHopScope
-			}
-			return profile, InstalledZapretStrategies{}, fmt.Errorf("%w: %s %s outer port %d, family %d", errZapretOuterScope,
-				request.Outer.Kind, request.Outer.Transports(), request.Outer.Port, request.Outer.Family)
-		}
-	}
-	if err := selected.verifyDNSRequirements(ctx, profile.IPv6, input); err != nil {
+	if err := selected.verifyCoverage(ctx, profile.IPv6, input); err != nil {
 		return profile, InstalledZapretStrategies{}, err
 	}
 	return profile, selected, nil
 }
 
-var errZapretDNSCoverage = errors.New("protected DNS scope is invalid")
-
-func (s InstalledZapretStrategies) verifyDNSRequirements(ctx context.Context, ipv6 bool, input zapretactivation.Validation) error {
-	if len(input.DNS) == 0 {
-		return nil
-	}
-	used := 0
+func (s InstalledZapretStrategies) verifyCoverage(ctx context.Context, ipv6 bool, input zapretactivation.Validation) error {
+	projected := dnspath.Requirements{Bindings: make([]dnspath.Binding, len(input.Bindings))}
 	for i, request := range input.Bindings {
-		requirements, ok := input.DNS[request.OutboundRef]
-		if !ok {
-			continue
-		}
-		used++
-		if request.Outer.Kind != "" || len(requirements) == 0 {
-			return fmt.Errorf("%w: outbound %q must be a selected Direct with nonempty packet requirements", errZapretDNSCoverage, request.OutboundRef)
-		}
-		// The broker frame bounds the input. Coverage checks do not add
-		// rules, queues or descriptors to the already selected packet path.
-		for _, need := range requirements {
-			if err := ctx.Err(); err != nil {
-				return err
+		projected.Bindings[i] = dnspath.Binding{OutboundRef: request.OutboundRef, Outer: request.Outer}
+	}
+	if len(input.DNS) != 0 {
+		projected.DNS = make(map[string][]dnspath.DNSPathRequirement, len(input.DNS))
+		for ref, requirements := range input.DNS {
+			values := make([]dnspath.DNSPathRequirement, len(requirements))
+			for i, requirement := range requirements {
+				values[i] = dnspath.DNSPathRequirement{Port: requirement.Port, Family: dnspath.DNSFamily(requirement.Family),
+					QUIC: requirement.QUIC, PlainUDP: requirement.PlainUDP, DatagramOnly: requirement.DatagramOnly}
 			}
-			if !s.handlesDNS(i, ipv6, need) {
-				if need.DatagramOnly {
-					return fmt.Errorf("%w: strategy for Direct %q must cover UDP on DNS port %d, family %d", errZapretDNSCoverage, request.OutboundRef, need.Port, need.Family)
-				}
-				if need.PlainUDP {
-					return fmt.Errorf("%w: strategy for Direct %q must cover UDP and its TCP retry on DNS port %d, family %d", errZapretDNSCoverage, request.OutboundRef, need.Port, need.Family)
-				}
-				return fmt.Errorf("%w: strategy for Direct %q does not cover port %d, family %d (QUIC %t)", errZapretDNSCoverage, request.OutboundRef, need.Port, need.Family, need.QUIC)
-			}
+			projected.DNS[ref] = values
 		}
 	}
-	if len(input.DNS) != used {
-		return fmt.Errorf("%w: DNS requirements must refer to a selected Direct", errZapretDNSCoverage)
-	}
-	return nil
-}
-
-func (s InstalledZapretStrategies) handlesDNS(binding int, ipv6 bool, need zapretactivation.DNSPathRequirement) bool {
-	if need.Port == 0 || need.QUIC && need.PlainUDP || need.DatagramOnly && (need.QUIC || need.PlainUDP) {
-		return false
-	}
-	covered := func(v6 bool) bool {
-		ports := s.Families[binding].IPv4
-		if v6 {
-			ports = s.Families[binding].IPv6
-		}
-		udp := ports.Contains(intent.PacketProtocolUDP, need.Port)
-		if need.DatagramOnly {
-			return udp
-		}
-		if need.QUIC {
-			return udp && s.HandlesQUIC != nil && s.HandlesQUIC(binding, v6, need.Port)
-		}
-		return ports.Contains(intent.PacketProtocolTCP, need.Port) && (!need.PlainUDP || udp)
-	}
-	return coversZapretFamily(need.Family, ipv6, covered)
-}
-
-var (
-	errZapretOuterScope     = errors.New("selected Zapret strategy does not cover the proxy's outer transport")
-	errZapretUDPHopScope    = fmt.Errorf("%w: strategy must cover all configured UDP hops in each selected IP family", errZapretOuterScope)
-	errZapretMieruPortScope = fmt.Errorf("%w: strategy must cover every configured Mieru port for its selected transport and IP families", errZapretOuterScope)
-)
-
-func (s InstalledZapretStrategies) handlesOuter(binding int, ipv6 bool, need zapretactivation.OuterSocket) bool {
-	if !need.Valid() || need.Kind == "" {
-		return false
-	}
-	return coversZapretFamily(need.Family, ipv6, func(v6 bool) bool {
-		ports := s.Families[binding].IPv4
-		if v6 {
-			ports = s.Families[binding].IPv6
-		}
-		covered := func(protocol intent.PacketProtocol) bool {
-			if len(need.PortRanges) != 0 {
-				return ports.Covers(protocol, need.PortRanges)
-			}
-			return ports.Contains(protocol, need.Port)
-		}
-		switch need.Transports() {
-		case zapretactivation.OuterTCP:
-			return covered(intent.PacketProtocolTCP)
-		case zapretactivation.OuterUDP:
-			return covered(intent.PacketProtocolUDP)
-		case zapretactivation.OuterTCPUDP:
-			return covered(intent.PacketProtocolTCP) && covered(intent.PacketProtocolUDP)
-		default:
-			return false
-		}
-	})
-}
-
-func coversZapretFamily(family zapretactivation.IPFamily, ipv6 bool, covered func(bool) bool) bool {
-	switch family {
-	case zapretactivation.FamilyFromProfile:
-		return covered(false) && (!ipv6 || covered(true))
-	case zapretactivation.FamilyIPv4:
-		return covered(false)
-	case zapretactivation.FamilyIPv6:
-		return ipv6 && covered(true)
-	default:
-		return false
-	}
+	return (dnspath.Coverage{Families: s.Families, HandlesQUIC: s.HandlesQUIC}).Verify(ctx, ipv6, projected)
 }
 
 func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.BatchRequest, peer PeerIdentity) (_ *installedZapretPath, failure error) {
@@ -569,7 +473,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 			}
 		}
 	}()
-	var tun *preparedZapretTUN
+	var tun *routeevidence.PreparedZapretTUN
 	if tunScope != nil {
 		tun, err = prepareZapretTUN(ctx, *tunScope, int(egress.IfIndex), batch.TUN.MTU, batch.BatchID)
 		if err != nil {
@@ -577,7 +481,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		}
 		defer func() {
 			if failure != nil {
-				failure = errors.Join(failure, tun.close())
+				failure = errors.Join(failure, tun.Close())
 			}
 		}()
 	}
@@ -590,7 +494,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 			failure = errors.Join(failure, engine.Stop())
 		}
 	}()
-	table, err := nftables.CreateZapretOwnedBatchForIngress(ctx, plans, tun.forwardPlan())
+	table, err := nftables.CreateZapretOwnedBatchForIngress(ctx, plans, tun.ForwardPlan())
 	if err != nil {
 		return nil, err
 	}
@@ -601,7 +505,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		}
 	}()
 	if tun != nil {
-		if err := tun.activate(); err != nil {
+		if err := tun.Activate(); err != nil {
 			return nil, err
 		}
 	}
@@ -636,7 +540,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 			authority.Release()
 		}
 	}()
-	if !authority.Revisioned || authority.Revision != peer.ManifestRevision || authority.Attestor.Recheck(ctx, peer, RolePanel) != nil {
+	if !authority.Revisioned || authority.Revision != peer.ManifestRevision || authority.Value.Recheck(ctx, peer, RolePanel) != nil {
 		return nil, errZapretSocket
 	}
 	var pinnedPeer *processevidence.MappedExecutable
@@ -663,15 +567,15 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 	if err := makeZapretSocketRoot(gid, z.layout.procd()); err != nil {
 		return nil, err
 	}
-	var endpoints []*standaloneSocket
-	var tunEndpoint *standaloneSocket
+	var endpoints []*brokertransport.OwnedSocket
+	var tunEndpoint *brokertransport.OwnedSocket
 	defer func() {
 		if failure != nil {
 			if tunEndpoint != nil {
-				failure = errors.Join(failure, tunEndpoint.close())
+				failure = errors.Join(failure, tunEndpoint.Close())
 			}
 			for _, endpoint := range endpoints {
-				failure = errors.Join(failure, endpoint.close())
+				failure = errors.Join(failure, endpoint.Close())
 			}
 			_ = os.Remove(zapretSocketRoot) // only removes an empty owned directory
 		}
@@ -792,7 +696,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		var listeners sync.WaitGroup
 		if tunEndpoint != nil {
 			listeners.Go(func() {
-				if err := z.server.serveZapretTUN(path.ctx, tunEndpoint, retainedPeer, tun.file, path.verify); err != nil && path.ctx.Err() == nil {
+				if err := z.server.serveZapretTUN(path.ctx, tunEndpoint, retainedPeer, tun.File(), path.verify); err != nil && path.ctx.Err() == nil {
 					fmt.Fprintln(os.Stderr, "installed Zapret TUN handoff:", err)
 					release()
 				}
@@ -813,7 +717,7 @@ func (z *installedZapret) prepare(ctx context.Context, batch zapretactivation.Ba
 		stop()
 		_ = table.Close()
 		if tun != nil {
-			path.stopErr = errors.Join(path.stopErr, tun.close())
+			path.stopErr = errors.Join(path.stopErr, tun.Close())
 		}
 		_ = os.Remove(zapretSocketRoot) // only succeeds after the last socket has been unlinked
 	}()
@@ -874,7 +778,7 @@ func makeZapretSocketRoot(gid uint32, procd bool) error {
 	} else if !errors.Is(err, os.ErrExist) {
 		return err
 	}
-	if err := verifyStandaloneDirectory(zapretSocketRoot, gid); err != nil {
+	if err := brokertransport.VerifySocketDirectory(zapretSocketRoot, gid); err != nil {
 		return err
 	}
 	// No prior generation is accepting sockets here. Remove only our socket

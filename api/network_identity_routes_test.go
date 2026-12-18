@@ -9,8 +9,8 @@ import (
 	"time"
 
 	identity "github.com/AviaryDevs/solovey-host/networkidentity"
+	"github.com/AviaryDevs/solovey-platform/network/localevidence"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
-	"github.com/AviaryDevs/solovey-ui/service/resourceinventory"
 )
 
 type networkIdentityReaderFunc func(context.Context, hostresources.ResourceSnapshot) identity.Snapshot
@@ -22,7 +22,7 @@ func (f networkIdentityReaderFunc) LocalHostNetworkIdentity(ctx context.Context,
 func TestNetworkIdentityRequiresAuthenticationAndIgnoresBrowserEndpoint(t *testing.T) {
 	router, cookies := deploymentTestRouter(t)
 	reads, resourceReads := 0, 0
-	provider := resourceinventory.NewHostIngressScopeProviderV1()
+	provider := localevidence.NewHostIngressScopeProviderV1()
 	h := &networkIdentityHTTP{
 		reader: networkIdentityReaderFunc(func(ctx context.Context, resources hostresources.ResourceSnapshot) identity.Snapshot {
 			reads++

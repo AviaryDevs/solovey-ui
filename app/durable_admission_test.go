@@ -12,9 +12,9 @@ import (
 	"time"
 
 	host "github.com/AviaryDevs/solovey-host/componenthost"
+	"github.com/AviaryDevs/solovey-host/componenthost/migrations"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
 	"github.com/AviaryDevs/solovey-ui/componenthost/installstate"
-	"github.com/AviaryDevs/solovey-ui/componenthost/migrations"
 	"github.com/AviaryDevs/solovey-ui/componenthost/registry"
 	"github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/componenthost/supervisor"

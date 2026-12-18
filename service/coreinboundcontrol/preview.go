@@ -2,17 +2,15 @@ package coreinboundcontrol
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"net/netip"
 	"strings"
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	coreregistry "github.com/AviaryDevs/solovey-runtime/core/registry"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundmutation"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 	singboxvalidation "github.com/AviaryDevs/solovey-ui/internal/singbox/validation"
-	"github.com/sagernet/sing-box/option"
 	"gorm.io/gorm"
 )
 
@@ -23,7 +21,7 @@ const (
 type defaultCandidateValidator struct{}
 
 func (defaultCandidateValidator) ValidateInbound(ctx context.Context, content []byte) error {
-	if _, err := canonicalInboundOptionsDigest(ctx, content); err != nil {
+	if _, err := inboundshape.DigestConfigured(ctx, content); err != nil {
 		return err
 	}
 	complete, err := json.Marshal(struct {
@@ -188,12 +186,12 @@ func (s *Service) candidateFor(ctx context.Context, tx *gorm.DB, inbound model.I
 			return model.Inbound{}, nil, checkpoint, "", adapterFailure(ErrorSharedTLS)
 		}
 		var previous checkpointTargetV1
-		candidate.Tls.Server, previous, err = patchRealityHandshake(candidate.Tls.Server, target)
+		candidate.Tls.Server, previous, err = inboundmutation.PatchRealityHandshake(candidate.Tls.Server, target)
 		checkpoint.PreviousTarget = &previous
 		changed = []ChangedFieldV1{{Path: "tls.reality.handshake.server"}, {Path: "tls.reality.handshake.server_port"}}
 	case FallbackPatchTrojanDefaultTCP:
 		var previous checkpointTargetV1
-		candidate.Options, previous, err = patchTrojanFallback(candidate.Options, target)
+		candidate.Options, previous, err = inboundmutation.PatchTrojanFallback(candidate.Options, target)
 		checkpoint.PreviousTarget = &previous
 		changed = []ChangedFieldV1{{Path: "fallback"}}
 	case FallbackPatchTrojanALPNTCP:
@@ -203,7 +201,7 @@ func (s *Service) candidateFor(ctx context.Context, tx *gorm.DB, inbound model.I
 				return model.Inbound{}, nil, checkpoint, "", adapterFailure(ErrorInvalidEndpoint)
 			}
 		}
-		candidate.Options, checkpoint.PreviousALPN, checkpoint.PreviousDefault, err = patchTrojanALPN(candidate.Options, alpn, target, request.ReplaceDefaultToo)
+		candidate.Options, checkpoint.PreviousALPN, checkpoint.PreviousDefault, err = inboundmutation.PatchTrojanALPN(candidate.Options, alpn, target, request.ReplaceDefaultToo)
 		changed = []ChangedFieldV1{{Path: "fallback_for_alpn"}}
 		if request.ReplaceDefaultToo {
 			changed = append(changed, ChangedFieldV1{Path: "fallback"})
@@ -231,25 +229,11 @@ func (s *Service) candidateFor(ctx context.Context, tx *gorm.DB, inbound model.I
 	if err = validator.ValidateInbound(ctx, content); err != nil {
 		return model.Inbound{}, nil, checkpoint, "", adapterFailure(ErrorInvalidCandidate)
 	}
-	expectedOptionsDigest, err := canonicalInboundOptionsDigest(ctx, content)
+	expectedOptionsDigest, err := inboundshape.DigestConfigured(ctx, content)
 	if err != nil {
 		return model.Inbound{}, nil, checkpoint, "", adapterFailure(ErrorInvalidCandidate)
 	}
 	return candidate, changed, checkpoint, expectedOptionsDigest, nil
-}
-
-func canonicalInboundOptionsDigest(ctx context.Context, content []byte) (string, error) {
-	parseContext := coreregistry.Context(ctx)
-	var inbound option.Inbound
-	if err := inbound.UnmarshalJSONContext(parseContext, content); err != nil {
-		return "", err
-	}
-	canonical, err := inbound.MarshalJSONContext(parseContext)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(canonical)
-	return hex.EncodeToString(sum[:]), nil
 }
 
 func validateApprovedEndpoint(variant FallbackPatchVariantV1, endpoint ApprovedEndpointV1) (ApprovedEndpointV1, error) {

@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	entityclients "github.com/AviaryDevs/solovey-ui/internal/entities/clients"
 	clientdevices "github.com/AviaryDevs/solovey-ui/internal/entities/clients/devices"
 	entityendpoints "github.com/AviaryDevs/solovey-ui/internal/entities/endpoints"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 	"gorm.io/gorm"
 )
 
@@ -40,19 +40,19 @@ func (e configSaveExecutor) SaveTLS(tx *gorm.DB, action string, data json.RawMes
 	return e.service.TlsService.Save(tx, action, data, hostname)
 }
 
-func (e configSaveExecutor) SaveInbounds(tx *gorm.DB, action string, data json.RawMessage, initUsers string, hostname string) (*singboxapply.Change, error) {
+func (e configSaveExecutor) SaveInbounds(tx *gorm.DB, action string, data json.RawMessage, initUsers string, hostname string) (*entityapply.Change, error) {
 	return e.service.InboundService.SaveWithCoreChange(tx, action, data, initUsers, hostname)
 }
 
-func (e configSaveExecutor) SaveOutbounds(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply.Change, error) {
+func (e configSaveExecutor) SaveOutbounds(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error) {
 	return e.service.OutboundService.saveWithCoreChange(tx, action, data, true)
 }
 
-func (e configSaveExecutor) SaveServices(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply.Change, error) {
+func (e configSaveExecutor) SaveServices(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error) {
 	return e.service.ServicesService.SaveWithCoreChange(tx, action, data)
 }
 
-func (e configSaveExecutor) SaveEndpoints(tx *gorm.DB, action string, data json.RawMessage) (*singboxapply.Change, error) {
+func (e configSaveExecutor) SaveEndpoints(tx *gorm.DB, action string, data json.RawMessage) (*entityapply.Change, error) {
 	return e.service.EndpointService.SaveWithCoreChange(tx, action, data)
 }
 

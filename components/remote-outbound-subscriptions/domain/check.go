@@ -5,16 +5,12 @@ package remote
 import (
 	"context"
 	"encoding/json"
-	"sync"
 
-	"github.com/AviaryDevs/solovey-backend/storage/model"
 	feature "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
-	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"gorm.io/gorm"
 )
-
-const checkConcurrency = 8
 
 type tempCoreCheckConfig struct {
 	Outbounds []json.RawMessage
@@ -49,23 +45,7 @@ func CheckConnectionWithTempCoreDB(ctx context.Context, db *gorm.DB, connection 
 	if err != nil {
 		return coreruntime.CheckOutboundResult{Error: coreruntime.ClassifyOutboundCheckError(err)}
 	}
-	config, err := json.Marshal(map[string]any{
-		"log": map[string]any{
-			"disabled": true,
-		},
-		"outbounds": checkConfig.Outbounds,
-	})
-	if err != nil {
-		return coreruntime.CheckOutboundResult{Error: coreruntime.ClassifyOutboundCheckError(err)}
-	}
-	instance := coreruntime.NewCore()
-	defer func() {
-		_ = instance.Stop()
-	}()
-	if err := instance.Start(config); err != nil {
-		return coreruntime.CheckOutboundResult{Error: coreruntime.ClassifyOutboundCheckError(err)}
-	}
-	return checkTempCoreOutboundTags(ctx, instance, checkConfig.CheckTags, target)
+	return coreruntime.CheckTemporaryOutbounds(ctx, checkConfig.Outbounds, feature.UniqueCheckTags(checkConfig.CheckTags), target)
 }
 func checkOutbounds(db *gorm.DB, connection RemoteOutboundConnection) ([]json.RawMessage, error) {
 	checkConfig, err := checkTempCoreConfig(db, connection)
@@ -107,54 +87,6 @@ func checkTempCoreConfig(db *gorm.DB, connection RemoteOutboundConnection) (temp
 		CheckTags: checkTags,
 	}, nil
 }
-func checkTempCoreOutboundTags(ctx context.Context, instance *coreruntime.Core, tags []string, target string) coreruntime.CheckOutboundResult {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	tags = feature.UniqueCheckTags(tags)
-	if len(tags) == 0 {
-		return coreruntime.CheckOutboundResult{Error: coreruntime.CheckOutboundErrorInvalidRequest}
-	}
-	if len(tags) == 1 {
-		return instance.CheckOutbound(ctx, tags[0], target)
-	}
-
-	results := make([]coreruntime.CheckOutboundResult, len(tags))
-	workerCount := min(checkConcurrency, len(tags))
-	jobs := make(chan int)
-	var wg sync.WaitGroup
-	for range workerCount {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for index := range jobs {
-				if err := ctx.Err(); err != nil {
-					results[index] = coreruntime.CheckOutboundResult{Error: coreruntime.ClassifyOutboundCheckError(err)}
-					continue
-				}
-				results[index] = instance.CheckOutbound(ctx, tags[index], target)
-			}
-		}()
-	}
-	for index := range tags {
-		jobs <- index
-	}
-	close(jobs)
-	wg.Wait()
-
-	var best coreruntime.CheckOutboundResult
-	for _, result := range results {
-		if result.OK {
-			if !best.OK || result.Delay < best.Delay {
-				best = result
-			}
-		}
-	}
-	if best.OK {
-		return best
-	}
-	return coreruntime.CheckOutboundResult{Error: "outbound_group_failed"}
-}
 func checkConnectionOutboundConfigs(connection RemoteOutboundConnection, tagMap map[string]string) ([]json.RawMessage, error) {
 	outbound, err := ConnectionOutboundConfig(connection)
 	if err != nil {
@@ -166,18 +98,14 @@ func checkConnectionOutboundConfigs(connection RemoteOutboundConnection, tagMap 
 	if err != nil {
 		return nil, err
 	}
-	if connection.Type != entityoutbounds.FailoverType {
+	if connection.Type != shared.FailoverType {
 		return []json.RawMessage{outbound}, nil
 	}
 	var options json.RawMessage
 	if err := json.Unmarshal(outbound, &options); err != nil {
 		return nil, err
 	}
-	panelOutbound := model.Outbound{
-		Type:    connection.Type,
-		Tag:     connection.OutboundTag,
-		Options: connection.Options,
-	}
+	options = connection.Options
 	if tagMap != nil {
 		payload := map[string]any{}
 		if err := json.Unmarshal(outbound, &payload); err != nil {
@@ -189,7 +117,6 @@ func checkConnectionOutboundConfigs(connection RemoteOutboundConnection, tagMap 
 		if err != nil {
 			return nil, err
 		}
-		panelOutbound.Options = options
 	}
-	return entityoutbounds.AssembleFailoverOutboundsForCore(panelOutbound, entityoutbounds.DirectTag)
+	return shared.AssembleOutbounds(connection.OutboundTag, options, shared.DirectTag)
 }

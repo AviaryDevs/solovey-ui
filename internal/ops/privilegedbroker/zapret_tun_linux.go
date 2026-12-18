@@ -60,14 +60,15 @@ func ReceiveZapretTUN(ctx context.Context, batch string) (*os.File, error) {
 	return os.NewFile(uintptr(fd), "admitted-zapret-tun"), nil
 }
 
-func (s *Server) serveZapretTUN(ctx context.Context, endpoint *standaloneSocket, expected PeerIdentity, file *os.File,
+func (s *Server) serveZapretTUN(ctx context.Context, endpoint *brokertransport.OwnedSocket, expected PeerIdentity, file *os.File,
 	verify func(context.Context) error,
 ) error {
-	defer endpoint.close()
-	stop := context.AfterFunc(ctx, func() { _ = endpoint.listener.Close() })
+	defer endpoint.Close()
+	listener := endpoint.Listener()
+	stop := context.AfterFunc(ctx, func() { _ = listener.Close() })
 	defer stop()
 	for ctx.Err() == nil {
-		conn, err := endpoint.listener.AcceptUnix()
+		conn, err := listener.AcceptUnix()
 		if err != nil {
 			return err
 		}
@@ -88,7 +89,7 @@ func (s *Server) sendZapretTUN(ctx context.Context, conn *net.UnixConn, expected
 		return false
 	}
 	defer lease.Release()
-	attestor, ok := lease.Attestor.(ManifestAttestor)
+	attestor, ok := lease.Value.(ManifestAttestor)
 	if !ok || !lease.Revisioned || lease.Revision != expected.ManifestRevision {
 		return false
 	}
@@ -108,15 +109,12 @@ func (s *Server) sendZapretTUN(ctx context.Context, conn *net.UnixConn, expected
 		attestor.Recheck(lease.Context, peer, RolePanel) != nil {
 		return false
 	}
-	s.authorityMu.Lock()
-	defer s.authorityMu.Unlock()
-	if s.retiring || s.authorityRevision != lease.Revision || lease.Context.Err() != nil {
-		return false
-	}
-	// A write can transfer the descriptor even when its result is ambiguous.
-	// Consume the one-shot endpoint after the first attempt, never replay it.
-	_, _, _ = conn.WriteMsgUnix([]byte{1}, unix.UnixRights(int(file.Fd())), nil)
-	return true
+	return lease.WhileCurrent(func() error {
+		// A write can transfer the descriptor even when its result is ambiguous.
+		// Consume the one-shot endpoint after the first attempt, never replay it.
+		_, _, _ = conn.WriteMsgUnix([]byte{1}, unix.UnixRights(int(file.Fd())), nil)
+		return nil
+	}) == nil
 }
 
 func readTUNClaim(conn *net.UnixConn) (WriterCredentials, error) {

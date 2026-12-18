@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -68,37 +67,22 @@ type procdSSHServiceControl struct {
 	service string
 }
 
-type sshExecutableObject interface {
-	Label() string
-	File() *os.File
-	ExecPath(int) string
-	Revalidate() error
-}
+type sshExecutableObject = executableobject.Descriptor
 
 func runSSHCapabilityCommand(ctx context.Context, object sshExecutableObject, args ...string) ([]byte, error) {
 	return runSSHCapabilityInputCommand(ctx, object, nil, args...)
 }
 
 func runSSHCapabilityInputCommand(ctx context.Context, object sshExecutableObject, stdin []byte, args ...string) ([]byte, error) {
-	if object == nil || object.File() == nil || object.ExecPath(0) == "" || object.Revalidate() != nil {
+	output, err := executableobject.RunCombined(ctx, object, 5*time.Second, maxCommandOutput, stdin, args...)
+	switch err {
+	case executableobject.ErrUnavailable:
 		return nil, errors.New("fixed SSH executable object is unavailable")
+	case executableobject.ErrExecutionBound:
+		return output, errors.New("fixed SSH capability command exceeded its bound")
+	default:
+		return output, err
 	}
-	bounded, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	command := exec.CommandContext(bounded, object.ExecPath(0), args...)
-	command.Args[0] = object.Label()
-	command.ExtraFiles = []*os.File{object.File()}
-	command.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C", "LC_ALL=C"}
-	if stdin != nil {
-		command.Stdin = bytes.NewReader(stdin)
-	}
-	var output boundedBuffer
-	command.Stdout, command.Stderr = &output, &output
-	err := command.Run()
-	if output.truncated || bounded.Err() != nil {
-		return output.data.Bytes(), errors.New("fixed SSH capability command exceeded its bound")
-	}
-	return output.data.Bytes(), err
 }
 
 func newSystemdSSHServiceControl(units ...string) (sshServiceControlAdapter, error) {

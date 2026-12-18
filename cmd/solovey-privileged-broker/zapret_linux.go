@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding"
+	"github.com/AviaryDevs/solovey-component-zapret/binding/engineinput"
 	"github.com/AviaryDevs/solovey-component-zapret/strategy"
 	"github.com/AviaryDevs/solovey-host/hostref"
 	"github.com/AviaryDevs/solovey-host/outbounds"
@@ -55,7 +56,7 @@ func resolveZapretStrategies(inputs []json.RawMessage, requests []zapretactivati
 	sources := make([][]strategy.LuaModule, len(inputs))
 	usedSources := make(map[string]bool, len(luaSources))
 	for i, request := range requests {
-		source, err := decodeInstalledZapretStrategy(inputs[i], reserve)
+		source, err := engineinput.DecodeStrategy(inputs[i], broker.DecodeRawPayload, reserve)
 		if err != nil {
 			return broker.InstalledZapretStrategies{}, err
 		}
@@ -64,7 +65,7 @@ func resolveZapretStrategies(inputs []json.RawMessage, requests []zapretactivati
 			outboundType = C.TypeDirect
 		}
 		selected, err := binding.Resolve(outbounds.ZapretBinding{OutboundRef: request.OutboundRef, StrategyRef: request.StrategyRef, Enabled: true},
-			binding.DirectOutbound{Host: hostref.Local(), Ref: request.OutboundRef, Type: outboundType, Revision: request.OutboundRevision}, source, true)
+			binding.DirectOutbound{Host: hostref.Local(), Ref: request.OutboundRef, Type: outboundType, Revision: request.OutboundRevision}, installedStrategy{source}, true)
 		if err != nil {
 			return broker.InstalledZapretStrategies{}, err
 		}
@@ -141,49 +142,6 @@ func resolveZapretStrategies(inputs []json.RawMessage, requests []zapretactivati
 		return command, nil
 	}
 	return result, nil
-}
-
-func decodeInstalledZapretStrategy(raw json.RawMessage, reserve func(bytes, lines int) error) (installedStrategy, error) {
-	var wire struct {
-		strategy.Strategy
-		Profiles []struct {
-			strategy.Profile
-			Packed *struct {
-				HostList        *zapretactivation.PackedList `json:"hostList,omitempty"`
-				HostListExclude *zapretactivation.PackedList `json:"hostListExclude,omitempty"`
-				IPSet           *zapretactivation.PackedList `json:"ipSet,omitempty"`
-				IPSetExclude    *zapretactivation.PackedList `json:"ipSetExclude,omitempty"`
-			} `json:"packedLists,omitempty"`
-		} `json:"profiles"`
-	}
-	if err := broker.DecodeRawPayload(raw, &wire); err != nil {
-		return installedStrategy{}, err
-	}
-	wire.Strategy.Profiles = make([]strategy.Profile, 0, len(wire.Profiles))
-	for _, profile := range wire.Profiles {
-		value := profile.Profile
-		if profile.Packed != nil {
-			if value.Lists != nil {
-				return installedStrategy{}, errors.New("ambiguous installed Zapret list input")
-			}
-			lists := new(strategy.NativeLists)
-			for i, input := range [...]*zapretactivation.PackedList{
-				profile.Packed.HostList, profile.Packed.HostListExclude, profile.Packed.IPSet, profile.Packed.IPSetExclude,
-			} {
-				if input == nil {
-					continue
-				}
-				entries, err := input.Expand(reserve)
-				if err != nil {
-					return installedStrategy{}, err
-				}
-				*([4]*[]string{&lists.HostList, &lists.HostListExclude, &lists.IPSet, &lists.IPSetExclude})[i] = entries
-			}
-			value.Lists = lists
-		}
-		wire.Strategy.Profiles = append(wire.Strategy.Profiles, value)
-	}
-	return installedStrategy{wire.Strategy}, nil
 }
 
 func zapretPlannerPorts(scope strategy.Scope) planner.ZapretPorts {

@@ -1,45 +1,21 @@
+//go:build !minimal && !without_zapret
+
 package outbounds
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	zapretdnspath "github.com/AviaryDevs/solovey-component-zapret/binding/dnspath"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
-	singboxconfig "github.com/AviaryDevs/solovey-ui/internal/singbox/config"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
+	"github.com/AviaryDevs/solovey-runtime/core/registry"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation/catalogstore"
+	C "github.com/sagernet/sing-box/constant"
 	"gorm.io/gorm"
 )
-
-type ZapretReference struct {
-	OutboundRef string `json:"outboundRef"`
-	StrategyRef string `json:"strategyRef"`
-	Enabled     bool   `json:"enabled"`
-}
-
-func ZapretReferences(db *gorm.DB) ([]ZapretReference, error) {
-	var rows []model.Outbound
-	if err := db.Order("id").Find(&rows).Error; err != nil {
-		return nil, err
-	}
-	refs := make([]ZapretReference, 0)
-	for _, row := range rows {
-		_, binding, err := zapretOptions(row)
-		if err != nil {
-			return nil, err
-		}
-		if binding != nil && binding.StrategyRef != "" && binding.StrategyRef != "none" {
-			refs = append(refs, ZapretReference{binding.OutboundRef, binding.StrategyRef, binding.Enabled})
-		}
-	}
-	return refs, nil
-}
-
-func ReadZapretCatalog(db *gorm.DB) (json.RawMessage, error) {
-	return catalogstore.Read(db)
-}
 
 // ZapretValidation binds the selected definitions to the same writer snapshot
 // as the bindings. The broker independently verifies the sealed definitions,
@@ -61,11 +37,17 @@ func ZapretValidation(db *gorm.DB, requests []zapretactivation.Request) (zapreta
 			tags[request.OutboundRef] = true
 		}
 	}
-	requirements, err := singboxconfig.ZapretDNSRequirements([]byte(base.Value), tags)
+	requirements, err := zapretdnspath.DNSRequirements([]byte(base.Value), tags, zapretdnspath.Capabilities{
+		WithQUIC: C.WithQUIC,
+		DNSCrypt: registry.Resolve("dns", "sdns").Available(),
+	})
 	if err != nil {
 		return result, err
 	}
-	result.DNS = requirements
+	result.DNS, err = projectZapretDNSRequirements(requirements)
+	if err != nil {
+		return result, err
+	}
 	if result.AllowsManagedLocalDirect() {
 		result.RequireStrict, err = zapretRequiresStrictConsumers(db, []byte(base.Value), tags)
 		if err != nil {
@@ -83,6 +65,39 @@ func ZapretValidation(db *gorm.DB, requests []zapretactivation.Request) (zapreta
 		return result, fmt.Errorf("%w: %w", ErrZapretPacketPathUnqualified, err)
 	}
 	return result, nil
+}
+
+func projectZapretDNSRequirements(source map[string][]zapretdnspath.DNSPathRequirement) (map[string][]zapretactivation.DNSPathRequirement, error) {
+	if len(source) == 0 {
+		return nil, nil
+	}
+	result := make(map[string][]zapretactivation.DNSPathRequirement, len(source))
+	for ref, requirements := range source {
+		for _, requirement := range requirements {
+			family, err := projectZapretDNSFamily(requirement.Family)
+			if err != nil {
+				return nil, err
+			}
+			result[ref] = append(result[ref], zapretactivation.DNSPathRequirement{
+				Port: requirement.Port, Family: family, QUIC: requirement.QUIC,
+				PlainUDP: requirement.PlainUDP, DatagramOnly: requirement.DatagramOnly,
+			})
+		}
+	}
+	return result, nil
+}
+
+func projectZapretDNSFamily(family zapretdnspath.DNSFamily) (zapretactivation.DNSFamily, error) {
+	switch family {
+	case zapretdnspath.DNSFamilyFromProfile:
+		return zapretactivation.DNSFamilyFromProfile, nil
+	case zapretdnspath.DNSFamilyIPv4:
+		return zapretactivation.DNSFamilyIPv4, nil
+	case zapretdnspath.DNSFamilyIPv6:
+		return zapretactivation.DNSFamilyIPv6, nil
+	default:
+		return 0, fmt.Errorf("unsupported address family %d in Zapret DNS requirement", family)
+	}
 }
 
 // Only the ordinary router may select a managed Direct. Other Outbounds,
@@ -104,14 +119,14 @@ func zapretRequiresStrictConsumers(db *gorm.DB, base []byte, selected map[string
 	}
 	direct := DirectFallbackTag(db)
 	for _, row := range rows.Outbounds {
-		if row.Type != FailoverType {
+		if row.Type != shared.FailoverType {
 			continue
 		}
-		opts, err := parseFailoverOptions(row.Options)
+		final, err := shared.FinalTag(row.Options, direct)
 		if err != nil {
 			return false, err
 		}
-		if selected[opts.finalTag(direct)] {
+		if selected[final] {
 			return true, nil
 		}
 	}

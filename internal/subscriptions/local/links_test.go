@@ -2,11 +2,11 @@ package local
 
 import (
 	"encoding/json"
+	shareduri "github.com/AviaryDevs/solovey-runtime/subscriptions/uri"
 	"reflect"
 	"testing"
 
-	suburi "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri"
-	uricodec "github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri/codec"
+	uricodec "github.com/AviaryDevs/solovey-runtime/subscriptions/uri/codec"
 )
 
 func TestResolveClientLinksExternalModeSkipsLocal(t *testing.T) {
@@ -42,7 +42,7 @@ func TestAddClientInfoUpdatesVmessRemark(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := AddClientInfo("vmess://"+uricodec.Encode(data), " info")
-	outbound, _, err := suburi.Parse(got, 0)
+	outbound, _, err := shareduri.Parse(got, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

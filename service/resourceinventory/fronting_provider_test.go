@@ -2,11 +2,13 @@ package resourceinventory
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	corefacts "github.com/AviaryDevs/solovey-runtime/core/resourceinventory"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
 	"gorm.io/driver/sqlite"
@@ -62,11 +64,19 @@ func TestCoreFrontingProviderLifecycleAndAuthoritySurviveReopen(t *testing.T) {
 	if current.State != hostresources.EndpointLeaseReserved {
 		t.Fatal("consumer mirror altered provider-owned authority")
 	}
-	fenced, err := reopened.FenceEndpointLease(t.Context(), hostresources.MutateEndpointLeaseRequestV1{
+	fence := hostresources.MutateEndpointLeaseRequestV1{
 		RequestID: "fence-1", LeaseID: current.LeaseID, ExpectedRevision: current.LeaseRevision,
-	})
+	}
+	fenced, err := reopened.FenceEndpointLease(t.Context(), fence)
 	if err != nil || fenced.State != hostresources.EndpointLeaseMutationPending {
 		t.Fatalf("fence lease=%#v err=%v", fenced, err)
+	}
+	if replay, err := reopened.FenceEndpointLease(t.Context(), fence); err != nil || replay.LeaseRevision != fenced.LeaseRevision {
+		t.Fatalf("committed request replay was not returned before CAS: lease=%#v err=%v", replay, err)
+	}
+	fence.RequestID = "stale-fence"
+	if _, err := reopened.FenceEndpointLease(t.Context(), fence); !errors.Is(err, hostresources.ErrEndpointLeaseConflictV1) {
+		t.Fatalf("a different request reused a stale revision: %v", err)
 	}
 	active, err := reopened.ActivateEndpointLease(t.Context(), hostresources.MutateEndpointLeaseRequestV1{
 		RequestID: "activate-1", LeaseID: fenced.LeaseID, ExpectedRevision: fenced.LeaseRevision,
@@ -102,7 +112,7 @@ func TestCoreFrontingProviderLifecycleAndAuthoritySurviveReopen(t *testing.T) {
 func TestFrontingBackendAuthorityCannotBeConstructedFromManagementOrArbitraryEndpoint(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0).UTC()
 	snapshot := exactLocalBackendSnapshotV1()
-	resource := inboundResourceAt(snapshot, now)
+	resource := corefacts.ProjectInbound(snapshot, expectedApplicationOwner(), now)
 	endpoint := resource.Endpoints[0]
 	base := hostresources.FrontingBackendFactV1{ProviderID: "core", ContributorID: "core", ProviderRevision: "core-v1",
 		HealthRevision: hostresources.Revision("health"), CapacityRevision: hostresources.Revision("capacity"),

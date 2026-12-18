@@ -1,17 +1,16 @@
 package deployment
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/AviaryDevs/solovey-platform/containerfacts"
 	domain "github.com/AviaryDevs/solovey-ui/internal/deployment"
 )
 
@@ -72,17 +71,11 @@ func (p *DockerProvider) Observe(context.Context) (domain.Posture, error) {
 	if err != nil {
 		return domain.Posture{}, err
 	}
-	status, err := os.ReadFile("/proc/self/status")
-	if err != nil && runtime.GOOS == "linux" {
+	local, err := containerfacts.ObserveSelf()
+	if err != nil {
 		return domain.Posture{}, err
 	}
-	mountInfo, err := os.ReadFile("/proc/self/mountinfo")
-	if err != nil && runtime.GOOS == "linux" {
-		return domain.Posture{}, err
-	}
-	uidMap, _ := os.ReadFile("/proc/self/uid_map")
-	_, tunErr := os.Stat("/dev/net/tun")
-	facts, reasons := projectDockerRuntime(profileID, os.Geteuid(), os.Getegid(), status, mountInfo, uidMap, tunErr == nil)
+	facts, reasons := projectDockerRuntime(profileID, local)
 	dataRevision, err := localDirectoryRevision(os.Getenv("SUI_DB_FOLDER"))
 	if err != nil {
 		return domain.Posture{}, err
@@ -92,7 +85,7 @@ func (p *DockerProvider) Observe(context.Context) (domain.Posture, error) {
 		now = p.now().UTC().Truncate(time.Second)
 	}
 	posture := domain.Posture{Schema: domain.SchemaV1, Profile: profileID, InstalledProfile: profileID, ActiveProfile: profileID, Runtime: domain.RuntimeDocker,
-		PanelUID: uint32(maxInt(os.Geteuid(), 0)), PanelGID: uint32(maxInt(os.Getegid(), 0)), PanelRoot: os.Geteuid() == 0,
+		PanelUID: uint32(max(local.UID, 0)), PanelGID: uint32(max(local.GID, 0)), PanelRoot: local.UID == 0,
 		ServiceRevision: domain.Revision(struct {
 			Path string
 			Size int64
@@ -150,43 +143,17 @@ func (*DockerProvider) Rollback(context.Context, FenceV1, domain.ProfileID, stri
 	return domain.Posture{}, ErrProviderUnavailable
 }
 
-func DetectedDocker() bool {
-	if runtime.GOOS != "linux" {
-		return false
-	}
-	for _, path := range []string{"/.dockerenv", "/run/.containerenv"} {
-		if info, err := os.Stat(path); err == nil && !info.IsDir() {
-			return true
-		}
-	}
-	data, _ := os.ReadFile("/proc/1/cgroup")
-	text := strings.ToLower(string(data))
-	return strings.Contains(text, "docker") || strings.Contains(text, "containerd") || strings.Contains(text, "podman")
-}
+func DetectedDocker() bool { return containerfacts.DockerCompatible() }
 
-func parseProcStatus(data []byte) map[string]string {
-	result := map[string]string{}
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
-	for scanner.Scan() {
-		parts := strings.SplitN(scanner.Text(), ":", 2)
-		if len(parts) == 2 {
-			result[parts[0]] = strings.TrimSpace(parts[1])
-		}
-	}
-	return result
-}
-
-func projectDockerRuntime(profile domain.ProfileID, uid, gid int, status, mountInfo, uidMap []byte, tun bool) (dockerRuntimeFacts, []string) {
-	properties := parseProcStatus(status)
-	capabilities := effectiveCapabilities(properties["CapEff"])
-	mounts := parseMountInfo(mountInfo)
-	facts := dockerRuntimeFacts{NoNewPrivileges: properties["NoNewPrivs"] == "1", EffectiveCapabilities: capabilities,
-		RootReadOnly: mountHas(mounts, "/", "ro", ""), DataWritable: mountHas(mounts, "/data", "rw", ""),
-		CertificateWritable: mountHas(mounts, "/cert", "rw", ""), TemporaryTmpfs: mountHas(mounts, "/tmp", "rw", "tmpfs"),
-		RuntimeTmpfs: mountHas(mounts, "/run/solovey-ui", "rw", "tmpfs"),
-		TUNDevice:    tun, UserNamespace: userNamespaceMode(uidMap), NetworkMode: "unattested", EngineMode: "unattested"}
+func projectDockerRuntime(profile domain.ProfileID, local containerfacts.Facts) (dockerRuntimeFacts, []string) {
+	capabilities := effectiveCapabilities(local.EffectiveCapabilities, local.CapabilitiesKnown)
+	facts := dockerRuntimeFacts{NoNewPrivileges: local.NoNewPrivileges, EffectiveCapabilities: capabilities,
+		RootReadOnly: local.Mounts.Has("/", "ro", ""), DataWritable: local.Mounts.Has("/data", "rw", ""),
+		CertificateWritable: local.Mounts.Has("/cert", "rw", ""), TemporaryTmpfs: local.Mounts.Has("/tmp", "rw", "tmpfs"),
+		RuntimeTmpfs: local.Mounts.Has("/run/solovey-ui", "rw", "tmpfs"),
+		TUNDevice:    local.TUNDevice, UserNamespace: local.UserNamespace, NetworkMode: "unattested", EngineMode: "unattested"}
 	reasons := make([]string, 0, 12)
-	if uid != 65532 || gid != 65532 {
+	if local.UID != 65532 || local.GID != 65532 {
 		reasons = append(reasons, "docker_process_identity_mismatch")
 	}
 	if !facts.NoNewPrivileges {
@@ -208,7 +175,7 @@ func projectDockerRuntime(profile domain.ProfileID, uid, gid int, status, mountI
 	if !facts.TemporaryTmpfs || !facts.RuntimeTmpfs {
 		reasons = append(reasons, "docker_tmpfs_mismatch")
 	}
-	if profile == domain.DockerNetworkAdvanced && !tun {
+	if profile == domain.DockerNetworkAdvanced && !local.TUNDevice {
 		reasons = append(reasons, "docker_tun_device_missing")
 	}
 	if facts.UserNamespace == "unknown" {
@@ -218,48 +185,8 @@ func projectDockerRuntime(profile domain.ProfileID, uid, gid int, status, mountI
 	return facts, reasons
 }
 
-type mountFact struct {
-	Options map[string]bool
-	FSType  string
-}
-
-func parseMountInfo(data []byte) map[string]mountFact {
-	result := make(map[string]mountFact)
-	for _, line := range strings.Split(string(data), "\n") {
-		fields := strings.Fields(line)
-		separator := -1
-		for index, field := range fields {
-			if field == "-" {
-				separator = index
-				break
-			}
-		}
-		if len(fields) < 6 || separator < 0 || separator+1 >= len(fields) {
-			continue
-		}
-		path := decodeMountField(fields[4])
-		options := make(map[string]bool)
-		for _, option := range strings.Split(fields[5], ",") {
-			options[option] = true
-		}
-		result[path] = mountFact{Options: options, FSType: fields[separator+1]}
-	}
-	return result
-}
-
-func decodeMountField(value string) string {
-	replacer := strings.NewReplacer(`\040`, " ", `\011`, "\t", `\012`, "\n", `\134`, `\`)
-	return replacer.Replace(value)
-}
-
-func mountHas(mounts map[string]mountFact, path, option, fsType string) bool {
-	fact, ok := mounts[path]
-	return ok && fact.Options[option] && (fsType == "" || fact.FSType == fsType)
-}
-
-func effectiveCapabilities(value string) []string {
-	bits, err := strconv.ParseUint(strings.TrimSpace(value), 16, 64)
-	if err != nil {
+func effectiveCapabilities(bits uint64, known bool) []string {
+	if !known {
 		return []string{"UNKNOWN"}
 	}
 	names := map[uint]string{10: "NET_BIND_SERVICE", 12: "NET_ADMIN", 13: "NET_RAW"}
@@ -276,21 +203,6 @@ func effectiveCapabilities(value string) []string {
 	}
 	sort.Strings(result)
 	return result
-}
-
-func userNamespaceMode(data []byte) string {
-	fields := strings.Fields(string(data))
-	if len(fields) != 3 || fields[0] != "0" {
-		return "unknown"
-	}
-	length, err := strconv.ParseUint(fields[2], 10, 64)
-	if err != nil {
-		return "unknown"
-	}
-	if fields[1] == "0" && length >= 4294967295 {
-		return "initial"
-	}
-	return "remapped"
 }
 
 func localDirectoryRevision(path string) (string, error) {
@@ -319,11 +231,4 @@ func localDirectoryRevision(path string) (string, error) {
 		facts = append(facts, fact{entry.Name(), info.Size(), uint32(info.Mode().Perm())})
 	}
 	return domain.Revision(facts), nil
-}
-
-func maxInt(value, minimum int) int {
-	if value < minimum {
-		return minimum
-	}
-	return value
 }

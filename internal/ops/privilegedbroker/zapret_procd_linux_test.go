@@ -46,16 +46,22 @@ func TestInstalledZapretProcdRegistersOnlyUnderProcdAuthority(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			reg := NewRegistry()
-			server := &Server{Registry: reg, Journal: &FileJournal{}, Attestor: ManifestAttestor{Manifest: tt.manifest}}
-			err := RegisterInstalledZapret(t.Context(), server, StandaloneOwned, &ListenerSet{deny: zapretDenyIdentity{port: tt.denyPort}}, resolve, tt.profile)
+			server, err := NewServer(reg, &FileJournal{}, ManifestAttestor{Manifest: tt.manifest}, "boot")
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = RegisterInstalledZapret(t.Context(), server, StandaloneOwned, &ListenerSet{deny: zapretDenyIdentity{port: tt.denyPort}}, resolve, tt.profile)
 			if (err == nil) != tt.want {
 				t.Fatalf("registration error: %v", err)
 			}
-			want := []Verb{VerbZapretAcquire, VerbZapretConfirm, VerbZapretObserve, VerbZapretRelease, VerbZapretValidate}
+			want := []Verb{VerbCapabilities}
+			if tt.want {
+				want = append(want, VerbZapretAcquire, VerbZapretConfirm, VerbZapretObserve, VerbZapretRelease, VerbZapretValidate)
+			}
 			slices.Sort(want)
 			got := reg.Verbs(RolePanel)
 			slices.Sort(got)
-			if tt.want && !slices.Equal(got, want) || !tt.want && len(got) != 0 {
+			if !slices.Equal(got, want) {
 				t.Fatalf("Panel operations = %v, admitted = %t", got, tt.want)
 			}
 			if got := reg.Verbs(RoleSSHProof); len(got) != 0 {

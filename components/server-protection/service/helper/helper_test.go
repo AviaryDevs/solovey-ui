@@ -39,7 +39,7 @@ func TestSymlinkEscapeRejectedByResolvedPathContract(t *testing.T) {
 }
 
 func TestManagedRootSymlinkEscapeRejected(t *testing.T) {
-	base := t.TempDir()
+	base := testManagedBase(t)
 	outside := filepath.Join(base, "outside")
 	if err := os.MkdirAll(outside, 0o700); err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestManagedRootSymlinkEscapeRejected(t *testing.T) {
 }
 
 func TestResolvedManagedRootShapeRejectsEscape(t *testing.T) {
-	rootPath := filepath.Join(t.TempDir(), ".runtime", "server-protection")
+	rootPath := filepath.Join(testManagedBase(t), ".runtime", "server-protection")
 	authority := testRuntimeAuthorityForRoot(t, rootPath)
 	if err := validateResolvedManagedRoot(authority, filepath.Join(t.TempDir(), "outside")); !errors.Is(err, ErrManagedPathForbidden) {
 		t.Fatalf("resolved managed-root escape was accepted: %v", err)
@@ -102,7 +102,7 @@ func TestOversizedOutputIsTruncatedWithoutShortWrite(t *testing.T) {
 
 func testManagedRoot(t *testing.T) ManagedRoot {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), ".runtime", "server-protection")
+	path := filepath.Join(testManagedBase(t), ".runtime", "server-protection")
 	if err := os.MkdirAll(path, 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -111,6 +111,17 @@ func testManagedRoot(t *testing.T) ManagedRoot {
 		t.Fatal(err)
 	}
 	return root
+}
+
+func testManagedBase(t *testing.T) string {
+	t.Helper()
+	// A Windows temporary directory can be under a junction or a short name.
+	// Canonicalize its real parent, never the managed-root candidate itself.
+	path, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return path
 }
 
 func testRuntimeAuthorityForRoot(t testing.TB, rootPath string) protectionruntime.RuntimeRootAuthority {

@@ -16,6 +16,7 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	managementregistry "github.com/AviaryDevs/solovey-ui/componenthost/management"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	domain "github.com/AviaryDevs/solovey-ui/internal/sshmanagement"
@@ -98,7 +99,7 @@ type Manager struct {
 	Now                 func() time.Time
 	Random              io.Reader
 	Endpoints           func(context.Context, time.Time) []hostresources.ManagementEndpointV1
-	Evidence            func(context.Context, time.Time) managementregistry.EvidenceSnapshot
+	Evidence            func(context.Context, time.Time) managementevidence.EvidenceSnapshot
 	WatchdogAvailable   bool
 	Audit               func(context.Context, AuditEventV1)
 	mu                  sync.Mutex
@@ -141,7 +142,7 @@ func (m *Manager) EndpointSnapshot(ctx context.Context) []hostresources.Manageme
 	return m.CurrentRead(ctx).Endpoints
 }
 
-func (m *Manager) RecoverySnapshot(ctx context.Context) managementregistry.EvidenceSnapshot {
+func (m *Manager) RecoverySnapshot(ctx context.Context) managementevidence.EvidenceSnapshot {
 	return m.CurrentRead(ctx).Recovery
 }
 
@@ -856,7 +857,7 @@ func (m *Manager) providerFence(candidate domain.CandidateV1) ProviderFenceV1 {
 		ExpectedConfigurationRevision: candidate.ConfigurationRevision, DeadlineAt: m.now().Add(MaxProviderRequestDuration).Unix()}
 }
 
-func (m *Manager) evidence(ctx context.Context, now time.Time) managementregistry.EvidenceSnapshot {
+func (m *Manager) evidence(ctx context.Context, now time.Time) managementevidence.EvidenceSnapshot {
 	if m.Evidence == nil {
 		return managementregistry.RecoveryEvidence(ctx, now)
 	}
@@ -926,7 +927,7 @@ func mergeEndpoints(left, right []hostresources.ManagementEndpointV1) []hostreso
 func effectiveEvidence(paths []hostresources.RecoveryPathV1, endpoints []hostresources.ManagementEndpointV1, now time.Time) []hostresources.RecoveryPathV1 {
 	result := make([]hostresources.RecoveryPathV1, 0, len(paths))
 	for _, path := range paths {
-		path = managementregistry.Effective(path, endpoints, now)
+		path = managementevidence.Effective(path, endpoints, now)
 		if hostresources.RecoveryPathValid(path, now) {
 			result = append(result, path)
 		}

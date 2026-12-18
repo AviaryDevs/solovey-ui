@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	corefacts "github.com/AviaryDevs/solovey-runtime/core/resourceinventory"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
 	"gorm.io/gorm"
@@ -32,11 +32,6 @@ func NewCoreFrontingBackendProviderV1(db *gorm.DB, control *coreinboundcontrol.S
 
 func (p *CoreFrontingBackendProviderV1) ProviderID() string { return coreFrontingBackendProviderIDV1 }
 
-type coreFrontingFactV1 struct {
-	fact      hostresources.FrontingBackendFactV1
-	inboundID uint
-}
-
 func (p *CoreFrontingBackendProviderV1) FrontingBackendFactsV1(ctx context.Context, now time.Time) ([]hostresources.FrontingBackendFactV1, error) {
 	values, err := p.frontingFacts(ctx, now)
 	if err != nil {
@@ -44,12 +39,12 @@ func (p *CoreFrontingBackendProviderV1) FrontingBackendFactsV1(ctx context.Conte
 	}
 	result := make([]hostresources.FrontingBackendFactV1, 0, len(values))
 	for _, value := range values {
-		result = append(result, value.fact)
+		result = append(result, value.Fact)
 	}
 	return result, nil
 }
 
-func (p *CoreFrontingBackendProviderV1) frontingFacts(ctx context.Context, now time.Time) ([]coreFrontingFactV1, error) {
+func (p *CoreFrontingBackendProviderV1) frontingFacts(ctx context.Context, now time.Time) ([]corefacts.BoundFact[hostresources.FrontingBackendFactV1], error) {
 	if p == nil || p.db == nil {
 		return nil, errors.New("core_fronting_backend_provider_unavailable")
 	}
@@ -64,45 +59,7 @@ func (p *CoreFrontingBackendProviderV1) frontingFacts(ctx context.Context, now t
 	if err != nil || len(snapshots) > hostresources.MaxResourceFacts {
 		return nil, errors.New("core_fronting_backend_inventory_unavailable")
 	}
-	result := make([]coreFrontingFactV1, 0, len(snapshots))
-	for _, snapshot := range snapshots {
-		resource := inboundResourceAt(snapshot, now)
-		if resource.Kind != "inbound" || resource.Owner != coreFrontingBackendProviderIDV1 || !resource.Capabilities.Known {
-			continue
-		}
-		for _, endpoint := range resource.Endpoints {
-			if endpoint.Key.Network != hostresources.NetworkTCP || endpoint.Intent != hostresources.EndpointIntentLocal {
-				continue
-			}
-			healthReady := snapshot.Effective.RuntimeAvailable && snapshot.Effective.Present && snapshot.Effective.ConfigurationProven &&
-				snapshot.Effective.Revision != "" && len(snapshot.Effective.ReasonCodes) == 0
-			reasons := []string(nil)
-			if !healthReady {
-				reasons = []string{"core_backend_health_unavailable"}
-			}
-			fact, factErr := hostresources.NewFrontingBackendFactV1(hostresources.FrontingBackendFactV1{
-				ProviderID: coreFrontingBackendProviderIDV1, ContributorID: "core", ProviderRevision: "core-fronting-backend-v1",
-				HealthRevision: hostresources.Revision(struct {
-					Schema, EffectiveRevision, ConfigurationRevision string
-					RuntimeAvailable, Present, ConfigurationProven   bool
-				}{"solovey-ui/core-fronting-health/v1", snapshot.Effective.Revision, snapshot.ConfigurationRevision,
-					snapshot.Effective.RuntimeAvailable, snapshot.Effective.Present, snapshot.Effective.ConfigurationProven}),
-				CapacityRevision: hostresources.Revision("solovey-ui/core-fronting-capacity-unbounded/v1"),
-				Ownership:        hostresources.FrontingBackendProviderManaged, AcceptsProxyProtocol: endpoint.ProxyProtocol,
-				CanReachManagement: hostresources.CapabilityNo, HealthReady: healthReady, CapacityReady: true,
-				ObservedAt: now.Unix(), ExpiresAt: now.Add(time.Minute).Unix(), ReasonCodes: reasons,
-			}, resource, endpoint)
-			if factErr == nil {
-				result = append(result, coreFrontingFactV1{fact: fact, inboundID: snapshot.InboundDatabaseID})
-			}
-		}
-	}
-	sort.Slice(result, func(i, j int) bool {
-		left := result[i].fact.ResourceID + "\x00" + result[i].fact.EndpointID
-		right := result[j].fact.ResourceID + "\x00" + result[j].fact.EndpointID
-		return left < right
-	})
-	return result, nil
+	return corefacts.ProjectFronting(snapshots, expectedApplicationOwner(), now), nil
 }
 
 func (p *CoreFrontingBackendProviderV1) AcquireEndpointLease(ctx context.Context, request hostresources.AcquireEndpointLeaseRequestV1) (hostresources.EndpointLeaseV1, error) {
@@ -114,17 +71,10 @@ func (p *CoreFrontingBackendProviderV1) AcquireEndpointLease(ctx context.Context
 	if err != nil {
 		return hostresources.EndpointLeaseV1{}, err
 	}
-	inboundID := uint(0)
-	for _, value := range facts {
-		if hostresources.ResolveExactFrontingBackendV1(request.ExactReference, value.fact, now) == nil {
-			inboundID = value.inboundID
-			break
-		}
-	}
+	inboundID, proposed, proposalErr := corefacts.ProposeFrontingLease(facts, request, now)
 	if inboundID == 0 {
-		return hostresources.EndpointLeaseV1{}, errors.New("fronting_backend_reference_v1_stale")
+		return hostresources.EndpointLeaseV1{}, proposalErr
 	}
-	leaseID := "core-endpoint-" + hostresources.Revision(struct{ Holder, Reference string }{request.HolderID, request.ExactReference.CanonicalReferenceRevision})[:32]
 	var result hostresources.EndpointLeaseV1
 	err = p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var rows []model.InboundEndpointLease
@@ -140,19 +90,15 @@ func (p *CoreFrontingBackendProviderV1) AcquireEndpointLease(ctx context.Context
 			if decodeErr != nil {
 				return decodeErr
 			}
-			if current.LeaseID == leaseID && current.HolderID == request.HolderID && current.ExactReference == request.ExactReference && current.ExpiresAt > now.Unix() {
+			if current.LeaseID == proposed.LeaseID && current.HolderID == request.HolderID && current.ExactReference == request.ExactReference && current.ExpiresAt > now.Unix() {
 				result = current
 				return nil
 			}
 			return hostresources.ErrEndpointLeaseConflictV1
 		}
-		result, err = hostresources.FinalizeEndpointLeaseV1(hostresources.EndpointLeaseV1{
-			LeaseID: leaseID, AuthorityProviderID: p.ProviderID(), HolderID: request.HolderID, ExactReference: request.ExactReference,
-			State: hostresources.EndpointLeaseReserved, IssuedAt: now.Unix(), RenewedAt: now.Unix(),
-			ExpiresAt: now.Add(time.Duration(request.FreshnessSeconds) * time.Second).Unix(), ReasonCodes: []string{},
-		})
-		if err != nil {
-			return err
+		result = proposed
+		if proposalErr != nil {
+			return proposalErr
 		}
 		row, rowErr := encodeCoreEndpointLeaseV1(result, inboundID, request.RequestID)
 		if rowErr != nil {
@@ -189,20 +135,11 @@ func (p *CoreFrontingBackendProviderV1) mutateEndpointLease(ctx context.Context,
 		if current.LeaseRevision != request.ExpectedRevision {
 			return hostresources.ErrEndpointLeaseConflictV1
 		}
-		next := current
-		switch mutation {
-		case hostresources.EndpointLeaseFence:
-			next.State = hostresources.EndpointLeaseMutationPending
-		case hostresources.EndpointLeaseActivate:
-			next.State = hostresources.EndpointLeaseActive
-		default:
-			return errors.New("endpoint_lease_transition_illegal")
-		}
-		next, err = hostresources.FinalizeEndpointLeaseV1(next)
-		if err != nil || hostresources.ValidateEndpointLeaseTransitionV1(current, next, hostresources.EndpointLeaseCASV1{
+		next, err := corefacts.AdvanceFrontingLease(current, hostresources.EndpointLeaseCASV1{
 			RequestID: request.RequestID, LeaseID: request.LeaseID, ExpectedRevision: request.ExpectedRevision,
-		}, mutation, now) != nil {
-			return hostresources.ErrEndpointLeaseConflictV1
+		}, mutation, now)
+		if err != nil {
+			return err
 		}
 		encoded, err := encodeCoreEndpointLeaseV1(next, row.InboundID, request.RequestID)
 		if err != nil {
@@ -236,13 +173,11 @@ func (p *CoreFrontingBackendProviderV1) ReleaseEndpointLease(ctx context.Context
 		if current.LeaseRevision != request.ExpectedRevision {
 			return hostresources.ErrEndpointLeaseConflictV1
 		}
-		next := current
-		next.State, next.ReleasedAt = hostresources.EndpointLeaseReleased, now.Unix()
-		next, err = hostresources.FinalizeEndpointLeaseV1(next)
-		if err != nil || hostresources.ValidateEndpointLeaseTransitionV1(current, next, hostresources.EndpointLeaseCASV1{
+		next, err := corefacts.AdvanceFrontingLease(current, hostresources.EndpointLeaseCASV1{
 			RequestID: request.RequestID, LeaseID: request.LeaseID, ExpectedRevision: request.ExpectedRevision,
-		}, hostresources.EndpointLeaseRelease, now) != nil {
-			return hostresources.ErrEndpointLeaseConflictV1
+		}, hostresources.EndpointLeaseRelease, now)
+		if err != nil {
+			return err
 		}
 		encoded, err := encodeCoreEndpointLeaseV1(next, row.InboundID, request.RequestID)
 		if err != nil {

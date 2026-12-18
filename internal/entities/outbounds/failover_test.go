@@ -2,6 +2,7 @@ package outbounds
 
 import (
 	"encoding/json"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	"strings"
 	"testing"
 
@@ -25,86 +26,6 @@ func newFailoverDB(t *testing.T) *gorm.DB {
 	return db
 }
 
-func TestAssembleFailoverForCore(t *testing.T) {
-	outbound := model.Outbound{
-		Type: FailoverType,
-		Tag:  "group",
-		Options: json.RawMessage(`{
-			"outbounds":["primary","backup"],
-			"interrupt_exist_connections":true,
-			"failover":{"probe_target":"https://example.com/","interval":"30s","hysteresis":2}
-		}`),
-	}
-	got, err := AssembleFailoverForCore(outbound, "direct")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var decoded map[string]any
-	if err := json.Unmarshal(got, &decoded); err != nil {
-		t.Fatal(err)
-	}
-	if decoded["type"] != "selector" || decoded["default"] != "primary" {
-		t.Fatalf("assembled selector = %#v", decoded)
-	}
-	if _, leaked := decoded["failover"]; leaked {
-		t.Fatal("panel-only failover settings leaked into sing-box config")
-	}
-	members, ok := decoded["outbounds"].([]any)
-	if !ok || len(members) != 3 || members[2] != "direct" {
-		t.Fatalf("members = %#v, want primary, backup, direct", decoded["outbounds"])
-	}
-}
-
-func TestAssembleFailoverForCoreUsesCustomFinal(t *testing.T) {
-	outbound := model.Outbound{
-		Type:    FailoverType,
-		Tag:     "group",
-		Options: json.RawMessage(`{"outbounds":["primary"],"final":"backup"}`),
-	}
-	got, err := AssembleFailoverForCore(outbound, "direct")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var decoded map[string]any
-	if err := json.Unmarshal(got, &decoded); err != nil {
-		t.Fatal(err)
-	}
-	members, ok := decoded["outbounds"].([]any)
-	if !ok || len(members) != 2 || members[1] != "backup" {
-		t.Fatalf("members = %#v, want primary, backup", decoded["outbounds"])
-	}
-}
-
-func TestAssembleFailoverForCoreSupportsRejectFinal(t *testing.T) {
-	outbound := model.Outbound{
-		Type:    FailoverType,
-		Tag:     "group",
-		Options: json.RawMessage(`{"outbounds":["primary"],"final":"reject"}`),
-	}
-	configs, err := AssembleFailoverOutboundsForCore(outbound, "direct")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(configs) != 2 {
-		t.Fatalf("configs = %d, want block support + selector", len(configs))
-	}
-	var support map[string]any
-	if err := json.Unmarshal(configs[0], &support); err != nil {
-		t.Fatal(err)
-	}
-	if support["type"] != "block" || support["tag"] != FailoverRejectOutboundTag {
-		t.Fatalf("support outbound = %#v", support)
-	}
-	var selector map[string]any
-	if err := json.Unmarshal(configs[1], &selector); err != nil {
-		t.Fatal(err)
-	}
-	members, ok := selector["outbounds"].([]any)
-	if !ok || len(members) != 2 || members[1] != FailoverRejectOutboundTag {
-		t.Fatalf("members = %#v, want primary, reject support tag", selector["outbounds"])
-	}
-}
-
 func TestValidateFailoverGroup(t *testing.T) {
 	db := newFailoverDB(t)
 	rows := []model.Outbound{
@@ -118,7 +39,7 @@ func TestValidateFailoverGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	group := func(options string) model.Outbound {
-		return model.Outbound{Type: FailoverType, Tag: "group", Options: json.RawMessage(options)}
+		return model.Outbound{Type: shared.FailoverType, Tag: "group", Options: json.RawMessage(options)}
 	}
 	if err := validateFailoverGroup(db, group(`{"outbounds":["primary","backup"]}`)); err != nil {
 		t.Fatalf("valid group rejected: %v", err)
@@ -129,27 +50,14 @@ func TestValidateFailoverGroup(t *testing.T) {
 	if err := validateFailoverGroup(db, group(`{"outbounds":["primary"],"final":"final"}`)); err != nil {
 		t.Fatalf("custom final rejected: %v", err)
 	}
-	for name, options := range map[string]string{
-		"empty":               `{"outbounds":[]}`,
-		"missing":             `{"outbounds":["missing"]}`,
-		"group member":        `{"outbounds":["selector"]}`,
-		"missing final":       `{"outbounds":["primary"],"final":"missing"}`,
-		"group final":         `{"outbounds":["primary"],"final":"selector"}`,
-		"self final":          `{"outbounds":["primary"],"final":"group"}`,
-		"self reference":      `{"outbounds":["group"]}`,
-		"duplicate":           `{"outbounds":["primary","primary"]}`,
-		"bad scheme":          `{"outbounds":["primary"],"failover":{"probe_target":"ftp://example.com/"}}`,
-		"metadata IP":         `{"outbounds":["primary"],"failover":{"probe_target":"http://169.254.169.254/"}}`,
-		"tiny interval":       `{"outbounds":["primary"],"failover":{"interval":"1s"}}`,
-		"bad all-down policy": `{"outbounds":["primary"],"failover":{"all_down_policy":"unknown"}}`,
-		"bad hysteresis":      `{"outbounds":["primary"],"failover":{"hysteresis":-1}}`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			if err := validateFailoverGroup(db, group(options)); err == nil {
-				t.Fatal("expected validation error")
-			}
-		})
+	// Build the catalog through SQLite, then apply Panel's SSRF policy.
+	if err := validateFailoverGroup(db, group(`{"outbounds":["primary"],"failover":{"probe_target":"http://169.254.169.254/"}}`)); err == nil || err.Error() != "probe target host is not allowed" {
+		t.Fatalf("Panel probe authority did not reject infrastructure address: %v", err)
 	}
+	if err := validateFailoverGroup(db, group(`{"outbounds":["missing"]}`)); err == nil {
+		t.Fatal("missing member accepted through the SQL adapter")
+	}
+
 }
 
 func TestGetAllConfigAssemblesFailoverAndPicksDirectFallback(t *testing.T) {
@@ -157,7 +65,7 @@ func TestGetAllConfigAssemblesFailoverAndPicksDirectFallback(t *testing.T) {
 	rows := []model.Outbound{
 		{Type: "direct", Tag: "direct", Options: json.RawMessage(`{}`)},
 		{Type: "socks", Tag: "primary", Options: json.RawMessage(`{"server":"127.0.0.1","server_port":1080}`)},
-		{Type: FailoverType, Tag: "group", Options: json.RawMessage(`{"outbounds":["primary"]}`)},
+		{Type: shared.FailoverType, Tag: "group", Options: json.RawMessage(`{"outbounds":["primary"]}`)},
 	}
 	if err := db.Create(&rows).Error; err != nil {
 		t.Fatal(err)
@@ -179,8 +87,8 @@ func TestGetAllConfigAddsRejectSupportOnce(t *testing.T) {
 	db := newFailoverDB(t)
 	rows := []model.Outbound{
 		{Type: "socks", Tag: "primary", Options: json.RawMessage(`{"server":"127.0.0.1","server_port":1080}`)},
-		{Type: FailoverType, Tag: "first", Options: json.RawMessage(`{"outbounds":["primary"],"final":"reject"}`)},
-		{Type: FailoverType, Tag: "second", Options: json.RawMessage(`{"outbounds":["primary"],"final":"reject"}`)},
+		{Type: shared.FailoverType, Tag: "first", Options: json.RawMessage(`{"outbounds":["primary"],"final":"reject"}`)},
+		{Type: shared.FailoverType, Tag: "second", Options: json.RawMessage(`{"outbounds":["primary"],"final":"reject"}`)},
 	}
 	if err := db.Create(&rows).Error; err != nil {
 		t.Fatal(err)
@@ -195,7 +103,7 @@ func TestGetAllConfigAddsRejectSupportOnce(t *testing.T) {
 		if err := json.Unmarshal(config, &decoded); err != nil {
 			t.Fatal(err)
 		}
-		if decoded["type"] == "block" && decoded["tag"] == FailoverRejectOutboundTag {
+		if decoded["type"] == "block" && decoded["tag"] == shared.FailoverRejectOutboundTag {
 			blockCount++
 		}
 	}
@@ -210,9 +118,9 @@ func TestLoadFailoverGroupsResolvesFinalTag(t *testing.T) {
 		{Type: "direct", Tag: "direct", Options: json.RawMessage(`{}`)},
 		{Type: "socks", Tag: "primary", Options: json.RawMessage(`{"server":"127.0.0.1","server_port":1080}`)},
 		{Type: "socks", Tag: "backup-final", Options: json.RawMessage(`{"server":"127.0.0.2","server_port":1080}`)},
-		{Type: FailoverType, Tag: "custom", Options: json.RawMessage(`{"outbounds":["primary"],"final":"backup-final"}`)},
-		{Type: FailoverType, Tag: "reject", Options: json.RawMessage(`{"outbounds":["primary"],"final":"reject"}`)},
-		{Type: FailoverType, Tag: "direct-final", Options: json.RawMessage(`{"outbounds":["primary"]}`)},
+		{Type: shared.FailoverType, Tag: "custom", Options: json.RawMessage(`{"outbounds":["primary"],"final":"backup-final"}`)},
+		{Type: shared.FailoverType, Tag: "reject", Options: json.RawMessage(`{"outbounds":["primary"],"final":"reject"}`)},
+		{Type: shared.FailoverType, Tag: "direct-final", Options: json.RawMessage(`{"outbounds":["primary"]}`)},
 	}
 	if err := db.Create(&rows).Error; err != nil {
 		t.Fatal(err)
@@ -228,17 +136,17 @@ func TestLoadFailoverGroupsResolvesFinalTag(t *testing.T) {
 	if finalByTag["custom"] != "backup-final" {
 		t.Fatalf("custom final = %q, want backup-final", finalByTag["custom"])
 	}
-	if finalByTag["reject"] != FailoverRejectOutboundTag {
-		t.Fatalf("reject final = %q, want %q", finalByTag["reject"], FailoverRejectOutboundTag)
+	if finalByTag["reject"] != shared.FailoverRejectOutboundTag {
+		t.Fatalf("reject final = %q, want %q", finalByTag["reject"], shared.FailoverRejectOutboundTag)
 	}
-	if finalByTag["direct-final"] != DirectTag {
-		t.Fatalf("direct final = %q, want %q", finalByTag["direct-final"], DirectTag)
+	if finalByTag["direct-final"] != shared.DirectTag {
+		t.Fatalf("direct final = %q, want %q", finalByTag["direct-final"], shared.DirectTag)
 	}
 }
 
 func TestLoadFailoverGroupsRejectsMalformedStoredGroup(t *testing.T) {
 	db := newFailoverDB(t)
-	row := model.Outbound{Type: FailoverType, Tag: "broken", Options: json.RawMessage(`{"outbounds":[]}`)}
+	row := model.Outbound{Type: shared.FailoverType, Tag: "broken", Options: json.RawMessage(`{"outbounds":[]}`)}
 	if err := db.Create(&row).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +156,7 @@ func TestLoadFailoverGroupsRejectsMalformedStoredGroup(t *testing.T) {
 }
 
 func TestFailoverAllDownPolicyUsesCanonicalRuntimeSupport(t *testing.T) {
-	for _, policy := range []string{AllDownPolicyHoldCurrent, AllDownPolicyBlock, AllDownPolicyDirect} {
+	for _, policy := range []string{shared.AllDownPolicyHoldCurrent, shared.AllDownPolicyBlock, shared.AllDownPolicyDirect} {
 		t.Run(policy, func(t *testing.T) {
 			db := newFailoverDB(t)
 			rows := []model.Outbound{
@@ -259,11 +167,11 @@ func TestFailoverAllDownPolicyUsesCanonicalRuntimeSupport(t *testing.T) {
 				t.Fatal(err)
 			}
 			raw, _ := json.Marshal(map[string]any{"outbounds": []string{"primary"}, "final": "historical-inactive", "failover": map[string]any{"all_down_policy": policy}})
-			group := model.Outbound{Type: FailoverType, Tag: "group", Options: raw}
+			group := model.Outbound{Type: shared.FailoverType, Tag: "group", Options: raw}
 			if err := validateFailoverGroup(db, group); err != nil {
 				t.Fatal(err)
 			}
-			configs, err := AssembleFailoverOutboundsForCore(group, "direct")
+			configs, err := shared.AssembleOutbounds(group.Tag, group.Options, "direct")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -276,12 +184,12 @@ func TestFailoverAllDownPolicyUsesCanonicalRuntimeSupport(t *testing.T) {
 			}
 			wantFinal := ""
 			switch policy {
-			case AllDownPolicyBlock:
-				wantFinal = FailoverRejectOutboundTag
-				if len(configs) != 2 || !isFailoverRejectSupportConfig(configs[0]) {
+			case shared.AllDownPolicyBlock:
+				wantFinal = shared.FailoverRejectOutboundTag
+				if len(configs) != 2 || !shared.IsRejectSupport(configs[0]) {
 					t.Fatal("block policy omitted canonical reject support")
 				}
-			case AllDownPolicyDirect:
+			case shared.AllDownPolicyDirect:
 				wantFinal = "direct"
 			}
 			if wantFinal == "" && len(selector.Outbounds) != 1 {

@@ -2,6 +2,7 @@ package coreinboundcontrol
 
 import (
 	"context"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	"gorm.io/gorm"
@@ -237,7 +238,7 @@ func (s *Service) currentInboundOptionsDigest(ctx context.Context, tx *gorm.DB, 
 			return "", err
 		}
 	}
-	return canonicalInboundOptionsDigest(ctx, content)
+	return inboundshape.DigestConfigured(ctx, content)
 }
 
 func (s *Service) runMutation(ctx context.Context, operation func() error) error {
@@ -287,7 +288,7 @@ func requestFromCheckpoint(payload checkpointPayloadV1, endpoint ApprovedEndpoin
 
 func validateRuntimeObservation(inbound model.Inbound, observation RuntimeInboundObservationV1, expectedOptionsDigest string) error {
 	if !observation.RuntimeAvailable || observation.MatchingInboundCount != 1 || observation.Tag != inbound.Tag ||
-		normalizeType(observation.Type) != normalizeType(inbound.Type) || len(expectedOptionsDigest) != 64 ||
+		inboundshape.NormalizeType(observation.Type) != inboundshape.NormalizeType(inbound.Type) || len(expectedOptionsDigest) != 64 ||
 		!safeRevision(expectedOptionsDigest) || observation.OptionsDigest != expectedOptionsDigest || observation.ManagerGeneration == 0 {
 		return adapterFailure(ErrorEffectiveVerify)
 	}

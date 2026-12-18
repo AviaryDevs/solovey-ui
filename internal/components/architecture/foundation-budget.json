@@ -2785,6 +2785,12 @@
       "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
       "symbol": "*installedZapret.prepare",
       "digest": "04aae52647f740ca8a5c59c859e281fcfc5cedaa715635dfaa6e89f69563c600"
+    },
+    {
+      "rule": "worker-lifetime",
+      "path": "internal/ops/privilegedbroker/zapret_systemd_linux.go",
+      "symbol": "*installedZapret.prepare",
+      "digest": "6d41462094b92ccc9c3a2b16775b856e39e46e1fab407ad9b1f9d36467164624"
     }
   ]
 }

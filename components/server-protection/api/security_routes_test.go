@@ -14,8 +14,8 @@ import (
 	protectionfronting "github.com/AviaryDevs/solovey-component-server-protection/service/fronting"
 	protectionoperations "github.com/AviaryDevs/solovey-component-server-protection/service/operations"
 	protectionrepository "github.com/AviaryDevs/solovey-component-server-protection/service/repository"
+	hostmanagement "github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
-	hostmanagement "github.com/AviaryDevs/solovey-ui/componenthost/management"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 )
 

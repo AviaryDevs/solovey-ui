@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	pressuredomain "github.com/AviaryDevs/solovey-ui/internal/ops/resourcepressure"
+	pressuredomain "github.com/AviaryDevs/solovey-host/resourcepressure"
 	"github.com/gin-gonic/gin"
 	"gopkg.in/yaml.v3"
 )

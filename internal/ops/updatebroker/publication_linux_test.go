@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/AviaryDevs/solovey-platform/durablefs"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -110,38 +111,6 @@ func TestPublicationRotatedClientManifestFaultMatrixReopensOldOrNewAuthority(t *
 				t.Fatalf("executable=%q want=%q", reopened.Clients[0].Executable, want)
 			}
 		})
-	}
-}
-
-func TestPublicationExtractedMemberFaultMatrixRequiresWriteSyncAndClose(t *testing.T) {
-	requireRootUpdateBrokerTest(t)
-	data := []byte("release-member")
-	fault := errors.New("publication member fault")
-	for _, faultAt := range []string{"create", "write", "chmod", "sync", "close"} {
-		t.Run(faultAt, func(t *testing.T) {
-			target := filepath.Join(t.TempDir(), "solovey-ui")
-			ops := releaseMemberOps{openFile: func(path string, flags int, mode os.FileMode) (releaseMemberFile, error) {
-				if faultAt == "create" {
-					return nil, fault
-				}
-				file, err := os.OpenFile(path, flags, mode)
-				if err != nil {
-					return nil, err
-				}
-				return &publicationFaultAtomicFile{File: file, faultAt: faultAt, fault: fault}, nil
-			}}
-			if _, err := writeExtractedReleaseMember(ops, target, "solovey-ui", bytes.NewReader(data), int64(len(data)), 0o755); !errors.Is(err, fault) {
-				t.Fatalf("fault result=%v", err)
-			}
-		})
-	}
-	target := filepath.Join(t.TempDir(), "solovey-ui")
-	member, err := writeExtractedReleaseMember(productionReleaseMemberOps, target, "solovey-ui", bytes.NewReader(data), int64(len(data)), 0o755)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if reopened, err := os.ReadFile(target); err != nil || !bytes.Equal(reopened, data) || member.Digest != updateDigest(string(data)) {
-		t.Fatalf("reopened=%q member=%#v err=%v", reopened, member, err)
 	}
 }
 
@@ -405,9 +374,9 @@ func (f *publicationFaultAtomicFile) Close() error {
 	return err
 }
 
-func publicationFaultAtomicOps(faultAt string, fault error) updateAtomicOps {
+func publicationFaultAtomicOps(faultAt string, fault error) durablefs.ReplaceOps {
 	ops := productionUpdateAtomicOps
-	ops.createTemp = func(directory, pattern string) (updateAtomicFile, error) {
+	ops.CreateTemp = func(directory, pattern string) (durablefs.TemporaryFile, error) {
 		if faultAt == "create" {
 			return nil, fault
 		}
@@ -418,10 +387,10 @@ func publicationFaultAtomicOps(faultAt string, fault error) updateAtomicOps {
 		return &publicationFaultAtomicFile{File: file, faultAt: faultAt, fault: fault}, nil
 	}
 	if faultAt == "rename" {
-		ops.rename = func(string, string) error { return fault }
+		ops.Rename = func(string, string) error { return fault }
 	}
 	if faultAt == "sync-dir" {
-		ops.syncDirectory = func(string) error { return fault }
+		ops.SyncDirectory = func(string) error { return fault }
 	}
 	return ops
 }

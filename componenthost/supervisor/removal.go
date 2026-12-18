@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/AviaryDevs/solovey-ui/componenthost/state"
 	"github.com/AviaryDevs/solovey-ui/internal/components/manifest"
 )
 
@@ -25,21 +24,5 @@ func (s *Supervisor) TryAdmitRemoval(ctx context.Context, id string, commit func
 		return errors.New("component migration is busy")
 	}
 	defer componentMigrationMu.Unlock()
-	if !s.mu.TryLock() {
-		return errors.New("component lifecycle is busy")
-	}
-	defer s.mu.Unlock()
-	for _, component := range s.running {
-		if component.Manifest.ID == id {
-			return errors.New("component runtime instance is retained")
-		}
-	}
-	observation, current := s.observations.Snapshot(id)
-	if !current || observation.InstanceRetention == state.InstanceRetained || observation.Phase == state.LifecycleStartFailed {
-		return errors.New("component runtime instance state is unresolved")
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	return commit()
+	return s.lifecycle.TryAdmitRemoval(ctx, id, commit)
 }

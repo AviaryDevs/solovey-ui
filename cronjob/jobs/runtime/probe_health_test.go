@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
-	entityoutbounds "github.com/AviaryDevs/solovey-ui/internal/entities/outbounds"
 	"github.com/AviaryDevs/solovey-ui/service"
 )
 
@@ -26,9 +26,10 @@ func TestFailoverAdapterRecordsProbeInRuntimeOwner(t *testing.T) {
 	})
 	job := NewFailoverJob(context.Background())
 	job.ConfigService.Runtime = service.NewRuntime(core)
-	results := job.probeMembers(entityoutbounds.FailoverGroup{Members: []string{"direct"}, ProbeTarget: server.URL, Interval: time.Minute})
+	job.activeMember = func(string) (string, bool) { return "direct", true }
+	job.runGroup(core, shared.Group{Tag: "fixture-select", Enabled: true, Members: []string{"direct"}, ProbeTarget: server.URL, Interval: time.Minute}, "direct")
 	health := core.OutboundHealthSnapshot()["direct"]
-	if !results["direct"] || health.Source != coreruntime.ProbeSourceFailover || health.Status != "healthy" || health.Tag != "direct" {
-		t.Fatalf("failover health lost: %#v / %#v", results, health)
+	if health.Source != coreruntime.ProbeSourceFailover || health.Status != "healthy" || health.Tag != "direct" {
+		t.Fatalf("failover health lost: %#v", health)
 	}
 }

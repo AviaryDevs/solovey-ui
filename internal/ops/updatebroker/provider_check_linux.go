@@ -8,8 +8,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"os"
-	"os/exec"
 	"slices"
 	"syscall"
 	"time"
@@ -72,42 +70,20 @@ func checkProviderObject(ctx context.Context, object *executableobject.Object, i
 	// Freeze the input before running the candidate and computing its proposition.
 	configuration := bytes.Clone(raw)
 	defer clear(configuration)
-	deadline, cancel := context.WithTimeout(ctx, providerCheckTimeout)
-	defer cancel()
-	command := exec.CommandContext(deadline, object.ExecPath(0), "core-check")
-	command.ExtraFiles = []*os.File{object.File()}
-	command.Dir = "/"
-	command.Env = []string{"LANG=C", "LC_ALL=C"}
-	command.Stdin = bytes.NewReader(configuration)
-	// Run as the authenticated Panel principal, including its attested groups.
-	// No caller-controlled UID, environment, argv or filesystem path crosses RPC.
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL,
-		Credential: &syscall.Credential{Uid: peer.UID, Gid: peer.GID, Groups: slices.Clone(peer.Groups)}}
-	command.Cancel = func() error {
-		if command.Process == nil {
-			return os.ErrProcessDone
-		}
-		err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return os.ErrProcessDone
-		}
-		return err
-	}
-	command.WaitDelay = 250 * time.Millisecond
-	output := boundedProviderCheckOutput{limit: targetcheck.MaxReportBytes}
-	diagnostics := boundedProviderCheckOutput{limit: targetcheck.MaxReportBytes}
-	command.Stdout, command.Stderr = &output, &diagnostics
-	if command.Run() != nil || deadline.Err() != nil || object.Revalidate() != nil {
+	// Use the authenticated Panel principal, including its attested groups.
+	credential := &syscall.Credential{Uid: peer.UID, Gid: peer.GID, Groups: slices.Clone(peer.Groups)}
+	output, err := executableobject.RunIsolated(ctx, object, providerCheckTimeout, targetcheck.MaxReportBytes, configuration, credential, "core-check")
+	if err != nil {
 		return preparedProviderCheck{}, failed
 	}
 	sum := sha256.Sum256(configuration)
 	configurationDigest := hex.EncodeToString(sum[:])
-	if !providerCheckReportMatches(output.Bytes(), identity, configurationDigest) {
+	if !providerCheckReportMatches(output, identity, configurationDigest) {
 		return preparedProviderCheck{}, failed
 	}
-	reportSum := sha256.Sum256(output.Bytes())
+	reportSum := sha256.Sum256(output)
 	var report targetcheck.Report
-	if decodeStrict(output.Bytes(), &report) != nil {
+	if decodeStrict(output, &report) != nil {
 		return preparedProviderCheck{}, failed
 	}
 	return preparedProviderCheck{ExecutableDigest: object.Identity().Digest, ConfigurationDigest: configurationDigest,
@@ -130,18 +106,4 @@ func providerCheckReportMatches(raw []byte, identity ReleaseIdentityV1, digest s
 		return false
 	}
 	return providerIdentityMatchesSource(report.CoreProvider, identity.CoreProvider)
-}
-
-type boundedProviderCheckOutput struct {
-	buffer bytes.Buffer
-	limit  int
-}
-
-func (w *boundedProviderCheckOutput) Bytes() []byte { return w.buffer.Bytes() }
-
-func (w *boundedProviderCheckOutput) Write(data []byte) (int, error) {
-	if len(data) > w.limit-w.buffer.Len() {
-		return 0, errors.New("prepared provider check output exceeded its bound")
-	}
-	return w.buffer.Write(data)
 }

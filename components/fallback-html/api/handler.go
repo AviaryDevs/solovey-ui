@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"errors"
+	featuretargets "github.com/AviaryDevs/solovey-component-fallback-html/targets"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -77,26 +78,8 @@ func RegisterRoutes(group *gin.RouterGroup, deps Deps) {
 	routes.POST("/sites/:id/unpublish", handler.unpublish)
 }
 
-type ProviderReservationStateView struct {
-	State string `json:"state"`
-	Count int    `json:"count"`
-}
-
-type ProviderStatusView struct {
-	TargetID           string                         `json:"targetId"`
-	EndpointMode       string                         `json:"endpointMode"`
-	Readiness          string                         `json:"readiness"`
-	HealthFreshness    string                         `json:"healthFreshness"`
-	HealthObservedAt   int64                          `json:"healthObservedAt"`
-	HealthExpiresAt    int64                          `json:"healthExpiresAt"`
-	CapacityState      string                         `json:"capacityState"`
-	CapacitySlotsUsed  uint32                         `json:"capacitySlotsUsed"`
-	CapacitySlotsTotal uint32                         `json:"capacitySlotsTotal"`
-	InUse              bool                           `json:"inUse"`
-	ReconcileRequired  bool                           `json:"reconcileRequired"`
-	Reservations       []ProviderReservationStateView `json:"reservations"`
-	ReasonCodes        []string                       `json:"reasonCodes"`
-}
+type ProviderReservationStateView = featuretargets.ProviderReservationStateView
+type ProviderStatusView = featuretargets.ProviderStatusView
 
 func (h Handler) health(c *gin.Context) {
 	if !h.deps.RequireScope(c, "publicSite", "admin", "read", "write", "public-site") {

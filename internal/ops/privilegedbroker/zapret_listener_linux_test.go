@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
 	"golang.org/x/sys/unix"
 )
@@ -109,7 +110,7 @@ func TestZapretOpenWrtRuntimeSocketChild(t *testing.T) {
 	if err != nil || len(endpoints) != 1 {
 		t.Fatalf("cannot bind Direct socket on OpenWrt: %v", err)
 	}
-	checkZapretAliasSocket(t, endpoints[0], protectPath, gid)
+	checkZapretAliasSocket(t, endpoints[0], protectPath)
 	tunPath, ok := zapretactivation.TUNSocketPath(generation)
 	if !ok {
 		t.Fatal("fixture batch has no client TUN path")
@@ -118,7 +119,7 @@ func TestZapretOpenWrtRuntimeSocketChild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkZapretAliasSocket(t, tun, tunPath, gid)
+	checkZapretAliasSocket(t, tun, tunPath)
 	if err := os.Chmod(zapretSocketRoot, 0o770); err != nil {
 		t.Fatal(err)
 	}
@@ -127,11 +128,11 @@ func TestZapretOpenWrtRuntimeSocketChild(t *testing.T) {
 	}
 }
 
-func checkZapretAliasSocket(t *testing.T, endpoint *standaloneSocket, logicalPath string, gid uint32) {
+func checkZapretAliasSocket(t *testing.T, endpoint *brokertransport.OwnedSocket, logicalPath string) {
 	t.Helper()
-	t.Cleanup(func() { _ = endpoint.close() })
+	t.Cleanup(func() { _ = endpoint.Close() })
 	physicalPath := filepath.Join("/tmp", logicalPath)
-	if got, err := inspectStandaloneSocket(physicalPath, gid); err != nil || got != endpoint.identity {
+	if err := endpoint.VerifyPath(physicalPath); err != nil {
 		t.Fatalf("logical and physical sockets differ: %v", err)
 	}
 	client, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: logicalPath, Net: "unix"})
@@ -139,7 +140,7 @@ func checkZapretAliasSocket(t *testing.T, endpoint *standaloneSocket, logicalPat
 		t.Fatal(err)
 	}
 	_ = client.Close()
-	if err := endpoint.close(); err != nil {
+	if err := endpoint.Close(); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(physicalPath); !errors.Is(err, os.ErrNotExist) {

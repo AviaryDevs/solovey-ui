@@ -42,7 +42,7 @@ func installedZapretAdmitter(ctx context.Context, ready, managedColdStart func()
 		if !componentReady && !closedAllowed {
 			return result, outbounds.ErrZapretPacketPathUnqualified
 		}
-		packed, err := zapretactivation.PackSelectedLists(input)
+		packed, err := packInstalledZapretLists(input)
 		if err != nil {
 			return result, errors.Join(outbounds.ErrZapretPacketPathUnqualified, err)
 		}
@@ -193,7 +193,7 @@ func validateInstalledZapret(tx *gorm.DB) error {
 	if err != nil {
 		return err
 	}
-	input, err = zapretactivation.PackSelectedLists(input)
+	input, err = packInstalledZapretLists(input)
 	if err != nil {
 		return errors.Join(outbounds.ErrZapretPacketPathUnqualified, err)
 	}

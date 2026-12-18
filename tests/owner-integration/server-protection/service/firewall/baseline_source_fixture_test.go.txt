@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	"github.com/AviaryDevs/solovey-ui/componenthost/fallbacktargets"
 	"github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	"github.com/AviaryDevs/solovey-ui/componenthost/management"
@@ -13,7 +14,7 @@ import (
 // These integration cases retain the same actual registry, SSH projection and
 // management owners used before constructor injection.
 func baselineSourcesFixture() BaselineSources {
-	return BaselineSources{Inventory: resources.Default, Surfaces: hostsurface.Default, Endpoints: management.Endpoints, EffectiveRecovery: management.Effective,
+	return BaselineSources{Inventory: resources.Default, Surfaces: hostsurface.Default, Endpoints: management.Endpoints, EffectiveRecovery: managementevidence.Effective,
 		Targets: func(ctx context.Context, now time.Time) []BaselineTargetFact {
 			snapshot := fallbacktargets.Default.Snapshot(ctx, now)
 			result := make([]BaselineTargetFact, 0, len(snapshot.Targets))

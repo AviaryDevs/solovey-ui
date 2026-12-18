@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/settings/store"
+	hostlifecycle "github.com/AviaryDevs/solovey-host/componenthost"
 	// Load the generated profile through the same entry package as main.go.
 	_ "github.com/AviaryDevs/solovey-ui/app"
 	"github.com/AviaryDevs/solovey-ui/componenthost"
@@ -108,7 +109,7 @@ func TestGeneratedCompositionRemainsIdle(t *testing.T) {
 		t.Fatalf("installed inventory %v (%v), want %d owners", installed, err, len(expected))
 	}
 	for _, owner := range installed {
-		if !owner.AvailableInBinary || !owner.Installed || owner.Enabled || owner.Active || owner.ObservedLifecycle.Phase != state.LifecycleNotObserved {
+		if !owner.AvailableInBinary || !owner.Installed || owner.Enabled || owner.Active || owner.ObservedLifecycle.Phase != hostlifecycle.LifecycleNotObserved {
 			t.Errorf("disabled owner admitted or called: %+v", owner)
 		}
 	}

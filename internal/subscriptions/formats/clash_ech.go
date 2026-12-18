@@ -5,15 +5,14 @@ import (
 	"encoding/binary"
 	"encoding/pem"
 	"errors"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"strings"
-
-	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 )
 
 // Mihomo ECHOptions.Parse consumes one base64 ECHConfigList, not PEM. Preserve
 // every public entry from single/multiple PEM lists with one vector prefix.
 func clashECHConfig(value any) (string, error) {
-	text, err := entitytls.PublicECHConfig(value)
+	text, err := compatibility.PublicECHConfig(value)
 	if err != nil || text == "" {
 		return text, err
 	}

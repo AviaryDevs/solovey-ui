@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-host/network/intent"
+	"github.com/AviaryDevs/solovey-platform/brokertransport"
 	"github.com/AviaryDevs/solovey-platform/processevidence"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"github.com/AviaryDevs/solovey-ui/internal/zapretactivation"
@@ -42,18 +43,18 @@ type ZapretSocketGrant struct {
 // under their separate failure contract before issuing replacement marks.
 type zapretSocketFence func(ctx context.Context, grant ZapretSocketGrant, fd int, admit func() error) error
 
-func (s *Server) serveZapretSockets(ctx context.Context, endpoint *standaloneSocket, grant ZapretSocketGrant, fence zapretSocketFence,
+func (s *Server) serveZapretSockets(ctx context.Context, endpoint *brokertransport.OwnedSocket, grant ZapretSocketGrant, fence zapretSocketFence,
 	publish func(context.Context, string) error,
 ) (failure error) {
 	if endpoint == nil {
 		return errZapretSocket
 	}
-	defer func() { failure = errors.Join(failure, endpoint.close()) }()
+	defer func() { failure = errors.Join(failure, endpoint.Close()) }()
 	if s == nil || fence == nil || publish == nil || !grant.Scope.Valid() || !validDigest(grant.Generation) ||
 		!validDigest(grant.PeerRevision) || !grant.current() || (grant.managedEndpoint != "") != (grant.peerExecutable != nil) {
 		return errZapretSocket
 	}
-	listener := endpoint.listener
+	listener := endpoint.Listener()
 	var cancel context.CancelFunc
 	if grant.Expires.IsZero() {
 		ctx, cancel = context.WithCancel(ctx)
@@ -68,7 +69,7 @@ func (s *Server) serveZapretSockets(ctx context.Context, endpoint *standaloneSoc
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := publish(ctx, endpoint.path); err != nil {
+	if err := publish(ctx, endpoint.Path()); err != nil {
 		return err
 	}
 	rateLimit := rate.NewLimiter(64, 16)
@@ -112,7 +113,7 @@ func (s *Server) serveZapretSocket(ctx context.Context, conn *net.UnixConn, gran
 		return
 	}
 	defer lease.Release()
-	attestor, ok := lease.Attestor.(ManifestAttestor)
+	attestor, ok := lease.Value.(ManifestAttestor)
 	if !ok || !lease.Revisioned {
 		return
 	}
@@ -149,7 +150,7 @@ func (s *Server) serveZapretSocket(ctx context.Context, conn *net.UnixConn, gran
 	event.ResultClass = "denied_stale_fence"
 	used := false
 	_ = fence(lease.Context, grant, fd, func() error {
-		if used || lease.Context.Err() != nil || !grant.current() || !s.authorityCurrent(lease.Revision) {
+		if used || lease.Context.Err() != nil || !grant.current() || !s.authority.Current(lease.Revision) {
 			return errZapretSocket
 		}
 		used = true
@@ -161,28 +162,28 @@ func (s *Server) serveZapretSocket(ctx context.Context, conn *net.UnixConn, gran
 		if err := grant.checkSocket(fd, peer); err != nil {
 			return err
 		}
-		s.authorityMu.Lock()
-		defer s.authorityMu.Unlock()
-		if s.retiring || s.authorityRevision != lease.Revision || lease.Context.Err() != nil || !grant.current() {
-			return errZapretSocket
-		}
-		event.Phase = AuditPhaseDispatchGate
-		event.ResultClass = "denied_execution_failed"
-		if !grant.Scope.ExplicitBindInterface() && !grant.Scope.AutoDetectInterface() {
-			if err := unix.SetsockoptInt(fd, unix.SOL_SOCKET, unix.SO_BINDTOIFINDEX, int(grant.Scope.Egress().IfIndex)); err != nil {
+		return lease.WhileCurrent(func() error {
+			if !grant.current() {
+				return errZapretSocket
+			}
+			event.Phase = AuditPhaseDispatchGate
+			event.ResultClass = "denied_execution_failed"
+			if !grant.Scope.ExplicitBindInterface() && !grant.Scope.AutoDetectInterface() {
+				if err := unix.SetsockoptInt(fd, unix.SOL_SOCKET, unix.SO_BINDTOIFINDEX, int(grant.Scope.Egress().IfIndex)); err != nil {
+					return err
+				}
+			}
+			if err := unix.SetsockoptInt(fd, unix.SOL_SOCKET, unix.SO_MARK, int(grant.Scope.Mark())); err != nil {
 				return err
 			}
-		}
-		if err := unix.SetsockoptInt(fd, unix.SOL_SOCKET, unix.SO_MARK, int(grant.Scope.Mark())); err != nil {
-			return err
-		}
-		// The provider treats any one-byte response as success. A denial
-		// cannot use an error byte; the connection must close without a reply.
-		if n, err := conn.Write([]byte{1}); err != nil || n != 1 {
-			return errZapretSocket
-		}
-		event.ResultClass = "success"
-		return nil
+			// The provider treats any one-byte response as success. A denial
+			// cannot use an error byte; the connection must close without a reply.
+			if n, err := conn.Write([]byte{1}); err != nil || n != 1 {
+				return errZapretSocket
+			}
+			event.ResultClass = "success"
+			return nil
+		})
 	})
 }
 

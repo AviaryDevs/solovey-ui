@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	canonical "github.com/AviaryDevs/solovey-host/componenthost"
 	"strings"
 	"testing"
 
@@ -38,7 +39,7 @@ func TestSupervisorPublishesActualCallsAndRetainsFailedStop(t *testing.T) {
 		t.Fatal("expected Start error")
 	}
 	result := state.LifecycleForComponent(id, true, true)
-	if result.Phase != state.LifecycleStartFailed || result.InstanceRetention != state.InstanceUnknown || len(supervisor.running) != 0 {
+	if result.Phase != canonical.LifecycleStartFailed || result.InstanceRetention != canonical.InstanceUnknown || supervisor.lifecycle.Retained(id) {
 		t.Fatalf("Start failure became ready or released: %+v", result)
 	}
 	encoded, err := json.Marshal(result)
@@ -50,7 +51,7 @@ func TestSupervisorPublishesActualCallsAndRetainsFailedStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	result = state.LifecycleForComponent(id, true, true)
-	if result.Phase != state.LifecycleStarted || result.InstanceRetention != state.InstanceRetained || result.ObservedAt == nil {
+	if result.Phase != canonical.LifecycleStarted || result.InstanceRetention != canonical.InstanceRetained || result.ObservedAt == nil {
 		t.Fatalf("successful call was not observed: %+v", result)
 	}
 	if err := supervisor.Reconcile(context.Background()); err != nil {
@@ -65,7 +66,7 @@ func TestSupervisorPublishesActualCallsAndRetainsFailedStop(t *testing.T) {
 		t.Fatal("expected Stop error")
 	}
 	result = state.LifecycleForComponent(id, false, false)
-	if result.Phase != state.LifecycleStopFailed || result.InstanceRetention != state.InstanceRetained || len(supervisor.running) != 1 {
+	if result.Phase != canonical.LifecycleStopFailed || result.InstanceRetention != canonical.InstanceRetained || !supervisor.lifecycle.Retained(id) {
 		t.Fatalf("failed Stop authority was forgotten: %+v", result)
 	}
 	owner.stopErr = nil
@@ -73,7 +74,7 @@ func TestSupervisorPublishesActualCallsAndRetainsFailedStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	result = state.LifecycleForComponent(id, false, true)
-	if result.Phase != state.LifecycleStopped || result.InstanceRetention != state.InstanceReleased || len(supervisor.running) != 0 {
+	if result.Phase != canonical.LifecycleStopped || result.InstanceRetention != canonical.InstanceReleased || supervisor.lifecycle.Retained(id) {
 		t.Fatalf("Stop retry not observed: %+v", result)
 	}
 	if err := supervisor.Stop(context.Background()); err != nil {
@@ -94,7 +95,7 @@ func TestSupervisorStartPanicPublishesOnlyFixedFailure(t *testing.T) {
 		t.Fatal("panic was not contained")
 	}
 	result := state.LifecycleForComponent(id, true, true)
-	if result.Phase != state.LifecycleStartFailed || result.ReasonCode != "START_FAILED" {
+	if result.Phase != canonical.LifecycleStartFailed || result.ReasonCode != "START_FAILED" {
 		t.Fatalf("panic result was not observed: %+v", result)
 	}
 	encoded, err := json.Marshal(result)

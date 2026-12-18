@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	entityservices "github.com/AviaryDevs/solovey-ui/internal/entities/services"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 
 	"gorm.io/gorm"
 )
@@ -27,7 +27,7 @@ func (s *ServicesService) Save(tx *gorm.DB, act string, data json.RawMessage) er
 	return err
 }
 
-func (s *ServicesService) SaveWithCoreChange(tx *gorm.DB, act string, data json.RawMessage) (*singboxapply.Change, error) {
+func (s *ServicesService) SaveWithCoreChange(tx *gorm.DB, act string, data json.RawMessage) (*entityapply.Change, error) {
 	return entityservices.Save(tx, act, data)
 }
 

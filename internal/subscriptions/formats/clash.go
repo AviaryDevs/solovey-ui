@@ -4,11 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/AviaryDevs/solovey-host/subscriptions/canonical"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	clientfacts "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/clientfacts"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
+
+	"github.com/AviaryDevs/solovey-runtime/subscriptions/uri/codec"
 	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
-	"github.com/AviaryDevs/solovey-ui/internal/subscriptions/uri/codec"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -303,7 +304,7 @@ func RenderClash(outbounds []map[string]interface{}, basicConfig string, policie
 				if path, ok := transport["path"].([]interface{}); ok && len(path) > 0 {
 					httpOpts["path"] = path[0]
 				} else if path, ok := transport["path"].(string); ok {
-					literal, err := entityprotocol.ClientTransportLiteralPath(path)
+					literal, err := compatibility.ClientTransportLiteralPath(path)
 					if err != nil {
 						return "", err
 					}
@@ -323,7 +324,7 @@ func RenderClash(outbounds []map[string]interface{}, basicConfig string, policie
 				proxy["network"] = "ws"
 				wsOpts := make(map[string]interface{})
 				if path, ok := transport["path"].(string); ok {
-					urlPath, err := entityprotocol.ClientTransportURLPath(path)
+					urlPath, err := compatibility.ClientTransportURLPath(path)
 					if err != nil {
 						return "", err
 					}

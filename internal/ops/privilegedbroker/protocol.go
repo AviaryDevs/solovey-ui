@@ -211,12 +211,10 @@ func (r *Registry) Verbs(role Role) []Verb {
 
 type PublicError = brokerstate.PublicError
 
-func Failure(code ErrorCode, safe string) error   { return brokerstate.Failure(code, safe) }
-func publicFailure(err error) (ErrorCode, string) { return brokerstate.PublicFailure(err) }
+func Failure(code ErrorCode, safe string) error { return brokerstate.Failure(code, safe) }
 func (r Request) Validate(now time.Time, definition Definition) error {
 	return brokerstate.Request(r).Validate(now, CapabilityRevision, definition.Role, definition.Mutation)
 }
-func requestDigest(r Request) string   { return brokerstate.RequestDigest(brokerstate.Request(r)) }
 func safeIdentifier(value string) bool { return brokerstate.ValidIdentifier(value) }
 func validVerb(value string) bool      { return brokerstate.ValidVerb(value) }
 func validDigest(value string) bool    { return brokerstate.ValidDigest(value) }

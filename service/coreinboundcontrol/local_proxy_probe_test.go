@@ -2,6 +2,7 @@ package coreinboundcontrol
 
 import (
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 	"net"
 	"regexp"
 	"strconv"
@@ -69,7 +70,7 @@ func TestLocalProxyProbePerformsAuthenticatedSOCKSHTTPAndMixedTransactions(t *te
 			if err != nil {
 				t.Fatal(err)
 			}
-			digest, err := canonicalInboundOptionsDigest(t.Context(), content)
+			digest, err := inboundshape.DigestConfigured(t.Context(), content)
 			if err != nil {
 				t.Fatal(err)
 			}

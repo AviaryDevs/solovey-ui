@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	hostmanagement "github.com/AviaryDevs/solovey-host/componenthost/managementevidence"
 	hostfacts "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
-	hostmanagement "github.com/AviaryDevs/solovey-ui/componenthost/management"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	domain "github.com/AviaryDevs/solovey-ui/internal/sshmanagement"
 )
@@ -189,7 +189,7 @@ func TestNormalizeConsumesExactSSHListenerAuthority(t *testing.T) {
 		t.Fatalf("exact SSH listener authority was not consumed: %#v", fact)
 	}
 	fact.ID = hostfacts.StableID(fact)
-	management := hostmanagement.Endpoints(nil, hostfacts.Snapshot{Facts: []hostfacts.HostSurfaceFactV1{fact}}, now)
+	management := hostmanagement.Endpoints(nil, hostfacts.Snapshot{Facts: []hostfacts.HostSurfaceFactV1{fact}}, now, nil)
 	if len(management) != 1 || management[0].Port != 2222 || management[0].ServiceKind != hostresources.ManagementSSH ||
 		!management[0].ObservedListener || management[0].ConfiguredIntent || !hostresources.ManagementEndpointCurrent(management[0], now) {
 		t.Fatalf("exact SSH authority did not reach the current management inventory: %#v", management)

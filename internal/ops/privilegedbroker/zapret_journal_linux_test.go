@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/AviaryDevs/solovey-component-zapret/binding/nftables"
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
 	"github.com/AviaryDevs/solovey-runtime/network/planner"
 	"golang.org/x/sys/unix"
 )
@@ -102,7 +103,7 @@ func TestZapretSocketCommitJournal(t *testing.T) {
 			}
 			now := time.Now().UTC()
 			foreign := brokerMutationRequest(t, now, 1, "unrelated-broker-mutation")
-			digest := requestDigest(foreign)
+			digest := brokerstate.RequestDigest(brokerstate.Request(foreign))
 			if _, active, err := reopened.Begin(foreign, PeerIdentity{Revision: grant.PeerRevision}, digest, now); err != nil || active == nil {
 				t.Fatalf("Zapret write failure fenced an unrelated broker mutation: %v", err)
 			}

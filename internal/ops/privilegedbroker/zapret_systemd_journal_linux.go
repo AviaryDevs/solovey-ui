@@ -61,7 +61,7 @@ func (j *FileJournal) reserveZapretMark(ctx context.Context, peer PeerIdentity, 
 			Role: RolePanel, Verb: "zapret.path.reserve", RequestID: generation, OperationID: zapretSystemdResource,
 			IdempotencyKey: "zapret-reserve-" + generation, Fence: Fence{Resource: zapretSystemdResource, Sequence: sequence, Token: generation},
 			DeadlineAt: now.Add(15 * time.Second).UnixMilli(), Payload: payload, PayloadDigest: digest}
-		response := successResponse(request)
+		response := brokerstate.SuccessResponse(brokerstate.Request(request), CapabilityRevision)
 		if err := j.completeLocal(records, request, peer.Revision, response, CompletionPolicy{}, now); err != nil {
 			return err
 		}

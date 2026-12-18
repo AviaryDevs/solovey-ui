@@ -7,11 +7,11 @@ import (
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	dbsqlite "github.com/AviaryDevs/solovey-backend/storage/sqlite"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	"github.com/AviaryDevs/solovey-runtime/core/inboundidentity"
 	entityclients "github.com/AviaryDevs/solovey-ui/internal/entities/clients"
 	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/inbounds/sessionidentity"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
 
 	"gorm.io/gorm"
 )
@@ -47,7 +47,7 @@ func (s *InboundService) Save(tx *gorm.DB, act string, data json.RawMessage, ini
 	return err
 }
 
-func (s *InboundService) SaveWithCoreChange(tx *gorm.DB, act string, data json.RawMessage, initUserIds string, hostname string) (*singboxapply.Change, error) {
+func (s *InboundService) SaveWithCoreChange(tx *gorm.DB, act string, data json.RawMessage, initUserIds string, hostname string) (*entityapply.Change, error) {
 	return s.applyInboundSave(inboundSaveRequest{
 		tx:          tx,
 		action:      act,

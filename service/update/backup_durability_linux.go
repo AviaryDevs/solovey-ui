@@ -2,17 +2,8 @@
 
 package update
 
-import "os"
+import "github.com/AviaryDevs/solovey-platform/durablefs"
 
 func syncUpdateBackupDirectory(path string) error {
-	directory, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	syncErr := directory.Sync()
-	closeErr := directory.Close()
-	if syncErr != nil {
-		return syncErr
-	}
-	return closeErr
+	return durablefs.SyncDirectory(path)
 }

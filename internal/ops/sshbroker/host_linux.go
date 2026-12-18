@@ -707,26 +707,6 @@ func (h *Host) run(ctx context.Context, object sshExecutableObject, args ...stri
 	return runSSHCapabilityCommand(ctx, object, args...)
 }
 
-type boundedBuffer struct {
-	data      bytes.Buffer
-	truncated bool
-}
-
-func (b *boundedBuffer) Write(value []byte) (int, error) {
-	length := len(value)
-	remaining := maxCommandOutput - b.data.Len()
-	if remaining <= 0 {
-		b.truncated = b.truncated || length > 0
-		return length, nil
-	}
-	if len(value) > remaining {
-		value = value[:remaining]
-		b.truncated = true
-	}
-	_, _ = b.data.Write(value)
-	return length, nil
-}
-
 func checkExpected(request broker.Request, posture domain.SSHPostureV1) error {
 	if request.Expected.Provider != "" && request.Expected.Provider != ProviderRevision ||
 		request.Expected.Binary != "" && request.Expected.Binary != posture.BinaryRevision ||
@@ -1381,5 +1361,3 @@ func parseProcAddress(value string, v6 bool) (netip.AddrPort, error) {
 	}
 	return netip.AddrPortFrom(address.Unmap(), uint16(port)), nil
 }
-
-var _ io.Writer = (*boundedBuffer)(nil)

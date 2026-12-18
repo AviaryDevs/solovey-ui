@@ -272,11 +272,11 @@ func TestProviderV2RegistrationFollowsRuntimeHookLifecycle(t *testing.T) {
 	if err := registerRuntimeHooks(); err != nil {
 		t.Fatalf("registerRuntimeHooks: %v", err)
 	}
-	if _, err := neutral.Default.RegisterV2(targetProvider{db: dbsqlite.DB()}); err == nil {
+	if _, err := neutral.Default.RegisterV2(panelTargetProvider(dbsqlite.DB(), nil, nil)); err == nil {
 		t.Fatalf("duplicate Provider V2 registration unexpectedly succeeded")
 	}
 	unregisterRuntimeHooks()
-	unregister, err := neutral.Default.RegisterV2(targetProvider{db: dbsqlite.DB()})
+	unregister, err := neutral.Default.RegisterV2(panelTargetProvider(dbsqlite.DB(), nil, nil))
 	if err != nil {
 		t.Fatalf("Provider V2 remained registered after lifecycle stop: %v", err)
 	}

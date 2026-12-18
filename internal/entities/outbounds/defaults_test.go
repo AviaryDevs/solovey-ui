@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -30,7 +31,7 @@ func TestEnsureDefaultFillsEmptySchemaIdempotently(t *testing.T) {
 	if err := db.Find(&rows).Error; err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].Type != "direct" || rows[0].Tag != DirectTag || rows[0].SortOrder != 1 {
+	if len(rows) != 1 || rows[0].Type != "direct" || rows[0].Tag != shared.DirectTag || rows[0].SortOrder != 1 {
 		t.Fatalf("default outbounds = %#v", rows)
 	}
 }
@@ -43,7 +44,7 @@ func TestEnsureDefaultHonorsSharedEndpointNamespace(t *testing.T) {
 	if err := db.AutoMigrate(&model.Outbound{}, &model.Endpoint{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Create(&model.Endpoint{Type: "wireguard", Tag: DirectTag, Options: []byte("{}")}).Error; err != nil {
+	if err := db.Create(&model.Endpoint{Type: "wireguard", Tag: shared.DirectTag, Options: []byte("{}")}).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := EnsureDefault(db); err == nil {

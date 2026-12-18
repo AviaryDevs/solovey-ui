@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	corefacts "github.com/AviaryDevs/solovey-runtime/core/resourceinventory"
 	hostsurface "github.com/AviaryDevs/solovey-ui/componenthost/hostsurface"
 	hostresources "github.com/AviaryDevs/solovey-ui/componenthost/resources"
 	"github.com/AviaryDevs/solovey-ui/service/coreinboundcontrol"
@@ -37,11 +37,6 @@ func NewCoreLocalProxyProviderV1(db *gorm.DB, control *coreinboundcontrol.Servic
 
 func (*CoreLocalProxyProviderV1) ProviderID() string { return coreLocalProxyProviderIDV1 }
 
-type coreLocalProxyFactV1 struct {
-	fact      hostresources.LocalProxyFactV1
-	inboundID uint
-}
-
 func (p *CoreLocalProxyProviderV1) LocalProxyFactsV1(ctx context.Context, now time.Time) ([]hostresources.LocalProxyFactV1, error) {
 	values, err := p.localProxyFacts(ctx, now)
 	if err != nil {
@@ -49,12 +44,12 @@ func (p *CoreLocalProxyProviderV1) LocalProxyFactsV1(ctx context.Context, now ti
 	}
 	result := make([]hostresources.LocalProxyFactV1, 0, len(values))
 	for _, value := range values {
-		result = append(result, value.fact)
+		result = append(result, value.Fact)
 	}
 	return result, nil
 }
 
-func (p *CoreLocalProxyProviderV1) localProxyFacts(ctx context.Context, now time.Time) ([]coreLocalProxyFactV1, error) {
+func (p *CoreLocalProxyProviderV1) localProxyFacts(ctx context.Context, now time.Time) ([]corefacts.BoundFact[hostresources.LocalProxyFactV1], error) {
 	if p == nil || p.db == nil || p.snapshots == nil {
 		return nil, errors.New("core_local_proxy_provider_unavailable")
 	}
@@ -74,178 +69,7 @@ func (p *CoreLocalProxyProviderV1) localProxyFacts(ctx context.Context, now time
 	if p.inventory != nil {
 		resourceSnapshot = p.inventory(ctx)
 	}
-	result := make([]coreLocalProxyFactV1, 0, len(snapshots))
-	for _, snapshot := range snapshots {
-		if !snapshot.LocalProxy.Candidate || (snapshot.Type != "socks" && snapshot.Type != "http" && snapshot.Type != "mixed") {
-			continue
-		}
-		resource := inboundResourceAt(snapshot, now)
-		if resource.Kind != "inbound" || resource.Owner != p.ProviderID() {
-			continue
-		}
-		for _, endpoint := range resource.Endpoints {
-			if endpoint.Key.Network != hostresources.NetworkTCP {
-				continue
-			}
-			observed, observationReasons := exactLocalProxySurface(surfaceSnapshot, resource.ID, endpoint, now)
-			ownership := hostresources.LocalProxyOwnershipUnknown
-			if observed != nil {
-				switch observed.Classification {
-				case hostsurface.ClassificationManagedExact:
-					ownership = hostresources.LocalProxyProviderManaged
-				case hostsurface.ClassificationExpectedExternal, hostsurface.ClassificationForeign:
-					ownership = hostresources.LocalProxyExternalManaged
-				}
-			}
-			management, recovery, exclusionRevision, recoveryRevision, exclusionReasons := localProxyExclusions(resourceSnapshot, resource.ID, endpoint)
-			reasons := append(observationReasons, exclusionReasons...)
-			runtimeReady := snapshot.Effective.RuntimeAvailable && snapshot.Effective.Present &&
-				snapshot.Effective.ConfigurationProven && len(snapshot.Effective.ReasonCodes) == 0
-			if !runtimeReady {
-				reasons = append(reasons, "RUNTIME_CONFIGURATION_UNPROVEN")
-			}
-			if snapshot.LocalProxy.SystemProxyEnabled {
-				reasons = append(reasons, "SYSTEM_PROXY_ENABLED_NOT_SHIPPED")
-			}
-			protocols := make([]hostresources.LocalProxyProtocolV1, 0, len(snapshot.LocalProxy.Protocols))
-			for _, protocol := range snapshot.LocalProxy.Protocols {
-				protocols = append(protocols, hostresources.LocalProxyProtocolV1(protocol))
-			}
-			authentication := hostresources.LocalProxyAuthenticationUnknown
-			if snapshot.LocalProxy.Authentication.Known {
-				authentication = hostresources.LocalProxyAuthenticationAbsent
-				if snapshot.LocalProxy.Authentication.Expected {
-					authentication = hostresources.LocalProxyAuthenticationPresent
-				}
-			}
-			tlsState := hostresources.LocalProxyTLSUnknown
-			if snapshot.LocalProxy.Candidate {
-				tlsState = hostresources.LocalProxyTLSDisabled
-				if snapshot.LocalProxy.TLS.Enabled {
-					tlsState = hostresources.LocalProxyTLSEnabled
-				}
-			}
-			systemProxy := hostresources.LocalProxySystemProxyUnknown
-			if snapshot.LocalProxy.SystemProxyKnown {
-				systemProxy = hostresources.LocalProxySystemProxyDisabled
-				if snapshot.LocalProxy.SystemProxyEnabled {
-					systemProxy = hostresources.LocalProxySystemProxyEnabled
-				}
-			}
-			healthRevision := hostresources.Revision(struct {
-				Schema, Runtime, Configuration, Protocol string
-				Ready                                    bool
-			}{"solovey-ui/core-local-proxy-health-capability/v1", snapshot.Effective.Revision,
-				snapshot.ConfigurationRevision, snapshot.LocalProxy.ProtocolRevision, runtimeReady})
-			fact, factErr := hostresources.NewLocalProxyFactV1(hostresources.LocalProxyFactV1{
-				ProviderID: p.ProviderID(), ContributorID: "core", InboundDatabaseID: snapshot.InboundDatabaseID,
-				InboundType: snapshot.Type, ConfigurationRevision: snapshot.ConfigurationRevision,
-				EffectiveRuntimeRevision: snapshot.Effective.Revision, RuntimeIdentityRevision: snapshot.RuntimeIdentityRevision,
-				ProviderRevision:   hostresources.LocalProxyProviderRevisionV1,
-				CapabilityRevision: hostresources.LocalProxyCapabilityRevisionV1, OwnerRevision: resource.Capabilities.OwnerRevision,
-				HealthRevision: healthRevision, CapacityRevision: hostresources.Revision("solovey-ui/core-local-proxy-capacity-bounded/v1"),
-				ManagementExclusionRevision: exclusionRevision, RecoveryPathRevision: recoveryRevision,
-				Ownership: ownership, Protocols: protocols, Authentication: authentication,
-				AuthenticationCount:    snapshot.LocalProxy.Authentication.Count,
-				AuthenticationRevision: snapshot.LocalProxy.Authentication.Revision,
-				TLS:                    tlsState, TLSRevision: snapshot.LocalProxy.TLSRevision,
-				SystemProxy: systemProxy, SystemProxyRevision: snapshot.LocalProxy.SystemProxyRevision,
-				DependentUDPAssociation: snapshot.LocalProxy.DependentUDPAssociation,
-				StaticUDPListener:       snapshot.LocalProxy.StaticUDPListener, RuntimeReady: runtimeReady,
-				HealthCapabilityReady: runtimeReady, CapacityReady: true,
-				ManagementCollision: management, RecoveryPathCollision: recovery,
-				ObservedAt: now.Unix(), ExpiresAt: now.Add(time.Minute).Unix(), ReasonCodes: reasons,
-			}, resource, endpoint, observed)
-			if factErr == nil {
-				result = append(result, coreLocalProxyFactV1{fact: fact, inboundID: snapshot.InboundDatabaseID})
-			}
-		}
-	}
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].fact.ResourceID+"\x00"+result[i].fact.EndpointID <
-			result[j].fact.ResourceID+"\x00"+result[j].fact.EndpointID
-	})
-	return result, nil
-}
-
-func exactLocalProxySurface(snapshot hostsurface.Snapshot, resourceID string, endpoint hostresources.PublicEndpoint, now time.Time) (*hostsurface.HostSurfaceFactV1, []string) {
-	if snapshot.Truncated {
-		return nil, []string{"LISTENER_INVENTORY_TRUNCATED"}
-	}
-	matches := make([]hostsurface.HostSurfaceFactV1, 0, 1)
-	for _, fact := range snapshot.Facts {
-		if fact.RegisteredResourceID == resourceID && fact.Network == hostsurface.NetworkTCP &&
-			fact.Bind == endpoint.Key.BindAddress && fact.Port == endpoint.Key.Port {
-			matches = append(matches, fact)
-		}
-	}
-	if len(matches) == 0 {
-		return nil, []string{"LISTENER_UNOBSERVED"}
-	}
-	if len(matches) != 1 {
-		return nil, []string{"LISTENER_OBSERVATION_AMBIGUOUS"}
-	}
-	value := matches[0]
-	if value.IsStale(now) {
-		return &value, []string{"LISTENER_OBSERVATION_STALE"}
-	}
-	if value.Classification != hostsurface.ClassificationManagedExact || value.ListenerOwner == nil ||
-		!value.ListenerOwner.Valid(now) {
-		return &value, []string{"LISTENER_OWNER_UNPROVEN"}
-	}
-	return &value, nil
-}
-
-func localProxyExclusions(snapshot hostresources.ResourceSnapshot, resourceID string, endpoint hostresources.PublicEndpoint) (hostresources.CapabilityValue, hostresources.CapabilityValue, string, string, []string) {
-	type exclusionItem struct {
-		ResourceID string
-		EndpointID string
-		Collision  bool
-	}
-	items := make([]exclusionItem, 0)
-	reasons := []string(nil)
-	if len(snapshot.Errors) != 0 {
-		reasons = append(reasons, "MANAGEMENT_INVENTORY_UNAVAILABLE")
-		return hostresources.CapabilityUnknown, hostresources.CapabilityUnknown,
-			hostresources.Revision(struct {
-				Schema string
-				Bad    bool
-			}{"solovey-ui/local-proxy-management-exclusion/v1", true}),
-			hostresources.Revision(struct {
-				Schema string
-				Bad    bool
-			}{"solovey-ui/local-proxy-recovery-exclusion/v1", true}), reasons
-	}
-	collision := false
-	for _, resource := range snapshot.Resources {
-		if resource.ID == resourceID || (resource.Kind != "panel" && resource.Kind != "subscription" && resource.Kind != "management") {
-			continue
-		}
-		for _, candidate := range resource.Endpoints {
-			same := candidate.Key.Network == endpoint.Key.Network && candidate.Key.AddressFamily == endpoint.Key.AddressFamily &&
-				candidate.Key.BindAddress == endpoint.Key.BindAddress && candidate.Key.Port == endpoint.Key.Port
-			items = append(items, exclusionItem{ResourceID: resource.ID, EndpointID: candidate.ID, Collision: same})
-			collision = collision || same
-		}
-	}
-	sort.Slice(items, func(i, j int) bool {
-		return items[i].ResourceID+"\x00"+items[i].EndpointID < items[j].ResourceID+"\x00"+items[j].EndpointID
-	})
-	management := hostresources.CapabilityNo
-	recovery := hostresources.CapabilityNo
-	if collision {
-		management, recovery = hostresources.CapabilityYes, hostresources.CapabilityYes
-		reasons = append(reasons, "MANAGEMENT_LISTENER_COLLISION")
-	}
-	return management, recovery,
-		hostresources.Revision(struct {
-			Schema string
-			Items  []exclusionItem
-		}{"solovey-ui/local-proxy-management-exclusion/v1", items}),
-		hostresources.Revision(struct {
-			Schema string
-			Items  []exclusionItem
-		}{"solovey-ui/local-proxy-recovery-exclusion/v1", items}), reasons
+	return corefacts.ProjectLocalProxy(snapshots, surfaceSnapshot, resourceSnapshot, []string{"panel", "subscription", "management"}, expectedApplicationOwner(), now), nil
 }
 
 func (p *CoreLocalProxyProviderV1) AcquireLocalProxyGuardLease(ctx context.Context, request hostresources.AcquireLocalProxyGuardLeaseRequestV1) (hostresources.LocalProxyGuardLeaseV1, error) {
@@ -257,19 +81,10 @@ func (p *CoreLocalProxyProviderV1) AcquireLocalProxyGuardLease(ctx context.Conte
 	if err != nil {
 		return hostresources.LocalProxyGuardLeaseV1{}, err
 	}
-	inboundID := uint(0)
-	for _, value := range facts {
-		if hostresources.ResolveExactLocalProxyV1(request.ExactReference, value.fact, now) == nil {
-			inboundID = value.inboundID
-			break
-		}
-	}
+	inboundID, proposed, proposalErr := corefacts.ProposeLocalProxyGuardLease(facts, request, now)
 	if inboundID == 0 {
-		return hostresources.LocalProxyGuardLeaseV1{}, errors.New("local_proxy_reference_v1_stale")
+		return hostresources.LocalProxyGuardLeaseV1{}, proposalErr
 	}
-	leaseID := "core-local-proxy-" + hostresources.Revision(struct{ Holder, Reference string }{
-		request.HolderID, request.ExactReference.CanonicalReferenceRevision,
-	})[:32]
 	var result hostresources.LocalProxyGuardLeaseV1
 	err = p.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var rows []model.InboundEndpointLease
@@ -283,7 +98,7 @@ func (p *CoreLocalProxyProviderV1) AcquireLocalProxyGuardLease(ctx context.Conte
 		}
 		if len(rows) == 1 {
 			current, decodeErr := decodeCoreLocalProxyGuardLeaseV1(rows[0])
-			if decodeErr == nil && current.LeaseID == leaseID && current.HolderID == request.HolderID &&
+			if decodeErr == nil && current.LeaseID == proposed.LeaseID && current.HolderID == request.HolderID &&
 				current.ExactReference.CanonicalReferenceRevision == request.ExactReference.CanonicalReferenceRevision &&
 				current.ExpiresAt > now.Unix() {
 				result = current
@@ -291,14 +106,9 @@ func (p *CoreLocalProxyProviderV1) AcquireLocalProxyGuardLease(ctx context.Conte
 			}
 			return hostresources.ErrLocalProxyGuardLeaseConflictV1
 		}
-		result, err = hostresources.FinalizeLocalProxyGuardLeaseV1(hostresources.LocalProxyGuardLeaseV1{
-			LeaseID: leaseID, AuthorityProviderID: p.ProviderID(), HolderID: request.HolderID,
-			ExactReference: request.ExactReference, State: hostresources.EndpointLeaseReserved,
-			IssuedAt: now.Unix(), RenewedAt: now.Unix(),
-			ExpiresAt: now.Add(time.Duration(request.FreshnessSeconds) * time.Second).Unix(), ReasonCodes: []string{},
-		})
-		if err != nil {
-			return err
+		result = proposed
+		if proposalErr != nil {
+			return proposalErr
 		}
 		row, encodeErr := encodeCoreLocalProxyGuardLeaseV1(result, inboundID, request.RequestID)
 		if encodeErr != nil {
@@ -339,22 +149,9 @@ func (p *CoreLocalProxyProviderV1) mutateLocalProxyGuardLease(ctx context.Contex
 		if current.LeaseRevision != request.ExpectedRevision {
 			return hostresources.ErrLocalProxyGuardLeaseConflictV1
 		}
-		next := current
-		switch mutation {
-		case hostresources.EndpointLeaseFence:
-			next.State = hostresources.EndpointLeaseMutationPending
-		case hostresources.EndpointLeaseActivate:
-			next.State = hostresources.EndpointLeaseActive
-		case hostresources.EndpointLeaseRenew:
-			next.State = hostresources.EndpointLeaseActive
-			next.RenewedAt = now.Unix()
-			next.ExpiresAt = now.Add(time.Duration(request.FreshnessSeconds) * time.Second).Unix()
-		default:
-			return hostresources.ErrLocalProxyGuardLeaseConflictV1
-		}
-		next, err = hostresources.FinalizeLocalProxyGuardLeaseV1(next)
-		if err != nil || hostresources.ValidateLocalProxyGuardLeaseTransitionV1(current, next, request.ExpectedRevision, mutation, now) != nil {
-			return hostresources.ErrLocalProxyGuardLeaseConflictV1
+		next, err := corefacts.AdvanceLocalProxyGuardLease(current, request.ExpectedRevision, mutation, request.FreshnessSeconds, now)
+		if err != nil {
+			return err
 		}
 		encoded, err := encodeCoreLocalProxyGuardLeaseV1(next, row.InboundID, request.RequestID)
 		if err != nil {
@@ -389,11 +186,9 @@ func (p *CoreLocalProxyProviderV1) ReleaseLocalProxyGuardLease(ctx context.Conte
 		if current.LeaseRevision != request.ExpectedRevision {
 			return hostresources.ErrLocalProxyGuardLeaseConflictV1
 		}
-		next := current
-		next.State, next.ReleasedAt = hostresources.EndpointLeaseReleased, now.Unix()
-		next, err = hostresources.FinalizeLocalProxyGuardLeaseV1(next)
-		if err != nil || hostresources.ValidateLocalProxyGuardLeaseTransitionV1(current, next, request.ExpectedRevision, hostresources.EndpointLeaseRelease, now) != nil {
-			return hostresources.ErrLocalProxyGuardLeaseConflictV1
+		next, err := corefacts.AdvanceLocalProxyGuardLease(current, request.ExpectedRevision, hostresources.EndpointLeaseRelease, 0, now)
+		if err != nil {
+			return err
 		}
 		encoded, err := encodeCoreLocalProxyGuardLeaseV1(next, row.InboundID, request.RequestID)
 		if err != nil {

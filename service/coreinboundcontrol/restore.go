@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundmutation"
+	"github.com/AviaryDevs/solovey-runtime/core/inboundshape"
 	"gorm.io/gorm"
 )
 
@@ -121,16 +123,16 @@ func (s *Service) restoreCandidate(ctx context.Context, tx *gorm.DB, inbound mod
 		if candidate.Tls == nil || referenceCount != 1 || payload.PreviousTarget == nil {
 			return model.Inbound{}, nil, "", adapterFailure(ErrorRestoreFailure)
 		}
-		candidate.Tls.Server, _, err = patchRealityHandshake(candidate.Tls.Server, *payload.PreviousTarget)
+		candidate.Tls.Server, _, err = inboundmutation.PatchRealityHandshake(candidate.Tls.Server, *payload.PreviousTarget)
 		changed = []ChangedFieldV1{{Path: "tls.reality.handshake.server"}, {Path: "tls.reality.handshake.server_port"}}
 	case FallbackPatchTrojanDefaultTCP:
 		if payload.PreviousTarget == nil {
 			return model.Inbound{}, nil, "", adapterFailure(ErrorRestoreFailure)
 		}
-		candidate.Options, _, err = patchTrojanFallback(candidate.Options, *payload.PreviousTarget)
+		candidate.Options, _, err = inboundmutation.PatchTrojanFallback(candidate.Options, *payload.PreviousTarget)
 		changed = []ChangedFieldV1{{Path: "fallback"}}
 	case FallbackPatchTrojanALPNTCP:
-		candidate.Options, err = restoreTrojanALPN(candidate.Options, payload.PreviousALPN, payload.PreviousDefault)
+		candidate.Options, err = inboundmutation.RestoreTrojanALPN(candidate.Options, payload.PreviousALPN, payload.PreviousDefault)
 		changed = []ChangedFieldV1{{Path: "fallback_for_alpn"}}
 		if payload.PreviousDefault != nil {
 			changed = append(changed, ChangedFieldV1{Path: "fallback"})
@@ -158,7 +160,7 @@ func (s *Service) restoreCandidate(ctx context.Context, tx *gorm.DB, inbound mod
 	if err = validator.ValidateInbound(ctx, content); err != nil {
 		return model.Inbound{}, nil, "", adapterFailure(ErrorRestoreFailure)
 	}
-	expectedOptionsDigest, err := canonicalInboundOptionsDigest(ctx, content)
+	expectedOptionsDigest, err := inboundshape.DigestConfigured(ctx, content)
 	if err != nil {
 		return model.Inbound{}, nil, "", adapterFailure(ErrorRestoreFailure)
 	}

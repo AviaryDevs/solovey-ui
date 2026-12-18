@@ -13,12 +13,17 @@ const backendModulePath = "github.com/AviaryDevs/solovey-backend"
 
 func backendSourcePath(t *testing.T, relative string) string {
 	t.Helper()
-	command := exec.Command("go", "list", "-mod=readonly", "-m", "-json", backendModulePath)
+	return immutableOwnerSourcePath(t, backendModulePath, relative)
+}
+
+func immutableOwnerSourcePath(t *testing.T, owner, relative string) string {
+	t.Helper()
+	command := exec.Command("go", "list", "-mod=readonly", "-m", "-json", owner)
 	command.Dir = moduleRoot(t)
 	command.Env = append(os.Environ(), "GOWORK=off", "GOTOOLCHAIN=local")
 	data, err := command.Output()
 	if err != nil {
-		t.Fatalf("resolve selected Backend source: %v", err)
+		t.Fatalf("resolve selected %s source: %v", owner, err)
 	}
 	var selected struct {
 		Path, Version, Dir, Sum string
@@ -28,12 +33,12 @@ func backendSourcePath(t *testing.T, relative string) string {
 	if err := json.Unmarshal(data, &selected); err != nil {
 		t.Fatal(err)
 	}
-	if selected.Path != backendModulePath || selected.Version == "" || selected.Dir == "" || selected.Sum == "" || selected.Main || selected.Replace != nil {
-		t.Fatalf("Backend source is not an immutable downloaded module: %+v", selected)
+	if selected.Path != owner || selected.Version == "" || selected.Dir == "" || selected.Sum == "" || selected.Main || selected.Replace != nil {
+		t.Fatalf("%s source is not an immutable downloaded module: %+v", owner, selected)
 	}
 	clean := filepath.Clean(filepath.FromSlash(relative))
 	if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
-		t.Fatal("invalid Backend source path")
+		t.Fatal("invalid owner source path")
 	}
 	return filepath.Join(selected.Dir, clean)
 }

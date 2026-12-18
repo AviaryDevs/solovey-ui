@@ -3,23 +3,25 @@ package outbounds
 import (
 	"encoding/json"
 	"fmt"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	"os"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
 	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
+	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
 	dbschema "github.com/AviaryDevs/solovey-ui/database/schema"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
 	entityorder "github.com/AviaryDevs/solovey-ui/internal/entities/order"
-	entityprotocol "github.com/AviaryDevs/solovey-ui/internal/entities/protocol"
 	runtimeprojection "github.com/AviaryDevs/solovey-ui/internal/entities/runtimeprojection"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/saveeligibility"
-	singboxapply "github.com/AviaryDevs/solovey-ui/internal/singbox/apply"
+	entitytls "github.com/AviaryDevs/solovey-ui/internal/entities/tls"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"github.com/AviaryDevs/solovey-ui/util/common"
 	"gorm.io/gorm"
@@ -124,13 +126,13 @@ func getAllRuntimeConfig(db *gorm.DB, heldRestoreValidation bool, admit ZapretBa
 		if !view.facts[outbound.Tag].Available {
 			continue
 		}
-		if outbound.Type == FailoverType {
-			configs, err := AssembleFailoverOutboundsForCore(*outbound, directTag)
+		if outbound.Type == shared.FailoverType {
+			configs, err := shared.AssembleOutbounds(outbound.Tag, outbound.Options, directTag)
 			if err != nil {
 				return nil, err
 			}
 			for _, config := range configs {
-				if isFailoverRejectSupportConfig(config) {
+				if shared.IsRejectSupport(config) {
 					if failoverRejectSupportAdded {
 						continue
 					}
@@ -168,7 +170,7 @@ func ValidateStored(db *gorm.DB) error {
 		if _, _, err := zapretOptions(row); err != nil {
 			return fmt.Errorf("stored outbound row %d: %w", row.Id, err)
 		}
-		if row.Type == FailoverType {
+		if row.Type == shared.FailoverType {
 			if err := validateFailoverGroup(db, row); err != nil {
 				return fmt.Errorf("stored outbound row %d: %w", row.Id, err)
 			}
@@ -180,17 +182,17 @@ func ValidateStored(db *gorm.DB) error {
 	return tagrefs.ValidateNativeOutboundGroups(rows)
 }
 
-func Save(tx *gorm.DB, act string, data json.RawMessage) (*singboxapply.Change, error) {
+func Save(tx *gorm.DB, act string, data json.RawMessage) (*entityapply.Change, error) {
 	return save(tx, act, data, false)
 }
 
 // SaveForCoreLifecycle is only for the ConfigService transaction that
 // retires the old Core before publishing a new binding.
-func SaveForCoreLifecycle(tx *gorm.DB, act string, data json.RawMessage) (*singboxapply.Change, error) {
+func SaveForCoreLifecycle(tx *gorm.DB, act string, data json.RawMessage) (*entityapply.Change, error) {
 	return save(tx, act, data, true)
 }
 
-func save(tx *gorm.DB, act string, data json.RawMessage, coreLifecycle bool) (*singboxapply.Change, error) {
+func save(tx *gorm.DB, act string, data json.RawMessage, coreLifecycle bool) (*entityapply.Change, error) {
 	switch act {
 	case "new", "edit":
 		return saveUpsert(tx, act, data, coreLifecycle)
@@ -201,7 +203,7 @@ func save(tx *gorm.DB, act string, data json.RawMessage, coreLifecycle bool) (*s
 	}
 }
 
-func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle bool) (*singboxapply.Change, error) {
+func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle bool) (*entityapply.Change, error) {
 	outbound, expectedBindingRevision, err := decodeSaveOutbound(data)
 	if err != nil {
 		return nil, err
@@ -266,13 +268,13 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle 
 	if err != nil {
 		return nil, err
 	}
-	if err := diagnostics.FirstError(entityprotocol.StoredOutboundFindings(outbound.Type, "outbound.options", nativeOptions)); err != nil {
+	if err := diagnostics.FirstError(entitytls.ProtocolValidator().StoredOutboundFindings(outbound.Type, "outbound.options", nativeOptions)); err != nil {
 		return nil, err
 	}
 	if err := validateNativeGroupCandidate(tx, outbound); err != nil {
 		return nil, err
 	}
-	if outbound.Type == FailoverType {
+	if outbound.Type == shared.FailoverType {
 		if err := validateFailoverGroup(tx, outbound); err != nil {
 			return nil, err
 		}
@@ -309,8 +311,8 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle 
 	if bindingChange != nil {
 		return bindingChange, nil
 	}
-	if outbound.Type == FailoverType || groupcomposition.IsGroup(outbound.Type) || hostoutbounds.IsLimiter(outbound.Type) {
-		return &singboxapply.Change{
+	if outbound.Type == shared.FailoverType || groupcomposition.IsGroup(outbound.Type) || hostoutbounds.IsLimiter(outbound.Type) {
+		return &entityapply.Change{
 			NeedsRestart:  true,
 			RestartReason: fmt.Sprintf("outbound group %q captures its selected members", outbound.Tag),
 		}, nil
@@ -321,12 +323,12 @@ func saveUpsert(tx *gorm.DB, action string, data json.RawMessage, coreLifecycle 
 		return nil, err
 	}
 	if eager := runtimerefs.Eager(refs); len(eager) > 0 {
-		return &singboxapply.Change{
+		return &entityapply.Change{
 			NeedsRestart:  true,
 			RestartReason: fmt.Sprintf("outbound %q is captured at construction by %s", outbound.Tag, eager[0].Locator),
 		}, nil
 	}
-	change := &singboxapply.Change{ReloadIDs: []uint{outbound.Id}}
+	change := &entityapply.Change{ReloadIDs: []uint{outbound.Id}}
 	if renamed {
 		change.RemoveTags = []string{oldTag}
 	}
@@ -342,7 +344,7 @@ func previousOutbound(tx *gorm.DB, id uint) (model.Outbound, error) {
 	return previous, err
 }
 
-func saveDelete(tx *gorm.DB, data json.RawMessage, coreLifecycle bool) (*singboxapply.Change, error) {
+func saveDelete(tx *gorm.DB, data json.RawMessage, coreLifecycle bool) (*entityapply.Change, error) {
 	var tag string
 	if err := json.Unmarshal(data, &tag); err != nil {
 		return nil, err
@@ -378,7 +380,7 @@ func saveDelete(tx *gorm.DB, data json.RawMessage, coreLifecycle bool) (*singbox
 	if bindingChange != nil {
 		return bindingChange, nil
 	}
-	return &singboxapply.Change{RemoveTags: []string{tag}}, nil
+	return &entityapply.Change{RemoveTags: []string{tag}}, nil
 }
 
 func IDByTag(tx *gorm.DB, tag string) (uint, error) {
@@ -419,9 +421,9 @@ func Restart(tx *gorm.DB, ids []uint, core Core) error {
 		}
 
 		var configs []json.RawMessage
-		if row.Type == FailoverType {
+		if row.Type == shared.FailoverType {
 			var err error
-			configs, err = AssembleFailoverOutboundsForCore(*row, DirectFallbackTag(tx))
+			configs, err = shared.AssembleOutbounds(row.Tag, row.Options, DirectFallbackTag(tx))
 			if err != nil {
 				return err
 			}
@@ -441,7 +443,7 @@ func Restart(tx *gorm.DB, ids []uint, core Core) error {
 		}
 
 		for _, config := range row.configs {
-			if isFailoverRejectSupportConfig(config) {
+			if shared.IsRejectSupport(config) {
 				if rejectAdded {
 					continue
 				}

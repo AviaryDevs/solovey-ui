@@ -5,7 +5,9 @@ import (
 	"errors"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	shared "github.com/AviaryDevs/solovey-runtime/core/failover"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
+	C "github.com/sagernet/sing-box/constant"
 	"gorm.io/gorm"
 )
 
@@ -23,13 +25,13 @@ func EnsureDefault(db *gorm.DB) error {
 	if count != 0 {
 		return nil
 	}
-	if err := entityidentity.EnsureOutboundTagAvailable(db, DirectTag, 0, 0); err != nil {
+	if err := entityidentity.EnsureOutboundTagAvailable(db, shared.DirectTag, 0, 0); err != nil {
 		return err
 	}
 	return db.Create(&model.Outbound{
 		SortOrder: 1,
-		Type:      "direct",
-		Tag:       DirectTag,
+		Type:      C.TypeDirect,
+		Tag:       shared.DirectTag,
 		Options:   json.RawMessage(`{}`),
 	}).Error
 }

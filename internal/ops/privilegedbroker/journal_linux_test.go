@@ -6,10 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/AviaryDevs/solovey-platform/brokerstate"
 )
 
 func publicCode(err error) ErrorCode {
-	code, _ := publicFailure(err)
+	code, _ := brokerstate.PublicFailure(err)
 	return code
 }
 
