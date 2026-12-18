@@ -12,7 +12,7 @@ import (
 
 // Release-consumer reproducer only: unchanged canonical signed v2 fixture,
 // actual current-provider owner and ordinary Update.Check. No network or host effects.
-func TestR7ReleaseV2CheckKeepsInstalledProvider(t *testing.T) {
+func TestReleaseV2CheckKeepsInstalledProvider(t *testing.T) {
 	for _, id := range []string{"sing-box", "shtorm-extended"} {
 		t.Run(id, func(t *testing.T) {
 			fixture, _ := providerTransitionFixture(t)

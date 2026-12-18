@@ -28,13 +28,17 @@ func UpdateOutJSONs(tx *gorm.DB, inboundIDs []uint, hostname string) error {
 	return nil
 }
 func GetAllConfig(db *gorm.DB, hooks UserHooks) ([]json.RawMessage, error) {
+	return RenderSelectedConfig(db, hooks, nil)
+}
+
+func RenderSelectedConfig(db *gorm.DB, hooks UserHooks, selected runtimeprojection.ServingRows) ([]json.RawMessage, error) {
 	var inboundsJSON []json.RawMessage
-	view, err := loadRuntimeInboundView(db)
+	view, err := loadRuntimeInboundView(db, selected)
 	if err != nil {
 		return nil, err
 	}
 	for _, inbound := range view.rows {
-		if view.groups.Parent(inbound.Tag) != "" || !view.facts[inbound.Tag].Available {
+		if view.groups.Parent(inbound.Tag) != "" || !view.includes(inbound) {
 			continue
 		}
 		inboundJSON, err := view.render(db, inbound, hooks)
@@ -52,7 +56,7 @@ func Restart(tx *gorm.DB, ids []uint, core Core, hooks UserHooks) error {
 	if _, err := runtimeprojection.ValidateReferences(tx, nil); err != nil {
 		return err
 	}
-	view, err := loadRuntimeInboundView(tx)
+	view, err := loadRuntimeInboundView(tx, nil)
 	if err != nil {
 		return err
 	}
@@ -75,7 +79,7 @@ func Restart(tx *gorm.DB, ids []uint, core Core, hooks UserHooks) error {
 	// Complete capability/serialization preflight for the whole batch before
 	// the first removal. Unavailable historical rows do not mutate live state.
 	for _, row := range view.rows {
-		if !rootTags[row.Tag] || !view.facts[row.Tag].Available {
+		if !rootTags[row.Tag] || !view.includes(row) {
 			continue
 		}
 

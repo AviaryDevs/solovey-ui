@@ -177,7 +177,7 @@ func TestSecretReferenceLegacyWrongKeyAADCancellationAndAuditFailure(t *testing.
 		t.Fatal("canceled access accepted")
 	}
 	db := s.settingDatabase()
-	const hook = "r3_reject_secret_audit"
+	const hook = "reject_secret_audit"
 	if err := db.Callback().Create().Before("gorm:create").Register(hook, func(tx *gorm.DB) {
 		if tx.Statement.Table == "audit_events" {
 			_ = tx.AddError(errors.New("fixture-audit-write-failed"))

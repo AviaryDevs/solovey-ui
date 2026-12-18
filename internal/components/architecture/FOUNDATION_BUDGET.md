@@ -7,7 +7,7 @@ Zapret binding gets its nonempty dialer from actual broker admission at startup;
 the dry candidate does not gain a path, grant, or permission from this check.
 The Extended pin does not perform Official's empty-Direct rejection.
 
-R7-D12 physical qualification reviews one new owner-local mutation in
+The disabled Fallback site creation review admits one new owner-local mutation in
 `fallback-html/service.(*Service).SaveSite` (`ecd8fd5a...`). The existing Fallback
 service owns the `fallbackdomain.Site` row; its existing mutation lock and SQL
 transaction enclose both creation and the primary-key-scoped `enabled = false`
@@ -19,10 +19,10 @@ no active publication, and the unchanged true default when the field is omitted.
 The containing Direct-policy digest changes from `d560e9dc...` to `e7ed0bc9...`;
 its existing `ExposureMode: "direct"` classifies Fallback site exposure and does
 not select an outbound, route, final or fallback. This is one reviewed mutation
-addition and one declaration digest replacement. The R1 base, Direct-site count,
+addition and one declaration digest replacement. The baseline, Direct-site count,
 worker allowances and all unrelated inventory entries remain unchanged.
 
-R7 inline External Subscriptions adds one reviewed owner-local `tx.Save(&saved)`
+Inline External Subscriptions adds one reviewed owner-local `tx.Save(&saved)`
 site (`e857ad88...`) in `*Service.SaveSubscription`. The existing source owner
 first reserves its row identity, then seals the inline source with owner/row/field
 AAD and validates it through EndpointIR, before the same transaction saves the
@@ -30,10 +30,10 @@ sealed value and records the Change. Invalid content rolls back the reservation;
 reads expose only its masked reference. The existing component SQLite backup
 contribution retains this column. `TestInlineSourceUsesOwnedContentAndExistingRefreshPipeline`
 covers rollback, binding, masking and refresh/materialization. No foreign owner,
-worker, new table, Runtime or policy authority is admitted. The R1 base and all
+worker, new table, Runtime or policy authority is admitted. The baseline and all
 other budget sites remain unchanged.
 
-R7 MASQUE Outbound reviews the existing `core/registry.outboundDeclarations`
+MASQUE outbound registration reviews the existing `core/registry.outboundDeclarations`
 site from `ee279e14...` to `aadf4b88...`. The sole declaration adds the native
 Extended/QUIC registration and an Official unavailable fact. Direct fallback
 selection, ownership and budget count remain unchanged; the old exact digest
@@ -60,11 +60,11 @@ The Go inventory parses every production Go file (including cronjob, all build t
 
 No automatic budget refresh command is shipped. Do not regenerate or expand the legacy JSON to make a gate pass. New legitimate sites require an explicit semantic owner/lifetime/policy review in the PR and focused behavioral proof; eliminate a dependency or consume an existing narrow port first. Remove retired entries when migrating their owner. Existing entries are compatibility budgets, never security waivers.
 
-F4 retires the eight broad Runtime type sites in Telegram's component and settings-observer composition. Its root production package additionally rejects Runtime selector access (including `host.Runtime` / lifecycle Host access) and core Runtime constructors/default access. The narrow service.RuntimeProvider interface in the child service package remains legitimate. Actual component/API tests supply transport and audit ports with no broad Runtime; other Components retain their exact reviewed legacy budgets.
+The narrow Telegram transport and audit ports retire the eight broad Runtime type sites in Telegram's component and settings-observer composition. Its root production package additionally rejects Runtime selector access (including `host.Runtime` / lifecycle Host access) and core Runtime constructors/default access. The narrow service.RuntimeProvider interface in the child service package remains legitimate. Actual component/API tests supply transport and audit ports with no broad Runtime; other Components retain their exact reviewed legacy budgets.
 
-Limits: these checks establish stated AST/import boundaries, not a general Go/SQL/TypeScript dataflow proof. Wrappers, dynamic SQL, indirect function values, arbitrary Node schema names and runtime effective policy still require owner review and behavioral tests. New Root RPC contracts must retain closed typed verbs; preserving a field list cannot prove their implementation safe. R1 observations remain useful review input outside these reliable bounds.
+Limits: these checks establish stated AST/import boundaries, not a general Go/SQL/TypeScript dataflow proof. Wrappers, dynamic SQL, indirect function values, arbitrary Node schema names and runtime effective policy still require owner review and behavioral tests. New Root RPC contracts must retain closed typed verbs; preserving a field list cannot prove their implementation safe. The baseline observations remain useful review input outside these reliable bounds.
 
-R3 B3 reviews exactly the existing `componenthost/health.Registry.Check` worker
+The bounded health check reviews exactly the existing `componenthost/health.Registry.Check` worker
 site, replacing digest `041c73a6Р Р†Р вЂљР’В¦` with `109e493eР Р†Р вЂљР’В¦`; the worker budget count is
 unchanged. It retains the five-second caller deadline, buffered result and panic
 closure, adds a fixed registry-wide 256-slot admission bound, releases the slot
@@ -75,7 +75,7 @@ cover cancellation, saturation, replacement and late completion. No worker kill,
 repair or new owner goroutine is introduced. The old exact digest is retired;
 the legacy budget is not regenerated or expanded.
 
-Current B3 CI exposed the existing web serving worker dereferencing a field
+The start/stop regressions exposed the existing web serving worker dereferencing a field
 cleared by immediate Stop. Its exact `web.Server.Start` worker is reviewed from
 `d712a8a6Р Р†Р вЂљР’В¦` to `98ed5edfР Р†Р вЂљР’В¦`: it captures the initialized HTTP server and listener,
 closes an owner completion channel on exit, and clears readiness before closing
@@ -84,17 +84,17 @@ before clearing/reusing fields. Timeout retains owner state and closes the
 listener as before. No worker is added and the budget count stays unchanged.
 The real Start/Stop/reuse regression checks worker completion without sleeps.
 
-R5 D7 retires the exact createNewOutbounds raw-save budget site cb4a9b47... in
+The canonical Import save path retires the exact createNewOutbounds raw-save budget site cb4a9b47... in
 import-xui/database/routing_apply.go. Import now invokes the existing canonical
 Outbounds.Save owner, which validates eligibility, namespace, protocol options
 and references in the caller transaction. Its unshadowed package-qualified Save
 call is recognized as an owner port, not a raw SQL mutation. The guard is closed
 to that exact package/function; arbitrary Save receivers, unrelated imports and
 locally shadowed owner names remain gated. Alias/shadow/mixed-call fixtures prove
-this distinction. The R1 base identity and all other exact legacy sites remain
+this distinction. The baseline identity and all other exact legacy sites remain
 unchanged; no new budget allowance or Direct-policy/worker exception is added.
 
-R5 D8 policy review: the existing RenderClash (500091cd... -> 24b0e033...)
+EndpointIR delivery policy review: the existing RenderClash (500091cd... -> 24b0e033...)
 and RenderXray (dce4e009... -> 66698f87...) declarations now call the shared
 EndpointIR projection before serialization. Both existing Direct-literal sites
 per declaration retain their multiplicity and policy: Clash keeps its explicit
@@ -111,12 +111,12 @@ existing custom Clash group and Xray balancer tests remain required. SEC-2 stays
 BOUNDED_DEFERRED and no Failover migration/interpretation is introduced.
 The exact retired syncSingleConnectionToOutbound raw-save site df8da257... is
 removed: materialization uses the canonical Outbounds.Save owner recognized by
-the D7 closed port guard. Remote missing metadata retains its existing bounded
-ownership. R1 base identity and all unrelated exact sites remain unchanged; the
+the closed Outbounds.Save port guard. Remote missing metadata retains its existing bounded
+ownership. baseline identity and all unrelated exact sites remain unchanged; the
 total inventory allowance count is unchanged. No worker/Runtime admission or
 automatic legacy inventory regeneration occurs.
 
-R7 E1 reviews the existing `core/box.NewBox` Direct site from `b2370b22...`
+The Core provider adapter reviews the existing `core/box.NewBox` Direct site from `b2370b22...`
 to `581fe87f...`. Its containing declaration now constructs the same managers
 through narrow provider ABI adapters and initializes native Scope ownership.
 The Direct fallback closure and `route.final` input are unchanged. Both pinned
@@ -129,7 +129,7 @@ path witnesses also require omitted detours to use an explicit proxy final.
 This reviews one exact existing site; no additional Direct site, allowance,
 Failover policy or SEC-2 interpretation is introduced.
 
-R7 E3 reviews the existing `core/registry.inboundDeclarations` Direct site from
+Mieru and TrustTunnel registration reviews the existing `core/registry.inboundDeclarations` Direct site from
 `6fc6344a...` to `f08e6d44...`. The declaration adds Mieru and TrustTunnel
 registrations with compile-time capability facts and authenticated Users
 bindings. The existing explicit Direct inbound registration is unchanged; the
@@ -138,10 +138,10 @@ listeners retain the existing CoreRuntime/Scope lifetime, Inbounds owns their
 save/apply and Users owns their credentials. Official build stubs make the new
 types unavailable. Existing registry/capability, candidate rollback and real
 authenticated runtime tests qualify this seam. This reviews one changed
-declaration with the same Direct-literal multiplicity; the R1 base identity,
+declaration with the same Direct-literal multiplicity; the baseline identity,
 all other sites and total allowance remain unchanged. SEC-2 stays BOUNDED_DEFERRED.
 
-R7 E3b reviews that same `inboundDeclarations` site from `f08e6d44...` to
+SSH and MTProxy registration reviews that same `inboundDeclarations` site from `f08e6d44...` to
 `c936c51f...`. Its only production delta is two authenticated declaration rows
 for SSH and MTProxy. The explicit Direct registration and every route/final/
 detour/fallback decision are unchanged. Existing Inbounds save/apply owns the
@@ -151,10 +151,9 @@ shutdown, final-user revocation, credential rotation, port reuse and runtime
 restart are exercised against the selected canonical Extended engine. Official
 stubs keep these capabilities unavailable and preserve historical fields.
 This updates one exact existing declaration after owner/lifetime review; it adds
-no Direct site, worker, privilege, policy choice or inventory allowance. The R1
-base and unrelated entries stay fixed; no legacy inventory regeneration occurs.
+no Direct site, worker, privilege, policy choice or inventory allowance. The baseline and unrelated entries stay fixed; no legacy inventory regeneration occurs.
 
-R7 E3c reviews that same `inboundDeclarations` site from `c936c51f...` to
+Sudoku inbound registration reviews that same `inboundDeclarations` site from `c936c51f...` to
 `56df4379...`. The declaration adds only the Sudoku registration with its
 compile-time capability fact. Its existing explicit Direct registration and
 all route/final/detour/fallback decisions are unchanged. Inbounds retains
@@ -166,10 +165,10 @@ complete-candidate rollback, real TCP/UDP session drain, credential rotation,
 private Backup/Restore and Classic/Nexus browser cases qualify that boundary.
 Official stubs keep the capability unavailable and preserve historical state.
 This replaces one exact existing declaration digest after owner/lifetime review;
-Direct-literal multiplicity, the R1 base, unrelated sites and total allowance
+Direct-literal multiplicity, the baseline, unrelated sites and total allowance
 stay fixed. SEC-2 remains BOUNDED_DEFERRED.
 
-R7 Bond reviews two existing Direct sites: `core/registry.inboundDeclarations`
+Bond reviews two existing Direct sites: `core/registry.inboundDeclarations`
 changes from `56df4379...` to `0b430995...`, and `core/box.NewBox` changes from
 `581fe87f...` to `b387c953...`. The registry adds the Bond serving declaration
 with its Extended compile-time fact. NewBox calls the existing inbound identity
@@ -183,7 +182,7 @@ The explicit Direct registrations and every route/final/fallback decision keep
 their existing semantics. These are exact reviewed digest replacements with no
 new Direct site, multiplicity or budget allowance. SEC-2 remains BOUNDED_DEFERRED.
 
-R7 Call reviews the existing `core/registry.inboundDeclarations` Direct site
+Call reviews the existing `core/registry.inboundDeclarations` Direct site
 from `c8bb9d8a...` to `7a9e59ce...`. Its only production delta is the native
 Call registration with the Extended compile-time capability fact. The explicit
 Direct registration and route/final/detour/fallback policy are unchanged.
@@ -194,12 +193,12 @@ selected native engine owns creator workers, reconnect/signaling transports,
 bridges and relay teardown through its serving Scope. Constructor/private
 diagnostic race checks, complete-candidate rollback, private archive restore
 and provider registry checks qualify these boundaries; remote platform traffic
-remains an open R7 gate. Official retains an unavailable capability and its
+was outside this review. Official retains an unavailable capability and its
 existing state-preservation path. This replaces one exact reviewed declaration
-digest with unchanged Direct multiplicity, R1 base and total allowance; it does
+digest with unchanged Direct multiplicity, baseline and total allowance; it does
 not regenerate the legacy inventory or admit a new worker.
 
-R7 Call Outbound reviews the existing `core/registry.outboundDeclarations`
+Call Outbound reviews the existing `core/registry.outboundDeclarations`
 Direct site from `7f906ce0...` to `39a2d075...`. The only added declaration is
 Call with its Extended capability fact. Outbounds retains candidate validation,
 save/apply and the existing row; SecretRef seals its room link and optional
@@ -208,11 +207,11 @@ signaling, peer and relay lifetimes through the same serving Scope, independentl
 of the inbound creator. Official keeps the capability unavailable and preserves
 stored state. Focused candidate rollback, private archive restore and native
 worker retirement checks qualify these owners. Remote authenticated traffic
-remains an open R7 gate. The Direct registration and route/final/detour/fallback
+was outside this review. The Direct registration and route/final/detour/fallback
 decisions are unchanged. This replaces one exact reviewed declaration digest
-with no new Direct site, worker allowance or R1 inventory regeneration.
+with no new Direct site, worker allowance or baseline inventory regeneration.
 
-R7 native client Outbounds reviews that same `outboundDeclarations` Direct
+Native client Outbounds reviews that same `outboundDeclarations` Direct
 site from `39a2d075...` to `ee279e14...`. Mieru and TrustTunnel add native
 Extended registrations; TrustTunnel retains its actual `with_quic` build
 constraint. Outbounds owns rows and candidate save/apply, and the shared
@@ -221,10 +220,10 @@ owns native clients and retires their admitted request/health workers through
 its serving Scope. Focused candidate rollback, masked edit, private archive
 restore and source retirement checks qualify these boundaries. Official
 retains unavailable capability facts and lossless stored-state preservation.
-The Direct declaration, routing decisions, worker allowance and R1 inventory
+The Direct declaration, routing decisions, worker allowance and baseline inventory
 remain unchanged; only this exact reviewed digest is replaced.
 
-R7 native Bond/CoreFailover Outbounds reviews the existing declaration site
+Native Bond/CoreFailover Outbounds reviews the existing declaration site
 from `ee279e14...` to `f58fba0d...` and the existing tag reference scanner from
 `082a464f...` to `cddcb505...`. The registry adds two native Extended groups;
 the scanner protects canonical member references during rename/delete/reload.
@@ -233,8 +232,8 @@ borrow the actual canonical runtime members, including their mutable selection
 and existing Panel health policy; the outer native group owns its wire protocol.
 The scanner also remains the authority for dependency-cycle interpretation.
 Its existing final/Direct policy is unchanged. These replace two exact reviewed
-digests without a new Direct site, worker allowance or R1 inventory regeneration.
-R7 Sudoku Outbound reviews the same `outboundDeclarations` Direct site from
+digests without a new Direct site, worker allowance or baseline inventory regeneration.
+Sudoku Outbound reviews the same `outboundDeclarations` Direct site from
 `ee279e14...` to `4d701dbd...`. The added declaration selects the native Extended
 Sudoku client. Outbounds owns its existing row, complete-candidate validation
 and save/apply; SecretRef seals the client key with row/field binding and
@@ -244,11 +243,11 @@ owns dials, handshakes, multiplex callbacks and connections through client
 retirement. Focused transactional credential/private archive checks and native
 TCP/UDP/restart qualification cover those seams. Official keeps Sudoku
 unavailable and preserves stored state. This exact declaration digest review
-adds no Direct routing decision, worker allowance or new R1 inventory.
+adds no Direct routing decision, worker allowance or new baseline inventory.
 
-R7 XHTTP and accepted native outbound groups compose at scanOutboundRowsForTag with reviewed digest df09e05a1c7b9d2ea00ba85c908370985714bd2a9dba79b17737ad2c3d4914f6. The existing reference owner protects transport.download.detour and native group membership during rename/delete and eager reload. Its existing Direct/final policy is unchanged; no source inventory or new fallback site is introduced.
+XHTTP and accepted native outbound groups compose at scanOutboundRowsForTag with reviewed digest df09e05a1c7b9d2ea00ba85c908370985714bd2a9dba79b17737ad2c3d4914f6. The existing reference owner protects transport.download.detour and native group membership during rename/delete and eager reload. Its existing Direct/final policy is unchanged; no source inventory or new fallback site is introduced.
 
-R7 native XHTTP EndpointIR reviews the existing `ValidateEndpointProjection`
+Native XHTTP EndpointIR reviews the existing `ValidateEndpointProjection`
 Direct site from `816b6bbc...` to `ec5f5b74...`. The canonical subscription owner
 admits XHTTP only in representations preserving its protocol, path, host and
 mode. Standard padding is explicit; custom padding, headers or unknown critical
@@ -256,9 +255,9 @@ options require a lossless representation or an explicit rejection. The early
 return for explicit Direct/group endpoints and all routing/final decisions are
 unchanged. Existing parser, round-trip and actual activation suites cover this
 boundary. This replaces one exact declaration digest without a new Direct
-site, worker allowance or R1 inventory regeneration.
+site, worker allowance or baseline inventory regeneration.
 
-R7 Mieru share delivery reviews the same existing projection declaration from
+Mieru share delivery reviews the same existing projection declaration from
 `ec5f5b74...` to `8216c1dc...`. The EndpointIR owner permits the native simple URI
 only for its explicit credential, endpoint, port-binding and carrier fields;
 unknown critical options require JSON. Explicit Direct/group handling and all
@@ -266,7 +265,7 @@ routing decisions remain unchanged. The existing URI suite proves semantic
 round-trip and refusal to discard a detour. This replaces one exact digest;
 there is no new Direct decision or worker.
 
-R7 Sudoku delivery reviews the same projection declaration from `8216c1dc...`
+Sudoku delivery reviews the same projection declaration from `8216c1dc...`
 to `b20fd020...`. The compact client adapter admits only its declared typed fields,
 standard padding and representable HTTP-mask settings; custom padding, TLS,
 host overrides and other critical options require JSON. Users remains the
@@ -278,12 +277,12 @@ digest is replaced; no Direct site or worker allowance is added.
 
 The accepted Sudoku, native outbound groups and MASQUE consumers compose at the existing outbound registry declaration with reviewed digest 368115e9a46640be0a2505510a26b3e33b63cc6db1021f4eb2446ecbec1f9750. Each selected native constructor keeps its availability gate. This composition adds no Direct routing decision or inventory site.
 
-R7 source download detours keep the two existing unsync mutations unchanged in
+Source download detours keep the two existing unsync mutations unchanged in
 `unsyncConnectionsForDeletedOutbound`. The exported admission wrapper now checks
 canonical source references before delegating. This review moves the two exact
 existing digest entries to the private helper; no mutation allowance is added.
 
-R7 automatic source health reviews the changed existing refresh closure and one
+Automatic source health reviews the changed existing refresh closure and one
 bounded worker launch in Service.probeSourceTargets. The Component's existing
 Start/Stop owner owns the schedule; each admitted round has a 20-second parent
 context, at most 32 sources, 128 targets per source and eight workers joined
@@ -291,11 +290,11 @@ before return. Per-probe deadlines are at most 15 seconds. Cancellation stops
 admission and waits for workers; restore admission encloses the round. Only
 CoreRuntime owns health truth and generation/target fences. Cursors are bounded
 bookkeeping, not another scheduler or health authority. These two exact launch
-digests are reviewed; ticker and unrelated R1 inventory entries are unchanged.
+digests are reviewed; ticker and unrelated baseline inventory entries are unchanged.
 
 The reviewed source-health refresh closure retains the Host-owned OutboundHTTP port added by download detours. Its lifetime remains the existing Component worker; the port does not introduce another runtime or download scheduler.
 
-R7 explicit all-down policy reviews `AllDownPolicyDirect` and the changed
+Explicit all-down policy reviews `AllDownPolicyDirect` and the changed
 `failoverOptions.finalChoice`, `finalTag` and `validateFailoverFinal` sites.
 Outbounds remains the sole persisted policy owner and the existing failover
 manager consumes that view; there is no second selector, worker or Direct
@@ -304,20 +303,20 @@ Block uses the existing reject support, direct is an explicit operator choice,
 and omitted policy preserves the accepted legacy contract. Focused owner/cron
 and formats suites plus both Classic/Nexus save/edit/generated-policy workflows
 prove these choices and recovery. The exact reviewed AST digests and their
-actual multiplicities replace the changed sites; the R1 base and unrelated
+actual multiplicities replace the changed sites; the baseline and unrelated
 allowances remain fixed. This admits explicit product policy, not an implicit
 fallback or a regenerated legacy inventory. The same slice reviews ValidateEndpointProjection at 996e2d05...: client formats that cannot represent Panel probe/all-down policy reject it explicitly. Existing Direct/group treatment and route selection remain unchanged; subscription delivery does not silently discard this policy.
 
-R7 native group delivery reviews the changed parseSingBoxConfigOutbounds
+Native group delivery reviews the changed parseSingBoxConfigOutbounds
 site at 4ac1f3ad: the existing subscription parser still drops Direct/block/DNS
 support rows, then canonical Outbounds composition converts representable
 native group members to stable references and rejects inline peers requiring
 explicit mapping. It creates no parser, credential or runtime authority.
 Existing format/EndpointIR/remote-source suites prove identity, preserved
 credentials and explicit unsupported-format diagnostics. Only this changed
-AST digest is replaced; unrelated allowances and the R1 base remain fixed.
+AST digest is replaced; unrelated allowances and the baseline remain fixed.
 
-R7 native limiter registration reviews outboundDeclarations at 47ce0452 and
+Native limiter registration reviews outboundDeclarations at 47ce0452 and
 scanOutboundRowsForTag at 28df95e9. The selected provider registry owns four
 available types; Outbounds owns their static policies and existing canonical
 route.final/rules/rule-set dependencies. Final references are eager and cycle
@@ -329,7 +328,7 @@ setup only. Existing runtime TCP/UDP/restart, candidate transactions, IR and
 editor suites prove these changes. No new worker, persistent quota owner or
 privilege is introduced; only changed exact AST sites are reviewed.
 
-R7 native Parser import reviews parseSingBoxConfigOutbounds at 50df18ce.
+Native Parser import reviews parseSingBoxConfigOutbounds at 50df18ce.
 The canonical URI parser expands a wrapper before import preview; the tag and
 explicit native DialerOptions are retained, while unknown/invalid wrapper fields
 require explicit mapping with a private constant diagnostic. The existing
@@ -456,7 +455,7 @@ even if the caller's two-second wait expires. If engine retirement cannot be
 confirmed, the generation does not release its independent deny. The PID 1
 FD-store retirement poll stops at the broker operation's deadline. None of
 these workers starts without an enabled binding. This admits only the eight
-exact reviewed sites; the R1 baseline and unrelated entries are unchanged.
+exact reviewed sites; the baseline and unrelated entries are unchanged.
 
 Retiring the overlay removes the request-scoped firewall lock and retry timer.
 The existing batch worker and its watcher now read one immutable admission
@@ -473,7 +472,7 @@ closes both pipe ends; closing the stream also releases its callbacks. Core
 retirement closes the provider and joins the registered worker. No listener,
 scheduler, or worker is created when there is no probe. The existing routing
 guard still rejects an unverified final egress or destination. Admit only the
-exact worker-lifetime digest for this site; the R1 base and all other entries
+exact worker-lifetime digest for this site; the baseline and all other entries
 are unchanged.
 
 ## Managed list retirement

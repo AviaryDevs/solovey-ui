@@ -9,6 +9,7 @@ import (
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	"github.com/AviaryDevs/solovey-runtime/core/entityapply"
+	"github.com/AviaryDevs/solovey-runtime/subscriptions/clientconfig"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
 	entityidentity "github.com/AviaryDevs/solovey-ui/internal/entities/identity"
 	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
@@ -66,6 +67,10 @@ func GetAll(db *gorm.DB) (*[]map[string]interface{}, error) {
 }
 
 func GetAllConfig(db *gorm.DB) ([]json.RawMessage, error) {
+	return RenderSelectedConfig(db, nil)
+}
+
+func RenderSelectedConfig(db *gorm.DB, selected runtimeprojection.ServingRows) ([]json.RawMessage, error) {
 	var endpointsJSON []json.RawMessage
 	var rows []*model.Endpoint
 	err := db.Model(model.Endpoint{}).Order(entityorder.Clause).Scan(&rows).Error
@@ -73,7 +78,7 @@ func GetAllConfig(db *gorm.DB) ([]json.RawMessage, error) {
 		return nil, err
 	}
 	for _, endpoint := range rows {
-		if !entitycapabilities.ResolveResource("endpoints", endpoint.Type, endpoint.Options).Available {
+		if (selected != nil && !selected(endpoint.Id)) || (selected == nil && !entitycapabilities.ResolveResource("endpoints", endpoint.Type, endpoint.Options).Available) {
 			continue
 		}
 		endpointJSON, err := marshalEndpointRuntime(db, *endpoint)
@@ -128,7 +133,7 @@ func saveUpsert(tx *gorm.DB, act string, data json.RawMessage, warp WarpHooks) (
 
 func saveCandidate(tx *gorm.DB, act string, endpoint model.Endpoint, warp WarpHooks, captured bool) (*entityapply.Change, error) {
 	if endpoint.Type == "wireguard" {
-		if _, _, err := peerDeliveryPolicy(endpoint.Ext); err != nil {
+		if err := clientconfig.ValidatePeerPolicy(endpoint.Ext); err != nil {
 			return nil, common.NewError("invalid WireGuard client delivery policy")
 		}
 		if managedDevicesEnabled(endpoint) {

@@ -64,6 +64,10 @@ func GetAll(db *gorm.DB) (*[]map[string]interface{}, error) {
 }
 
 func GetAllConfig(db *gorm.DB) ([]json.RawMessage, error) {
+	return RenderSelectedConfig(db, nil)
+}
+
+func RenderSelectedConfig(db *gorm.DB, selected runtimeprojection.ServingRows) ([]json.RawMessage, error) {
 	var servicesJSON []json.RawMessage
 	var rows []*model.Service
 	err := db.Model(model.Service{}).Preload("Tls").Order(entityorder.Clause).Find(&rows).Error
@@ -71,7 +75,7 @@ func GetAllConfig(db *gorm.DB) ([]json.RawMessage, error) {
 		return nil, err
 	}
 	for _, srv := range rows {
-		if !runtimeprojection.Included("services", srv.Type) {
+		if (selected != nil && !selected(srv.Id)) || (selected == nil && !runtimeprojection.Included("services", srv.Type)) {
 			continue
 		}
 		srvJSON, err := marshalServiceRuntime(db, *srv)

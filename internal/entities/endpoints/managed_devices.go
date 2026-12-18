@@ -3,6 +3,7 @@ package endpoints
 import (
 	"encoding/binary"
 	"encoding/json"
+	"github.com/AviaryDevs/solovey-runtime/subscriptions/clientconfig"
 	"net/netip"
 	"time"
 
@@ -41,7 +42,7 @@ func managedDevicePolicy(endpoint model.Endpoint) (clientdevices.Policy, error) 
 		json.Unmarshal(endpoint.Options, &options) != nil || options.ListenPort == 0 || len(options.Address) > 16 || len(options.Peers) > 128 {
 		return policy, clientdevices.ErrUnavailable
 	}
-	if _, _, err := peerDeliveryPolicy(endpoint.Ext); err != nil {
+	if err := clientconfig.ValidatePeerPolicy(endpoint.Ext); err != nil {
 		return policy, err
 	}
 	for _, value := range options.Address {
@@ -136,7 +137,7 @@ func appendManagedDevicePeers(tx *gorm.DB, endpoint model.Endpoint, raw []byte) 
 // DevicePeerConfig composes the same endpoint delivery policy and native
 // serializer used by manual peers. The User owner grants one scoped key borrow.
 func DevicePeerConfig(tx *gorm.DB, clientID uint, deviceID, host string) (string, error) {
-	if tx == nil || !peerConfigHost(host) {
+	if tx == nil || !clientconfig.ValidPeerHost(host) {
 		return "", ErrPeerConfigUnavailable
 	}
 	var result string
@@ -161,7 +162,7 @@ func DevicePeerConfig(tx *gorm.DB, clientID uint, deviceID, host string) (string
 			extension, _ := json.Marshal(metadata)
 			defer clear(candidate)
 			defer clear(extension)
-			configs, err := renderPeerConfigs(candidate, extension, host)
+			configs, err := clientconfig.RenderPeerConfigs(candidate, extension, host)
 			if err != nil || len(configs) != 1 {
 				return ErrPeerConfigUnavailable
 			}

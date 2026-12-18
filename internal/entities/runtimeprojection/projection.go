@@ -1,241 +1,95 @@
-// Package runtimeprojection owns the stored entity eligibility projection.
-// Entity adapters retain serialization; tagrefs retains reference interpretation.
+// Package runtimeprojection binds Runtime eligibility to the Panel SQL view.
 package runtimeprojection
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
+	"github.com/AviaryDevs/solovey-runtime/config/entityprojection"
 	runtimerefs "github.com/AviaryDevs/solovey-runtime/config/tagrefs"
 	entitycapabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/groupbindings"
 	"github.com/AviaryDevs/solovey-ui/internal/singbox/tagrefs"
 	"gorm.io/gorm"
 )
 
-type Entity struct {
-	Category   string                  `json:"category"`
-	ID         uint                    `json:"id"`
-	Type       string                  `json:"type"`
-	Tag        string                  `json:"tag"`
-	Capability entitycapabilities.Fact `json:"capability"`
-}
-type ReferenceIssue struct {
-	Entity     Entity                     `json:"entity"`
-	References []runtimerefs.TagReference `json:"references"`
-}
-type Report struct {
-	Omitted    []Entity         `json:"omitted"`
-	References []ReferenceIssue `json:"references,omitempty"`
-}
-type Rejection struct{ Report Report }
+type Entity = entityprojection.Entity
+type ReferenceIssue = entityprojection.ReferenceIssue
+type Report = entityprojection.Report
+type Rejection = entityprojection.Rejection
 
-func (e *Rejection) ReasonCode() string { return "CAPABILITY_REFERENCE_UNAVAILABLE" }
-func (e *Rejection) Error() string {
-	return fmt.Sprintf("%s: %d unavailable entity reference(s); inspect runtime eligibility diagnostics", e.ReasonCode(), len(e.Report.References))
+// ServingRows binds the Runtime selection to the IDs of hydrated Panel rows.
+type ServingRows func(id uint) bool
+
+func BindSelection(selected []runtimerefs.Entity) ServingRows {
+	ids := make(map[uint]struct{}, len(selected))
+	for _, row := range selected {
+		ids[row.ID] = struct{}{}
+	}
+	return func(id uint) bool {
+		_, included := ids[id]
+		return included
+	}
 }
 
 func Included(category, panelType string) bool {
 	return entitycapabilities.Resolve(category, panelType).Available
 }
 
-// InboundEligibility keeps a group and its canonical members in one serving
-// unit. An unavailable provider/capability cannot expose its children as
-// independent listeners, or silently assemble a partial transport bundle.
 func InboundEligibility(rows []model.Inbound) (map[string]entitycapabilities.Fact, error) {
-	index, err := groupbindings.BuildInbounds(rows)
-	if err != nil {
-		return nil, err
-	}
-	facts := make(map[string]entitycapabilities.Fact, len(rows))
-	for _, row := range rows {
-		facts[row.Tag] = entitycapabilities.ResolveResource("inbounds", row.Type, row.Options)
-	}
-	for _, row := range rows {
-		if !groupcomposition.IsGroup(row.Type) || !facts[row.Tag].Available {
-			continue
-		}
-		for _, member := range index.Members(row.Tag) {
-			if !facts[member].Available {
-				fact := facts[row.Tag]
-				fact.Available, fact.Reason = false, "INBOUND_GROUP_MEMBER_UNAVAILABLE"
-				facts[row.Tag] = fact
-				break
-			}
-		}
-	}
-	for _, row := range rows {
-		if parent := index.Parent(row.Tag); parent != "" && !facts[parent].Available {
-			fact := facts[row.Tag]
-			fact.Available, fact.Reason = false, "INBOUND_GROUP_UNAVAILABLE"
-			facts[row.Tag] = fact
-		}
-	}
-	return facts, nil
+	return entitycapabilities.Resolver().InboundEligibility((tagrefs.ProjectionRows{Inbounds: rows}).Runtime().Inbounds)
 }
 
-func Stored(db *gorm.DB) ([]Entity, error) {
+func OutboundEligibility(rows []model.Outbound) (map[string]entitycapabilities.Fact, error) {
+	return entitycapabilities.Resolver().OutboundEligibility((tagrefs.ProjectionRows{Outbounds: rows}).Runtime().Outbounds)
+}
+
+func ReadDesired(db *gorm.DB) (runtimerefs.ProjectionRows, error) {
 	if db == nil {
-		return nil, errors.New("entity persistence is unavailable")
+		return runtimerefs.ProjectionRows{}, errors.New("entity persistence is unavailable")
 	}
-	result := []Entity{}
+	var result runtimerefs.ProjectionRows
 	for _, entry := range []struct {
-		category string
-		model    any
+		model any
+		rows  *[]runtimerefs.Entity
 	}{
-		{"inbounds", &model.Inbound{}}, {"outbounds", &model.Outbound{}}, {"endpoints", &model.Endpoint{}}, {"services", &model.Service{}},
+		{&model.Inbound{}, &result.Inbounds}, {&model.Outbound{}, &result.Outbounds},
+		{&model.Endpoint{}, &result.Endpoints}, {&model.Service{}, &result.Services},
 	} {
 		if !db.Migrator().HasTable(entry.model) {
 			continue
 		}
-		var rows []struct {
-			ID        uint
-			Type, Tag string
-			Options   []byte
-		}
-		if err := db.Model(entry.model).Select("id", "type", "tag", "options").Order("id").Scan(&rows).Error; err != nil {
-			return nil, err
-		}
-		for _, row := range rows {
-			result = append(result, Entity{Category: entry.category, ID: row.ID, Type: row.Type, Tag: row.Tag, Capability: entitycapabilities.ResolveResource(entry.category, row.Type, row.Options)})
-		}
-	}
-	if db.Migrator().HasTable(&model.Inbound{}) {
-		var inbounds []model.Inbound
-		if err := db.Select("id", "type", "tag", "options").Find(&inbounds).Error; err != nil {
-			return nil, err
-		}
-		facts, err := InboundEligibility(inbounds)
-		if err != nil {
-			return nil, err
-		}
-		for i := range result {
-			if result[i].Category == "inbounds" {
-				result[i].Capability = facts[result[i].Tag]
-			}
-		}
-	}
-	if db.Migrator().HasTable(&model.Outbound{}) {
-		var outbounds []model.Outbound
-		if err := db.Select("id", "type", "tag", "options").Find(&outbounds).Error; err != nil {
-			return nil, err
-		}
-		facts, err := OutboundEligibility(outbounds)
-		if err != nil {
-			return nil, err
-		}
-		for i := range result {
-			if result[i].Category == "outbounds" {
-				result[i].Capability = facts[result[i].Tag]
-			}
+		if err := db.Model(entry.model).Select("id", "type", "tag", "options").Order("id").Scan(entry.rows).Error; err != nil {
+			return runtimerefs.ProjectionRows{}, err
 		}
 	}
 	return result, nil
 }
 
-// Outbound members remain independently usable. Only the native group which
-// embeds an unavailable member is omitted, including transitive native groups.
-func OutboundEligibility(rows []model.Outbound) (map[string]entitycapabilities.Fact, error) {
-	index, err := groupbindings.BuildOutbounds(rows)
+func Stored(db *gorm.DB) ([]Entity, error) {
+	rows, err := ReadDesired(db)
 	if err != nil {
 		return nil, err
 	}
-	if err := tagrefs.ValidateNativeOutboundGroups(rows); err != nil {
-		return nil, err
-	}
-	facts := make(map[string]entitycapabilities.Fact, len(rows))
-	for _, row := range rows {
-		facts[row.Tag] = entitycapabilities.ResolveResource("outbounds", row.Type, row.Options)
-	}
-	done := map[string]bool{}
-	var resolve func(string) entitycapabilities.Fact
-	resolve = func(tag string) entitycapabilities.Fact {
-		fact := facts[tag]
-		if done[tag] {
-			return fact
-		}
-		done[tag] = true
-		for _, member := range index.Members(tag) {
-			if !resolve(member.Outbound).Available && fact.Available {
-				fact.Available, fact.Reason = false, "OUTBOUND_GROUP_MEMBER_UNAVAILABLE"
-			}
-		}
-		facts[tag] = fact
-		return fact
-	}
-	for tag := range facts {
-		resolve(tag)
-	}
-	return facts, nil
+	selection, err := entitycapabilities.Resolver().Select(rows)
+	return selection.Entities, err
 }
 
-func Omissions(rows []Entity) []Entity {
-	result := []Entity{}
-	for _, row := range rows {
-		if !row.Capability.Available {
-			result = append(result, row)
-		}
-	}
-	return result
-}
-
-// ValidateReferences checks the candidate database view and supplied base
-// config without preparing rule sets, committing rows or mutating the core.
-// A nil base means the stored base; a supplied candidate is authoritative.
+// A nil base means the stored base for Panel edits, not for a supplied draft.
 func ValidateReferences(db *gorm.DB, base []byte) (Report, error) {
-	rows, err := Stored(db)
+	rows, err := ReadDesired(db)
 	if err != nil {
 		return Report{}, err
 	}
-	report := Report{Omitted: Omissions(rows)}
-	if len(report.Omitted) == 0 {
-		return report, nil
+	selection, err := entitycapabilities.Resolver().Select(rows)
+	if err != nil {
+		return Report{}, err
 	}
-	if base == nil && db.Migrator().HasTable(&model.Setting{}) {
+	if base == nil && len(selection.Omitted) != 0 && db.Migrator().HasTable(&model.Setting{}) {
 		var setting model.Setting
 		if err := db.Model(&model.Setting{}).Where("key = ?", "config").Limit(1).Find(&setting).Error; err != nil {
-			return report, err
+			return Report{Omitted: selection.Omitted}, err
 		}
 		base = []byte(setting.Value)
 	}
-	ids := map[string][]uint{}
-	for _, row := range rows {
-		if row.Capability.Available {
-			ids[row.Category] = append(ids[row.Category], row.ID)
-		}
-	}
-	var projected tagrefs.ProjectionRows
-	for _, entry := range []struct {
-		category    string
-		destination any
-	}{
-		{"inbounds", &projected.Inbounds}, {"outbounds", &projected.Outbounds}, {"endpoints", &projected.Endpoints}, {"services", &projected.Services},
-	} {
-		if len(ids[entry.category]) == 0 {
-			continue
-		}
-		if err := db.Where("id IN ?", ids[entry.category]).Find(entry.destination).Error; err != nil {
-			return report, err
-		}
-	}
-	configuration := projected.Runtime()
-	for _, omitted := range report.Omitted {
-		refs, err := runtimerefs.ProjectedReferences(base, configuration, omitted.Category, omitted.Tag)
-		if err != nil {
-			return report, err
-		}
-		// A Users assignment is owned desired state, not a runtime reference:
-		// credentials are projected only with their included serving inbound.
-		// Preserve that assignment while its inbound is inactive. Actual route,
-		// DNS and runtime entity references below still fail closed.
-		if len(refs) > 0 {
-			report.References = append(report.References, ReferenceIssue{Entity: omitted, References: refs})
-		}
-	}
-	if len(report.References) > 0 {
-		return report, &Rejection{Report: report}
-	}
-	return report, nil
+	return selection.ValidateReferences(base)
 }

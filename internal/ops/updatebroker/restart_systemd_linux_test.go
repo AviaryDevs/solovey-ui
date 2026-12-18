@@ -153,7 +153,7 @@ func TestReleaseServiceControlRejectsOtherCommandsAndUnitInjection(t *testing.T)
 // they are absent. This helper executes the production port under its hardened
 // capability set; it is never an application command or RPC handler.
 func TestReleaseServiceControlActualFixedUnits(t *testing.T) {
-	action := os.Getenv("SOLOVEY_R7_SERVICE_CONTROL_FIXTURE")
+	action := os.Getenv("SOLOVEY_SERVICE_CONTROL_FIXTURE")
 	if action == "" {
 		t.Skip("isolated real-systemd fixture is required")
 	}

@@ -8,10 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	entityinbounds "github.com/AviaryDevs/solovey-ui/internal/entities/inbounds"
-	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
-
+	corecompat "github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
+	"github.com/AviaryDevs/solovey-ui/internal/singbox/assembly"
 	"github.com/gin-gonic/gin"
 )
 
@@ -30,7 +29,7 @@ func TestCoreEditorContractIsScopedAndOwnerDerived(t *testing.T) {
 			called = true
 			raw, _ := json.Marshal(obj)
 			contract := assembly.EditorContract()
-			contract.TUNDNSUnavailableModes = entityinbounds.TUNDNSUnavailableModes()
+			contract.TUNDNSUnavailableModes = corecompat.TUNDNSUnavailableModes()
 			expected, _ := json.Marshal(contract)
 			if string(raw) != string(expected) || err != nil {
 				t.Fatal("editor diverged from owner")

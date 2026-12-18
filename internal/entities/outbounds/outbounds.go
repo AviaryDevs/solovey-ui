@@ -76,18 +76,18 @@ func GetAll(db *gorm.DB) (*[]map[string]interface{}, error) {
 }
 
 func GetAllConfig(db *gorm.DB) ([]json.RawMessage, error) {
-	return getAllConfig(db, false)
+	return RenderSelectedConfig(db, nil)
 }
 
-func getAllConfig(db *gorm.DB, heldRestoreValidation bool) ([]json.RawMessage, error) {
-	return getAllRuntimeConfig(db, heldRestoreValidation, nil)
+func RenderSelectedConfig(db *gorm.DB, selected runtimeprojection.ServingRows) ([]json.RawMessage, error) {
+	return getAllRuntimeConfig(db, selected, false, nil)
 }
 
-func GetAllRuntimeConfig(db *gorm.DB, admit ZapretBatchAdmitter) ([]json.RawMessage, error) {
-	return getAllRuntimeConfig(db, false, admit)
+func GetAllRuntimeConfig(db *gorm.DB, selected runtimeprojection.ServingRows, admit ZapretBatchAdmitter) ([]json.RawMessage, error) {
+	return getAllRuntimeConfig(db, selected, false, admit)
 }
 
-func getAllRuntimeConfig(db *gorm.DB, heldRestoreValidation bool, admit ZapretBatchAdmitter) ([]json.RawMessage, error) {
+func getAllRuntimeConfig(db *gorm.DB, selected runtimeprojection.ServingRows, heldRestoreValidation bool, admit ZapretBatchAdmitter) ([]json.RawMessage, error) {
 	if err := validateTransportReferences(db); err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func getAllRuntimeConfig(db *gorm.DB, heldRestoreValidation bool, admit ZapretBa
 		return nil, err
 	}
 	directTag := DirectFallbackTag(db)
-	view, err := loadRuntimeOutboundView(db)
+	view, err := loadRuntimeOutboundView(db, selected)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func getAllRuntimeConfig(db *gorm.DB, heldRestoreValidation bool, admit ZapretBa
 	var defaults zapretRouteDefaults
 	if admit != nil {
 		for _, row := range rows {
-			if !view.facts[row.Tag].Available {
+			if !view.includes(row) {
 				if _, bound, err := zapretRequest(*row); err != nil || bound {
 					return nil, fmt.Errorf("outbound %q: %w", row.Tag, ErrZapretPacketPathUnqualified)
 				}
@@ -123,7 +123,7 @@ func getAllRuntimeConfig(db *gorm.DB, heldRestoreValidation bool, admit ZapretBa
 		if err != nil {
 			return nil, err
 		}
-		if !view.facts[outbound.Tag].Available {
+		if !view.includes(outbound) {
 			continue
 		}
 		if outbound.Type == shared.FailoverType {
@@ -396,7 +396,7 @@ func Restart(tx *gorm.DB, ids []uint, core Core) error {
 	if _, err := runtimeprojection.ValidateReferences(tx, nil); err != nil {
 		return err
 	}
-	view, err := loadRuntimeOutboundView(tx)
+	view, err := loadRuntimeOutboundView(tx, nil)
 	if err != nil {
 		return err
 	}

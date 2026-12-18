@@ -9,22 +9,22 @@ import (
 )
 
 func ProtocolValidator() protocol.Validator {
-	return protocol.Validator{AdmitTLS: panelTLSAdmission}
+	return protocol.Validator{AdmitTLS: PanelTLSAdmission}
 }
 
 func TLSOptionsFindings(side, path string, source json.RawMessage) []diagnostics.Finding {
-	return tlschecks.TLSOptionsFindings(side, path, source, panelTLSAdmission)
+	return tlschecks.TLSOptionsFindings(side, path, source, PanelTLSAdmission)
 }
 
 func TLSConfigFindings(source []byte) []diagnostics.Finding {
-	return tlschecks.TLSConfigFindings(source, panelTLSAdmission)
+	return tlschecks.TLSConfigFindings(source, PanelTLSAdmission)
 }
 
 func NaiveOutboundTLSFindings(path string, source json.RawMessage) []diagnostics.Finding {
-	return tlschecks.NaiveOutboundTLSFindings(path, source, panelTLSAdmission)
+	return tlschecks.NaiveOutboundTLSFindings(path, source, PanelTLSAdmission)
 }
 
-func panelTLSAdmission(path string, engine, spoof, spoofMethod json.RawMessage) []diagnostics.Finding {
+func PanelTLSAdmission(path string, engine, spoof, spoofMethod json.RawMessage) []diagnostics.Finding {
 	var findings []diagnostics.Finding
 	if engine != nil {
 		var decoded string

@@ -7,6 +7,7 @@ import (
 	"reflect"
 
 	"github.com/AviaryDevs/solovey-backend/storage/model"
+	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	"github.com/AviaryDevs/solovey-runtime/config/groupcomposition"
 	entityprotocol "github.com/AviaryDevs/solovey-runtime/config/protocol"
@@ -159,7 +160,7 @@ func DecodeForSave(tx *gorm.DB, data json.RawMessage) (model.Inbound, error) {
 	if groupcomposition.IsGroup(inbound.Type) && inbound.TlsId != 0 {
 		return inbound, common.NewError("INBOUND_GROUP_OWNED_FIELD: select TLS on the canonical member inbound")
 	}
-	if err := diagnostics.FirstError(LegacyOptionsFindings(inbound.Type, "inbound.options", inbound.Options)); err != nil {
+	if err := diagnostics.FirstError(compatibility.InboundOptionsFindings(inbound.Type, "inbound.options", inbound.Options)); err != nil {
 		return inbound, err
 	}
 	prepared, err := entityprotocol.PrepareUpgrade(inbound.Type, "inbound", "inbound.options", inbound.Options)

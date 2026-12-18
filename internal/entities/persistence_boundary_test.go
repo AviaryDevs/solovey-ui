@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func TestR4DomainPackagesDoNotImportConcreteDatabaseLifecycle(t *testing.T) {
+func TestDomainPackagesDoNotImportConcreteDatabaseLifecycle(t *testing.T) {
 	_, currentFile, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("resolve architecture test path")

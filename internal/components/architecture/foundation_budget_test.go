@@ -324,7 +324,7 @@ func addedFoundationSites(baseline, current []foundationSite) []foundationSite {
 	}
 	var added []foundationSite
 	for _, site := range current {
-		key := foundationSiteKey(reviewedFoundationRelocation(site))
+		key := foundationSiteKey(site)
 		if counts[key] > 0 {
 			counts[key]--
 		} else {
@@ -333,30 +333,6 @@ func addedFoundationSites(baseline, current []foundationSite) []foundationSite {
 	}
 	sortFoundationSites(added)
 	return added
-}
-
-// The two existing Direct branches in RenderClash are unchanged. Only the
-// WebSocket path conversions now call their published Runtime owner. Reuse
-// exactly the previous entries, including the cap on their multiplicity.
-func reviewedFoundationRelocation(site foundationSite) foundationSite {
-	if site.Rule == "direct-policy" && site.Path == "internal/subscriptions/formats/clash.go" && site.Symbol == "RenderClash" &&
-		site.Digest == "1dde2df1f6e347da572cc10fc9137b99d1dd51c111ab089bdfe3bfd6499a556f" {
-		site.Digest = "24b0e033b6d812612d6ce641c5c29656bdc88406ac7b9d54fb9531dfc1ea26f5"
-	}
-	return site
-}
-
-func TestFoundationRelocationKeepsPolicyBudgetClosed(t *testing.T) {
-	before := foundationSite{"direct-policy", "internal/subscriptions/formats/clash.go", "RenderClash", "24b0e033b6d812612d6ce641c5c29656bdc88406ac7b9d54fb9531dfc1ea26f5"}
-	after := before
-	after.Digest = "1dde2df1f6e347da572cc10fc9137b99d1dd51c111ab089bdfe3bfd6499a556f"
-	if additions := addedFoundationSites([]foundationSite{before, before}, []foundationSite{after, after, after}); len(additions) != 1 {
-		t.Fatalf("relocation changed Direct policy multiplicity: %+v", additions)
-	}
-	after.Symbol = "Unreviewed"
-	if additions := addedFoundationSites([]foundationSite{before}, []foundationSite{after}); len(additions) != 1 {
-		t.Fatalf("unrelated site inherited the relocation: %+v", additions)
-	}
 }
 
 func TestFoundationProhibitedChanges(t *testing.T) {

@@ -58,12 +58,8 @@ func TestManagedRuleSetConflictPreservesSourceBeforeAssetPreparation(t *testing.
 	if err == nil || changed || !bytes.Equal(got, data) {
 		t.Fatal("managed identity conflict lost source")
 	}
-	if err := EnsureManagedRuleSetsForConfig(data); err == nil || called {
+	if got, err := PrepareRuntimeAssets(data); err == nil || called || got != nil {
 		t.Fatal("conflicting operator definition reached managed asset download")
-	}
-	got, err = RewriteManagedRuleSetsForRuntime(data)
-	if err == nil || !bytes.Equal(got, data) {
-		t.Fatal("runtime rewrite erased custom definition")
 	}
 }
 
@@ -138,7 +134,7 @@ func firstRuleSetByTag(t *testing.T, config []byte, tag string) map[string]any {
 
 func testGeositeDat() []byte {
 	domain := protowire.AppendTag(nil, 1, protowire.VarintType)
-	domain = protowire.AppendVarint(domain, uint64(v2rayDomainTypeDomain))
+	domain = protowire.AppendVarint(domain, 2) // GeoSite domain suffix.
 	domain = protowire.AppendTag(domain, 2, protowire.BytesType)
 	domain = protowire.AppendString(domain, "example.ru")
 
