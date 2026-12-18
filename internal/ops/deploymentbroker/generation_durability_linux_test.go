@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/AviaryDevs/solovey-platform/durablefs"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"

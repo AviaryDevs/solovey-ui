@@ -3,6 +3,7 @@
 package sshbroker
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"

@@ -3,7 +3,6 @@
 package privilegedbroker
 
 import (
-	"net"
 	"os"
 	"path/filepath"
 	"syscall"

@@ -1361,5 +1361,3 @@ func parseProcAddress(value string, v6 bool) (netip.AddrPort, error) {
 	}
 	return netip.AddrPortFrom(address.Unmap(), uint16(port)), nil
 }
-
-var _ io.Writer = (*boundedBuffer)(nil)
