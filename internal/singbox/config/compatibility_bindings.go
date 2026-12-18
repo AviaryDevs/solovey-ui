@@ -1,8 +1,6 @@
 package singboxconfig
 
 import (
-	"encoding/json"
-
 	"github.com/AviaryDevs/solovey-runtime/config/compatibility"
 	"github.com/AviaryDevs/solovey-runtime/config/diagnostics"
 	capabilities "github.com/AviaryDevs/solovey-ui/internal/entities/capabilities"
@@ -32,10 +30,4 @@ func DNSRuntimeFindings(config []byte, environment capabilities.Environment) []d
 
 func CurrentDNSRuntimeFindings(config []byte) []diagnostics.Finding {
 	return capabilities.Resolver().CurrentDNSRuntimeFindings(config)
-}
-
-func readRawString(object map[string]json.RawMessage, key string) string {
-	var value string
-	_ = json.Unmarshal(object[key], &value)
-	return value
 }

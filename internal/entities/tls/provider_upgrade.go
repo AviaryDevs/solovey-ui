@@ -143,7 +143,3 @@ func providerJSONEqual(a, b []byte) bool {
 func providerFinding(path, code, severity, message string) diagnostics.Finding {
 	return tlschecks.NewFinding(path, code, severity, message)
 }
-
-func nonemptyTLSValue(raw json.RawMessage) bool {
-	return tlschecks.HasOptionValue(raw)
-}
